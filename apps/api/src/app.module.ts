@@ -10,6 +10,7 @@ import { EconomyModule } from './common/economy.module';
 import { WalletModule } from './wallet/wallet.module';
 import { AuthModule } from './auth/auth.module';
 import { ColourModule } from './games/colour/colour.module';
+import { ContentModule } from './content/content.module';
 import { HealthController } from './health.controller';
 import { LedgerExceptionFilter } from './common/filters/ledger-exception.filter';
 
@@ -25,6 +26,7 @@ import { LedgerExceptionFilter } from './common/filters/ledger-exception.filter'
     WalletModule,
     AuthModule,
     ColourModule,
+    ContentModule,
   ],
   controllers: [HealthController],
   providers: [

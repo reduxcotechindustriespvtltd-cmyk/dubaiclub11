@@ -1,4 +1,6 @@
-import { createHmac, createHash, randomBytes } from 'node:crypto';
+import { hmacSha256 } from './digest.js';
+
+export { sha256Hex, hmacSha256Hex, randomSeed, toHex } from './digest.js';
 
 /**
  * Deterministic byte source for single-player ("originals") games.
@@ -14,8 +16,8 @@ export function hmacBlock(
   clientSeed: string,
   nonce: number,
   cursor: number,
-): Buffer {
-  return createHmac('sha256', serverSeed).update(`${clientSeed}:${nonce}:${cursor}`).digest();
+): Uint8Array {
+  return hmacSha256(serverSeed, `${clientSeed}:${nonce}:${cursor}`);
 }
 
 export function* byteStream(
@@ -64,19 +66,6 @@ export function floats(
   const out: number[] = [];
   for (let i = 0; i < count; i += 1) out.push(stream.next().value as number);
   return out;
-}
-
-export function sha256Hex(input: string): string {
-  return createHash('sha256').update(input).digest('hex');
-}
-
-export function hmacSha256Hex(key: string, message: string): string {
-  return createHmac('sha256', key).update(message).digest('hex');
-}
-
-/** 32 random bytes as hex — used for server seeds and round seeds. */
-export function randomSeed(): string {
-  return randomBytes(32).toString('hex');
 }
 
 /**

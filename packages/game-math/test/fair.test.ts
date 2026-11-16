@@ -185,7 +185,7 @@ describe('crash hash chain', () => {
   });
 
   it('derives a stable crash point', () => {
-    expect(crashPointFromHash('0'.repeat(64), 'public-salt')).toBe(2.63);
+    expect(crashPointFromHash('0'.repeat(64), 'public-salt')).toBe(2.64);
   });
 
   it('never goes below 1.00x and busts at 1.00x about 2% of the time', () => {
@@ -204,11 +204,23 @@ describe('crash hash chain', () => {
     expect(instant / total).toBeLessThan(0.026);
   });
 
-  it('matches the advertised P(crash >= m) = 0.99 / m', () => {
+  it('matches the advertised P(crash >= m) = (100/101) / m at every target', () => {
     const chain = buildChain(40_000, 'distribution');
-    for (const target of [1.5, 2, 5]) {
+    for (const target of [1.5, 2, 5, 20]) {
       const reached = chain.filter((h) => crashPointFromHash(h, 'salt') >= target).length;
-      expect(Math.abs(reached / chain.length - 0.99 / target)).toBeLessThan(0.01);
+      const expected = 100 / 101 / target;
+      // Three standard errors of a proportion at this sample size.
+      const margin = 3 * Math.sqrt((expected * (1 - expected)) / chain.length) + 0.002;
+      expect(Math.abs(reached / chain.length - expected)).toBeLessThan(margin);
+    }
+  });
+
+  it('keeps the return flat across cash-out targets, not just at low ones', () => {
+    const chain = buildChain(60_000, 'flat-rtp');
+    const points = chain.map((hash) => crashPointFromHash(hash, 'salt'));
+    for (const target of [1.5, 2, 5, 20]) {
+      const rtp = (target * points.filter((p) => p >= target).length) / points.length;
+      expect(Math.abs(rtp - 100 / 101)).toBeLessThan(0.02);
     }
   });
 });

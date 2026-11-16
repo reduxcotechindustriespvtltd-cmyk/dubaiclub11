@@ -15,7 +15,7 @@ import { randomSeed } from '../src/fair/bytes.js';
 import { unbiasedDigit } from '../src/fair/commit-reveal.js';
 import { buildChain, crashPointFromHash } from '../src/fair/hash-chain.js';
 import { colourPayout, colourRtp } from '../src/games/colour.js';
-import { crashPayout } from '../src/games/crash.js';
+import { crashPayout, crashRtp } from '../src/games/crash.js';
 import { diceMultiplier, dicePayout, diceRoll, diceWinChance } from '../src/games/dice.js';
 import { limboPayout, limboResult } from '../src/games/limbo.js';
 import { minePositions, minesPayout } from '../src/games/mines.js';
@@ -97,8 +97,8 @@ function simulateColour(): void {
 }
 
 function simulateCrash(): void {
-  const targets = [1.5, 2, 5];
-  const samples = targets.map((t) => track('crash', `auto ${t.toFixed(2)}x`, 0.99));
+  const targets = [1.5, 2, 5, 20];
+  const samples = targets.map((t) => track('crash', `auto ${t.toFixed(2)}x`, crashRtp(t)));
   const salt = randomSeed();
   const batch = 100_000;
   let played = 0;

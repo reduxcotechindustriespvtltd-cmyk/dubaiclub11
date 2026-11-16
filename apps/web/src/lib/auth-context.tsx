@@ -1,0 +1,115 @@
+'use client';
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import { api, setAccessToken } from './api';
+
+export interface Player {
+  id: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  balance: string;
+  referralCode: string;
+  createdAt: string;
+}
+
+interface AuthValue {
+  player: Player | null;
+  loading: boolean;
+  signIn: (username: string, password: string) => Promise<void>;
+  signUp: (input: SignUpInput) => Promise<void>;
+  signOut: () => Promise<void>;
+  setBalance: (balance: string) => void;
+  refreshPlayer: () => Promise<void>;
+}
+
+export interface SignUpInput {
+  username: string;
+  password: string;
+  email?: string;
+  referralCode?: string;
+}
+
+const AuthContext = createContext<AuthValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [player, setPlayer] = useState<Player | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // The refresh token lives in an httpOnly cookie, so a reload can restore the session
+  // without ever putting a long-lived token in JavaScript's reach.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const session = await api<Player & { accessToken: string }>('/auth/refresh', {
+          method: 'POST',
+        });
+        if (cancelled) return;
+        setAccessToken(session.accessToken);
+        setPlayer(session);
+      } catch {
+        if (!cancelled) setPlayer(null);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const signIn = useCallback(async (username: string, password: string) => {
+    const session = await api<Player & { accessToken: string }>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    });
+    setAccessToken(session.accessToken);
+    setPlayer(session);
+  }, []);
+
+  const signUp = useCallback(async (input: SignUpInput) => {
+    const session = await api<Player & { accessToken: string }>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ ...input, acceptedTerms: true, confirmedAge: true }),
+    });
+    setAccessToken(session.accessToken);
+    setPlayer(session);
+  }, []);
+
+  const signOut = useCallback(async () => {
+    await api<void>('/auth/logout', { method: 'POST' }).catch(() => undefined);
+    setAccessToken(null);
+    setPlayer(null);
+  }, []);
+
+  const setBalance = useCallback((balance: string) => {
+    setPlayer((current) => (current ? { ...current, balance } : current));
+  }, []);
+
+  const refreshPlayer = useCallback(async () => {
+    const wallet = await api<{ balance: string }>('/wallet');
+    setBalance(wallet.balance);
+  }, [setBalance]);
+
+  const value = useMemo(
+    () => ({ player, loading, signIn, signUp, signOut, setBalance, refreshPlayer }),
+    [player, loading, signIn, signUp, signOut, setBalance, refreshPlayer],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthValue {
+  const value = useContext(AuthContext);
+  if (!value) throw new Error('useAuth must be used inside AuthProvider');
+  return value;
+}

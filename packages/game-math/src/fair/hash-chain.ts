@@ -1,4 +1,4 @@
-import { sha256Hex, hmacSha256Hex, randomSeed } from './bytes.js';
+import { hmacSha256Hex, randomSeed, sha256Hex } from './digest.js';
 
 /**
  * Reverse hash chain for the crash game.
@@ -35,13 +35,18 @@ export function verifyChainLink(roundHash: string, previousRoundHash: string): b
  * Crash point from a round hash, salted with a public value so the operator cannot
  * grind the chain for favourable outcomes.
  *
- * ~1% house edge: one round in 101 crashes instantly at 1.00x. Otherwise the point is
- * drawn from the standard 52-bit distribution where P(crash >= m) = 0.99 / m.
+ * The house edge is the published one and nothing else: exactly one round in 101 busts
+ * instantly at 1.00x. The continuous part is drawn so that P(crash >= m) = 1/m before
+ * that bust is applied, which makes the return 100/101 at EVERY cash-out target.
+ *
+ * The widely copied variant uses (100e - h)/(e - h) here. That subtraction adds a second,
+ * unpublished edge that grows with the target — it measures 98.2% at 5x instead of 99% —
+ * so the advertised figure would not be true for the players who cash out highest.
  */
 export function crashPointFromHash(roundHash: string, salt: string): number {
   const hash = hmacSha256Hex(salt, roundHash);
   if (BigInt(`0x${hash}`) % 101n === 0n) return 1;
   const h = Number.parseInt(hash.slice(0, 13), 16);
   const e = 2 ** 52;
-  return Math.floor((100 * e - h) / (e - h)) / 100;
+  return Math.max(1, Math.floor((100 * e) / (e - h)) / 100);
 }

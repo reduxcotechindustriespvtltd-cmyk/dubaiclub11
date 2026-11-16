@@ -119,11 +119,14 @@ describe('crash', () => {
   });
 
   it('derives the crash point from the round hash alone', () => {
-    expect(crashPoint('0'.repeat(64), 'public-salt')).toBe(2.63);
+    expect(crashPoint('0'.repeat(64), 'public-salt')).toBe(2.64);
   });
 
-  it('returns the configured 99% house edge at any target', () => {
-    for (const target of [1.2, 2, 50]) expect(crashRtp(target)).toBeCloseTo(0.99, 10);
+  it('returns the same house edge at every target', () => {
+    // 100/101: the published one-in-101 instant bust and nothing else.
+    for (const target of [1.01, 1.2, 2, 50, 1000]) {
+      expect(crashRtp(target)).toBeCloseTo(100 / 101, 12);
+    }
   });
 });
 

@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Dark is the default. Light is opt-in via the `light` class on <html>, set before paint
+ * by the inline script in layout.tsx so the page never flashes the wrong theme.
+ */
+:root {
+  --surface: 13 17 23;
+  --surface-raised: 22 27 34;
+  --surface-sunken: 8 11 15;
+  --ink: 237 242 247;
+  --ink-muted: 148 163 184;
+  --line: 40 48 60;
+}
+
+html.light {
+  --surface: 248 250 252;
+  --surface-raised: 255 255 255;
+  --surface-sunken: 237 242 247;
+  --ink: 15 23 42;
+  --ink-muted: 71 85 105;
+  --line: 203 213 225;
+}
+
+body {
+  @apply bg-surface text-ink antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Low-end Android phones: avoid expensive effects and respect reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}

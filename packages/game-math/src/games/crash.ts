@@ -58,7 +58,16 @@ export function resolveAutoCashOut(
   return { multiplier: target, atMs: timeAtMultiplier(target, rate) };
 }
 
-/** Theoretical RTP of cashing out at a fixed target: P(crash >= target) * target. */
+/**
+ * The share of a round's bust chances that are not the forced instant bust.
+ * P(crash >= m) = CRASH_SURVIVAL / m for every m, which is what makes the return flat.
+ */
+export const CRASH_SURVIVAL = 100 / 101;
+
+/**
+ * Theoretical RTP of cashing out at a fixed target: target * P(crash >= target).
+ * The same figure for every target, which is what lets the rules screen state one number.
+ */
 export function crashRtp(target: number): number {
-  return (0.99 / target) * target;
+  return target * (CRASH_SURVIVAL / target);
 }

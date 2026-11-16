@@ -1,5 +1,4 @@
-import { createHmac } from 'node:crypto';
-import { sha256Hex, randomSeed } from './bytes.js';
+import { hmacSha256, randomSeed, sha256Hex } from './digest.js';
 
 /**
  * Commit-reveal fairness for the shared-round games (colour prediction).
@@ -32,9 +31,10 @@ export const DIGIT_ACCEPT_LIMIT = Math.floor(UINT32_MAX_PLUS_ONE / 10) * 10;
  * falls below the rejection bound, reduced to 0-9. Returns null when every chunk in the
  * digest was rejected, which happens with probability (6/2^32)^8.
  */
-export function digitFromDigest(digest: Buffer): number | null {
+export function digitFromDigest(digest: Uint8Array): number | null {
+  const view = new DataView(digest.buffer, digest.byteOffset, digest.byteLength);
   for (let offset = 0; offset + 4 <= digest.length; offset += 4) {
-    const chunk = digest.readUInt32BE(offset);
+    const chunk = view.getUint32(offset, false);
     if (chunk < DIGIT_ACCEPT_LIMIT) return chunk % 10;
   }
   return null;
@@ -49,10 +49,9 @@ export function attemptMessage(message: string, round: number): string {
 }
 
 /** Digest used by {@link unbiasedDigit}; injectable so the retry path can be exercised. */
-export type DigestFn = (seed: string, payload: string) => Buffer;
+export type DigestFn = (seed: string, payload: string) => Uint8Array;
 
-export const hmacDigest: DigestFn = (seed, payload) =>
-  createHmac('sha256', seed).update(payload).digest();
+export const hmacDigest: DigestFn = (seed, payload) => hmacSha256(seed, payload);
 
 /**
  * Returns a digit 0-9 from HMAC_SHA256(seed, message) without modulo bias.
