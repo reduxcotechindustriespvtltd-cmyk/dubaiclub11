@@ -1,0 +1,39 @@
+Simulating 7,000,000 rounds per bet
+  colour  10.6s
+  crash   14.7s
+  dice    13.3s
+  limbo   12.7s
+  mines   276.8s
+  plinko  79.1s
+  keno    173.6s
+
+GAME    BET                 MEASURED  TARGET    DRIFT     +/-3SE    VERDICT
+-----------------------------------------------------------------------------------
+colour  GREEN               95.114%   95.000%   +0.114%   0.109%    ok
+colour  RED                 94.891%   95.000%   -0.109%   0.109%    ok
+colour  VIOLET              89.953%   90.000%   -0.047%   0.204%    ok
+colour  BIG                 98.043%   98.000%   +0.043%   0.111%    ok
+colour  SMALL               97.957%   98.000%   -0.043%   0.111%    ok
+colour  7                   90.117%   90.000%   +0.117%   0.306%    ok
+crash   auto 1.50x          99.008%   99.010%   -0.002%   0.081%    ok
+crash   auto 2.00x          98.990%   99.010%   -0.020%   0.113%    ok
+crash   auto 5.00x          98.989%   99.010%   -0.021%   0.226%    ok
+crash   auto 20.00x         99.043%   99.010%   +0.033%   0.492%    ok
+dice    under 50            98.980%   99.000%   -0.020%   0.112%    ok
+dice    under 90            98.990%   99.000%   -0.010%   0.037%    ok
+dice    over 95             98.925%   98.952%   -0.027%   0.490%    ok
+limbo   2.00x               98.992%   99.000%   -0.008%   0.113%    ok
+limbo   10.00x              99.014%   99.000%   +0.014%   0.339%    ok
+mines   3 mines, 3 safe     99.153%   99.000%   +0.153%   0.079%    ok
+mines   5 mines, 1 safe     99.206%   99.000%   +0.206%   0.056%    ok
+mines   10 mines, 5 safe    99.245%   99.000%   +0.245%   0.459%    ok
+plinko  low 16 rows         98.873%   98.878%   -0.005%   0.073%    ok
+plinko  medium 16 rows      98.936%   98.932%   +0.004%   0.168%    ok
+plinko  high 8 rows         98.914%   98.883%   +0.031%   0.154%    ok
+plinko  high 16 rows        99.223%   99.150%   +0.073%   0.381%    ok
+keno    low 8 picks         98.636%   98.976%   -0.340%   0.372%    ok
+keno    classic 3 picks     98.853%   98.985%   -0.132%   0.292%    ok
+keno    classic 8 picks     98.682%   99.017%   -0.335%   0.428%    ok
+keno    high 3 picks        98.857%   98.985%   -0.128%   0.355%    ok
+
+26/26 bets verified within +/-0.500% of the configured return
