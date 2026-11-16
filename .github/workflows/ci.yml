@@ -64,6 +64,39 @@ jobs:
       - name: Ledger and API integration tests
         run: pnpm --filter @gamezone/api test:e2e
 
+      - name: Web and admin builds
+        run: |
+          pnpm --filter @gamezone/web build
+          pnpm --filter @gamezone/admin build
+
+      - name: Install Playwright
+        run: pnpm --filter @gamezone/e2e exec playwright install --with-deps chromium
+
+      - name: Seed and start services
+        env:
+          # Ignored in production; the suite deliberately exceeds per-IP signup limits.
+          THROTTLE_DISABLED: 'true'
+          NODE_ENV: test
+        run: |
+          pnpm --filter @gamezone/api exec ts-node --compiler-options '{"module":"commonjs"}' prisma/seed.ts
+          node apps/api/dist/main.js & echo $! > /tmp/api.pid
+          pnpm --filter @gamezone/web start & echo $! > /tmp/web.pid
+          npx wait-on http://localhost:4000/api/health http://localhost:3000 --timeout 90000
+
+      - name: End-to-end tests
+        run: pnpm --filter @gamezone/e2e test
+
+      - name: Stop services
+        if: always()
+        run: kill "$(cat /tmp/api.pid)" "$(cat /tmp/web.pid)" || true
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: e2e/playwright-report/
+          retention-days: 7
+
   rtp:
     # A long simulation; runs on main and on demand rather than on every push.
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
