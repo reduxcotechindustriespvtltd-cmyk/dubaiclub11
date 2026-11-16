@@ -1,0 +1,41 @@
+# Cloudflare sits in front of this, so the real client IP arrives in CF-Connecting-IP.
+# Rate limits and audit records are only meaningful if that is what gets recorded.
+(common) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+{$SITE_DOMAIN} {
+	import common
+	reverse_proxy web:3000
+}
+
+{$API_DOMAIN} {
+	import common
+
+	# Socket.IO needs the upgrade to pass through untouched.
+	@websocket {
+		header Connection *Upgrade*
+		header Upgrade websocket
+	}
+	reverse_proxy @websocket api:4000
+
+	reverse_proxy api:4000 {
+		header_up X-Real-IP {http.request.header.CF-Connecting-IP}
+		header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+	}
+}
+
+{$ADMIN_DOMAIN} {
+	import common
+	header {
+		X-Robots-Tag "noindex, nofollow"
+		X-Frame-Options "DENY"
+	}
+	reverse_proxy admin:3001
+}

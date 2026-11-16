@@ -56,6 +56,15 @@ DATABASE_URL="postgresql://gamezone:gamezone@localhost:5433/gamezone_test?schema
   pnpm --filter @gamezone/api exec prisma migrate deploy
 ```
 
+## Documentation
+
+| Document | What it covers |
+| --- | --- |
+| [docs/handover.md](./docs/handover.md) | Start here: layout, decisions, pre-launch checklist, known gaps |
+| [docs/operations.md](./docs/operations.md) | Deploying, the scheduler, backups, monitoring, secrets |
+| [docs/fairness.md](./docs/fairness.md) | Every algorithm behind a published fairness claim |
+| [CLAUDE.md](./CLAUDE.md) | The rules that govern the product |
+
 ## The two invariants
 
 Most of the design follows from these:

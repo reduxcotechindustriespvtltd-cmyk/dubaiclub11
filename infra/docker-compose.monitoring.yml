@@ -1,0 +1,62 @@
+# Monitoring, kept in its own file so it can run on the same host or a separate one.
+#   docker compose -f infra/docker-compose.monitoring.yml up -d
+name: gamezone-monitoring
+
+services:
+  # Error tracking. GlitchTip is the Sentry-compatible option, so the SDK and DSN format
+  # are the same if the client ever moves to hosted Sentry.
+  glitchtip:
+    image: glitchtip/glitchtip:latest
+    restart: always
+    depends_on:
+      glitchtip-db: { condition: service_healthy }
+      glitchtip-redis: { condition: service_started }
+    environment:
+      DATABASE_URL: postgres://glitchtip:${GLITCHTIP_DB_PASSWORD}@glitchtip-db:5432/glitchtip
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY}
+      PORT: 8000
+      EMAIL_URL: ${GLITCHTIP_EMAIL_URL:-consolemail://}
+      GLITCHTIP_DOMAIN: ${GLITCHTIP_DOMAIN}
+      # Open registration on a self-hosted error tracker invites strangers in.
+      ENABLE_OPEN_USER_REGISTRATION: 'false'
+    ports: ['8000:8000']
+
+  glitchtip-worker:
+    image: glitchtip/glitchtip:latest
+    restart: always
+    command: ./bin/run-celery-with-beat.sh
+    depends_on: [glitchtip-db, glitchtip-redis]
+    environment:
+      DATABASE_URL: postgres://glitchtip:${GLITCHTIP_DB_PASSWORD}@glitchtip-db:5432/glitchtip
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY}
+
+  glitchtip-db:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: glitchtip
+      POSTGRES_PASSWORD: ${GLITCHTIP_DB_PASSWORD}
+      POSTGRES_DB: glitchtip
+    volumes: [glitchtip-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U glitchtip']
+      interval: 10s
+      retries: 10
+
+  glitchtip-redis:
+    image: valkey/valkey:8-alpine
+    restart: always
+
+  # Uptime checks. Point it at /api/health, the website root and the admin login.
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    restart: always
+    volumes:
+      - uptime-data:/app/data
+      # Lets Kuma check the compose services by name on the shared network.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports: ['3002:3001']
+
+volumes:
+  glitchtip-data:
+  uptime-data:
