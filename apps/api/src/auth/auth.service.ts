@@ -138,6 +138,13 @@ export class AuthService {
   /**
    * Rotates a refresh token. The presented token is revoked as it is exchanged, so a
    * stolen copy stops working the moment the real session refreshes.
+   *
+   * A short grace window matters here. Two tabs, or a reload immediately followed by a
+   * navigation, can both present the same cookie before either has stored the replacement.
+   * Without the window the second one fails and the player is signed out for no reason.
+   * Re-presenting a token that was rotated longer ago is treated as genuine reuse: the
+   * whole session family is revoked, because either the token leaked or the client is
+   * replaying, and both warrant a fresh sign-in.
    */
   async refresh(presented: string, context: SessionContext = {}): Promise<{ user: User; tokens: TokenPair }> {
     const tokenHash = AuthService.hashToken(presented);
@@ -146,21 +153,42 @@ export class AuthService {
       include: { user: true },
     });
 
-    if (!stored || stored.revokedAt !== null || stored.expiresAt < new Date()) {
+    if (!stored || stored.expiresAt < new Date()) {
       throw new UnauthorizedException('Session expired, please sign in again');
     }
+
+    if (stored.revokedAt !== null) {
+      const rotatedMsAgo = Date.now() - stored.revokedAt.getTime();
+      const withinGrace =
+        stored.replacedById !== null && rotatedMsAgo <= AuthService.ROTATION_GRACE_MS;
+
+      if (!withinGrace) {
+        // Either a leaked token or a replay. End every session this user has.
+        await this.prisma.refreshToken.updateMany({
+          where: { userId: stored.userId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+        throw new UnauthorizedException('Session expired, please sign in again');
+      }
+    }
+
     if (stored.user.status === UserStatus.BLOCKED) {
       throw new ForbiddenException('This account is blocked. Contact support for details.');
     }
 
     const tokens = await this.issueTokens(stored.user, context);
-    await this.prisma.refreshToken.update({
-      where: { id: stored.id },
-      data: {
-        revokedAt: new Date(),
-        replacedById: AuthService.hashToken(tokens.refreshToken),
-      },
-    });
+
+    // Only revoke on the first exchange; a grace-window retry leaves the record alone so
+    // the original rotation timestamp keeps the window honest.
+    if (stored.revokedAt === null) {
+      await this.prisma.refreshToken.update({
+        where: { id: stored.id },
+        data: {
+          revokedAt: new Date(),
+          replacedById: AuthService.hashToken(tokens.refreshToken),
+        },
+      });
+    }
 
     return { user: stored.user, tokens };
   }
@@ -234,6 +262,9 @@ export class AuthService {
     }
     throw new Error('Could not allocate a referral code');
   }
+
+  /** How long a just-rotated refresh token still works, for racing clients. */
+  static readonly ROTATION_GRACE_MS = 30_000;
 
   static hashToken(token: string): string {
     return createHash('sha256').update(token).digest('hex');

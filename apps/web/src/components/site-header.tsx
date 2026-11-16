@@ -21,6 +21,7 @@ export function SiteHeader() {
         ) : player ? (
           <Link
             href="/wallet"
+            data-testid="balance"
             className="flex items-center gap-1.5 rounded-full bg-surface-raised px-3 py-1.5 text-sm font-semibold tabular"
           >
             <span aria-hidden>🪙</span>

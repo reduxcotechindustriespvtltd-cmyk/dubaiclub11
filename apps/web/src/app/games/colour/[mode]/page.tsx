@@ -24,7 +24,7 @@ export default function ColourGamePage() {
   if (!COLOUR_MODE_SLUGS.includes(mode)) notFound();
 
   const { player, setBalance } = useAuth();
-  const { round, history, connected } = useColourRound(mode);
+  const { round, history, lastResult, connected } = useColourRound(mode);
   const [rules, setRules] = useState<Rules | null>(null);
   const [betsVersion, setBetsVersion] = useState(0);
 
@@ -92,25 +92,31 @@ export default function ColourGamePage() {
           </div>
         </div>
 
-        {round?.status === 'SETTLED' && round.result !== null ? (
-          <div className="mt-3 flex items-center gap-3 rounded-xl bg-surface-sunken p-3">
-            <ResultChip digit={round.result} />
-            <div className="text-sm">
-              <p className="font-semibold">Result {round.result}</p>
+        <p className="mt-3 break-all rounded-xl bg-surface-sunken p-3 font-mono text-[10px] text-ink-muted">
+          <span className="block text-xs font-sans">
+            Committed hash (seed revealed after the round)
+          </span>
+          {round?.seedHash ?? '—'}
+        </p>
+
+        {lastResult ? (
+          <div
+            data-testid="last-result"
+            className="mt-3 flex items-center gap-3 rounded-xl bg-surface-sunken p-3"
+          >
+            <ResultChip digit={lastResult.result} />
+            <div className="min-w-0 text-sm">
+              <p className="font-semibold">Last result {lastResult.result}</p>
+              <p className="truncate font-mono text-[10px] text-ink-muted">{lastResult.period}</p>
               <Link
-                href={`/verify?period=${round.period}`}
+                href={`/verify?period=${lastResult.period}`}
                 className="text-xs text-ink-muted underline underline-offset-2"
               >
                 Verify this round
               </Link>
             </div>
           </div>
-        ) : (
-          <p className="mt-3 break-all rounded-xl bg-surface-sunken p-3 font-mono text-[10px] text-ink-muted">
-            <span className="block text-xs font-sans">Committed hash (seed revealed after the round)</span>
-            {round?.seedHash ?? '—'}
-          </p>
-        )}
+        ) : null}
 
         {!connected ? (
           <p className="mt-2 text-xs text-ink-muted">

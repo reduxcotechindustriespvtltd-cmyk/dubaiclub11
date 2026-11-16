@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { COIN_NOTICE } from '@gamezone/shared';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
-import { formatCoins, formatCountdown } from '@/lib/format';
+import { formatCoins, formatWait } from '@/lib/format';
 
 interface WalletSummary {
   balance: string;
@@ -74,7 +74,9 @@ export default function WalletPage() {
     <div className="space-y-5 px-4 py-4">
       <section className="rounded-2xl bg-surface-raised p-5 text-center">
         <p className="text-sm text-ink-muted">Your coins</p>
-        <p className="text-4xl font-bold tabular">{formatCoins(player.balance)}</p>
+        <p data-testid="wallet-balance" className="text-4xl font-bold tabular">
+          {formatCoins(player.balance)}
+        </p>
         <p className="mt-2 text-[11px] leading-relaxed text-ink-muted">{COIN_NOTICE}</p>
       </section>
 
@@ -161,7 +163,7 @@ function ClaimCard({
     <div className="rounded-xl bg-surface-raised p-4">
       <p className="text-sm font-semibold">{title}</p>
       <p className="mt-1 min-h-8 text-[11px] text-ink-muted">
-        {blockedReason ?? (waiting ? `Ready in ${formatCountdown(remaining)}` : 'Ready to claim')}
+        {blockedReason ?? (waiting ? `Ready in ${formatWait(remaining)}` : 'Ready to claim')}
       </p>
       <button
         type="button"

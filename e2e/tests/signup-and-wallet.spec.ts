@@ -1,0 +1,74 @@
+import { expect, test } from '@playwright/test';
+import { readBalance, register, uniqueUsername } from './helpers';
+
+test.describe('signing up and the wallet', () => {
+  test('shows the coin notice before anyone can sign up', async ({ page }) => {
+    await page.goto('/register');
+    await expect(
+      page.getByText(/Coins are virtual, have no monetary value/i).first(),
+    ).toBeVisible();
+  });
+
+  test('will not create an account without the age and terms confirmation', async ({ page }) => {
+    await page.goto('/register');
+    await page.getByLabel('Username').fill(uniqueUsername());
+    await page.getByLabel('Password', { exact: true }).fill('supersecret1');
+    await page.getByRole('button', { name: 'Create account' }).click();
+
+    await expect(page.getByText(/confirm you are 18 or older/i)).toBeVisible();
+    await expect(page).toHaveURL('/register');
+  });
+
+  test('gives a new player the signup bonus', async ({ page }) => {
+    await register(page);
+    expect(await readBalance(page)).toBe(1000);
+  });
+
+  test('pays the daily reward once and then refuses', async ({ page }) => {
+    await register(page);
+    await page.goto('/wallet');
+
+    const claim = page.getByRole('button', { name: 'Claim' }).first();
+    await claim.click();
+    await expect(page.getByText('+200 coins')).toBeVisible();
+    await expect(page.getByTestId('wallet-balance')).toHaveText('1,200');
+
+    // The second claim is prevented in the UI rather than refused by the server: the
+    // button disables and shows when it will be ready again.
+    await expect(claim).toBeDisabled();
+    await expect(page.getByText(/Ready in \d+h \d{2}m/)).toBeVisible();
+  });
+
+  test('offers no way to deposit or withdraw', async ({ page }) => {
+    await register(page);
+
+    // Checking interactive elements rather than raw page text: the required notice
+    // legitimately contains the word "withdrawn", and the page source carries the
+    // framework's hydration payload too.
+    for (const path of ['/wallet', '/profile', '/']) {
+      await page.goto(path);
+      const actions = await page.getByRole('button').allInnerTexts();
+      const links = await page.getByRole('link').allInnerTexts();
+      for (const label of [...actions, ...links]) {
+        expect(label).not.toMatch(/deposit|withdraw|cash ?out|add funds|buy coins|redeem/i);
+      }
+    }
+
+    await page.goto('/wallet');
+    await expect(page.getByText(/no monetary value/i).first()).toBeVisible();
+  });
+
+  test('keeps the session across a reload', async ({ page }) => {
+    const username = await register(page);
+    await page.reload();
+    await page.goto('/profile');
+    await expect(page.getByText(`@${username}`)).toBeVisible();
+  });
+
+  test('shows every coin movement in the history', async ({ page }) => {
+    await register(page);
+    await page.goto('/wallet');
+    await expect(page.getByText('Welcome bonus')).toBeVisible();
+    await expect(page.getByText('1,000').first()).toBeVisible();
+  });
+});

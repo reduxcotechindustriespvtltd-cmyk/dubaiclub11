@@ -34,6 +34,9 @@ export interface RoundResult {
 export function useColourRound(mode: string) {
   const [round, setRound] = useState<RoundView | null>(null);
   const [history, setHistory] = useState<RoundView[]>([]);
+  // Kept separately from `round`: the scheduler opens the next round the moment one
+  // settles, so a result held on the round object would flash past unread.
+  const [lastResult, setLastResult] = useState<RoundResult | null>(null);
   const [connected, setConnected] = useState(false);
   const socketRef = useRef<Socket | null>(null);
 
@@ -48,6 +51,15 @@ export function useColourRound(mode: string) {
       if (cancelled) return;
       setRound(current);
       setHistory(past);
+
+      const settled = past.find((entry) => entry.result !== null);
+      if (settled) {
+        setLastResult((existing) =>
+          existing && existing.period >= settled.period
+            ? existing
+            : { period: settled.period, result: settled.result as number, seed: settled.seed ?? '' },
+        );
+      }
     }
 
     void load();
@@ -77,6 +89,7 @@ export function useColourRound(mode: string) {
     });
 
     socket.on(SOCKET_EVENTS.roundResult, (payload: RoundResult) => {
+      setLastResult(payload);
       setRound((current) =>
         current && current.period === payload.period
           ? { ...current, status: 'SETTLED', result: payload.result, seed: payload.seed }
@@ -111,7 +124,7 @@ export function useColourRound(mode: string) {
     };
   }, [mode]);
 
-  return { round, history, connected };
+  return { round, history, lastResult, connected };
 }
 
 /** Milliseconds left until `iso`, ticking once a second. */
