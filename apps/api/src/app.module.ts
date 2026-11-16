@@ -17,6 +17,7 @@ import { MissionsModule } from './missions/missions.module';
 import { LeaderboardModule } from './leaderboard/leaderboard.module';
 import { UsersModule } from './users/users.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { AdminModule } from './admin/admin.module';
 import { HealthController } from './health.controller';
 import { LedgerExceptionFilter } from './common/filters/ledger-exception.filter';
 
@@ -39,6 +40,7 @@ import { LedgerExceptionFilter } from './common/filters/ledger-exception.filter'
     LeaderboardModule,
     UsersModule,
     NotificationsModule,
+    AdminModule,
   ],
   controllers: [HealthController],
   providers: [

@@ -8,6 +8,7 @@ export interface AppConfig {
     accessTtl: string;
     refreshTtlDays: number;
   };
+  adminJwtSecret: string;
   cookieDomain: string | undefined;
   redisUrl: string;
   /** The scheduler must run in exactly one process; every other replica leaves it off. */
@@ -35,6 +36,7 @@ export default (): AppConfig => ({
     accessTtl: process.env.JWT_ACCESS_TTL ?? '15m',
     refreshTtlDays: Number(process.env.JWT_REFRESH_TTL_DAYS ?? 30),
   },
+  adminJwtSecret: required('ADMIN_JWT_SECRET'),
   cookieDomain: process.env.COOKIE_DOMAIN || undefined,
   redisUrl: process.env.REDIS_URL ?? 'redis://localhost:6379',
   runScheduler: process.env.RUN_SCHEDULER === 'true',
