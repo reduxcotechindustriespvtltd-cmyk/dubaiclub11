@@ -13,6 +13,10 @@ import { ColourModule } from './games/colour/colour.module';
 import { ContentModule } from './content/content.module';
 import { CrashModule } from './games/crash/crash.module';
 import { OriginalsModule } from './games/originals/originals.module';
+import { MissionsModule } from './missions/missions.module';
+import { LeaderboardModule } from './leaderboard/leaderboard.module';
+import { UsersModule } from './users/users.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { HealthController } from './health.controller';
 import { LedgerExceptionFilter } from './common/filters/ledger-exception.filter';
 
@@ -31,6 +35,10 @@ import { LedgerExceptionFilter } from './common/filters/ledger-exception.filter'
     ContentModule,
     CrashModule,
     OriginalsModule,
+    MissionsModule,
+    LeaderboardModule,
+    UsersModule,
+    NotificationsModule,
   ],
   controllers: [HealthController],
   providers: [

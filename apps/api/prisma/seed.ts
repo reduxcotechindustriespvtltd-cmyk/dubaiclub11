@@ -70,13 +70,24 @@ const MISSIONS = [
     displayOrder: 3,
   },
   {
-    slug: 'verify-a-round',
+    // Mission progress is derived from what a player actually did, so every rule has to be
+    // measurable from the data. Rotating seeds is; "looked at the fairness page" is not.
+    slug: 'rotate-seeds',
     title: 'Check our working',
-    description: 'Verify one round on the fairness page.',
+    description: 'Rotate your game seeds once to reveal a server seed you can verify.',
     cadence: 'ONE_OFF' as const,
-    rule: { event: 'VERIFY_ROUND', target: 1 },
+    rule: { event: 'ROTATE_SEEDS', target: 1 },
     rewardCoins: 250n,
     displayOrder: 4,
+  },
+  {
+    slug: 'daily-win-1000',
+    title: 'Win 1,000 coins',
+    description: 'Win 1,000 coins across any games today.',
+    cadence: 'DAILY' as const,
+    rule: { event: 'WIN_AMOUNT', target: 1000 },
+    rewardCoins: 200n,
+    displayOrder: 5,
   },
 ];
 
