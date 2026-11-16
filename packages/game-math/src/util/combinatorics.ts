@@ -31,3 +31,22 @@ export function binomialPmf(n: number, k: number, p = 0.5): number {
 export function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
+
+/**
+ * Memoises a pure table builder. Payout tables depend only on their arguments and are
+ * rebuilt for every single bet otherwise, which dominates settlement cost.
+ * The cached array is frozen, so a caller cannot corrupt the table for everyone else.
+ */
+export function memoiseTable<A extends readonly (string | number)[]>(
+  build: (...args: A) => number[],
+): (...args: A) => readonly number[] {
+  const cache = new Map<string, readonly number[]>();
+  return (...args: A): readonly number[] => {
+    const key = args.join('|');
+    const hit = cache.get(key);
+    if (hit) return hit;
+    const table = Object.freeze(build(...args));
+    cache.set(key, table);
+    return table;
+  };
+}

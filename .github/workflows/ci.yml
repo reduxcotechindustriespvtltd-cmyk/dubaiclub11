@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: gamezone
+          POSTGRES_PASSWORD: gamezone
+          POSTGRES_DB: gamezone_test
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U gamezone"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      valkey:
+        image: valkey/valkey:8-alpine
+        ports: ['6380:6379']
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://gamezone:gamezone@localhost:5433/gamezone_test?schema=public
+      TEST_DATABASE_URL: postgresql://gamezone:gamezone@localhost:5433/gamezone_test?schema=public
+      REDIS_URL: redis://localhost:6380
+      JWT_ACCESS_SECRET: ci-access-secret
+      JWT_REFRESH_SECRET: ci-refresh-secret
+      CRASH_PUBLIC_SALT: ci-salt
+      BCRYPT_ROUNDS: '4'
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @gamezone/shared build
+      - run: pnpm --filter @gamezone/game-math build
+
+      # The game maths gates everything else: 100% coverage is enforced by vitest config.
+      - name: Game maths unit tests
+        run: pnpm --filter @gamezone/game-math test -- --coverage
+
+      - name: Prisma migrate
+        run: pnpm --filter @gamezone/api exec prisma migrate deploy
+      - name: API build
+        run: pnpm --filter @gamezone/api build
+      - name: Ledger and API integration tests
+        run: pnpm --filter @gamezone/api test:e2e
+
+  rtp:
+    # A long simulation; runs on main and on demand rather than on every push.
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: RTP simulation
+        run: pnpm sim -- --rounds 7000000

@@ -1,0 +1,43 @@
+export interface AppConfig {
+  nodeEnv: string;
+  port: number;
+  webOrigin: string[];
+  jwt: {
+    accessSecret: string;
+    refreshSecret: string;
+    accessTtl: string;
+    refreshTtlDays: number;
+  };
+  cookieDomain: string | undefined;
+  redisUrl: string;
+  /** The scheduler must run in exactly one process; every other replica leaves it off. */
+  runScheduler: boolean;
+  crashSalt: string;
+  bcryptRounds: number;
+}
+
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`Missing required environment variable ${name}`);
+  return value;
+}
+
+export default (): AppConfig => ({
+  nodeEnv: process.env.NODE_ENV ?? 'development',
+  port: Number(process.env.PORT ?? 4000),
+  webOrigin: (process.env.WEB_ORIGIN ?? 'http://localhost:3000')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+  jwt: {
+    accessSecret: required('JWT_ACCESS_SECRET'),
+    refreshSecret: required('JWT_REFRESH_SECRET'),
+    accessTtl: process.env.JWT_ACCESS_TTL ?? '15m',
+    refreshTtlDays: Number(process.env.JWT_REFRESH_TTL_DAYS ?? 30),
+  },
+  cookieDomain: process.env.COOKIE_DOMAIN || undefined,
+  redisUrl: process.env.REDIS_URL ?? 'redis://localhost:6379',
+  runScheduler: process.env.RUN_SCHEDULER === 'true',
+  crashSalt: required('CRASH_PUBLIC_SALT'),
+  bcryptRounds: Number(process.env.BCRYPT_ROUNDS ?? 12),
+});

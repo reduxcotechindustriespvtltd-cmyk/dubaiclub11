@@ -1,5 +1,5 @@
 import { byteStream } from '../fair/bytes.js';
-import { binomialPmf, round2 } from '../util/combinatorics.js';
+import { binomialPmf, memoiseTable, round2 } from '../util/combinatorics.js';
 import type { SeedTriple } from '../types.js';
 
 /**
@@ -27,13 +27,23 @@ export function assertRows(rows: number): void {
   }
 }
 
-export function plinkoTable(rows: number, risk: PlinkoRisk, rtp = PLINKO_RTP): number[] {
+function buildPlinkoTable(rows: number, risk: PlinkoRisk, rtp: number): number[] {
   assertRows(rows);
   const steepness = RISK_STEEPNESS[risk];
   const centre = rows / 2;
   const shape = Array.from({ length: rows + 1 }, (_, i) => steepness ** Math.abs(i - centre));
   const expected = shape.reduce((sum, s, i) => sum + binomialPmf(rows, i) * s, 0);
   return shape.map((s) => round2((rtp * s) / expected));
+}
+
+const plinkoTableMemo = memoiseTable(buildPlinkoTable);
+
+export function plinkoTable(
+  rows: number,
+  risk: PlinkoRisk,
+  rtp = PLINKO_RTP,
+): readonly number[] {
+  return plinkoTableMemo(rows, risk, rtp);
 }
 
 /** Left/right decisions for one drop: `true` means the ball went right. */

@@ -1,5 +1,5 @@
 import { floatStream, shuffledIndexes } from '../fair/bytes.js';
-import { hypergeometric, round2 } from '../util/combinatorics.js';
+import { hypergeometric, memoiseTable, round2 } from '../util/combinatorics.js';
 import type { SeedTriple } from '../types.js';
 
 /**
@@ -48,12 +48,11 @@ export function kenoPayingThreshold(picks: number): number {
   return Math.ceil(picks / 2);
 }
 
-/** Multipliers indexed by hit count, 0..picks. */
-export function kenoTable(
+function buildKenoTable(
   picks: number,
   risk: KenoRisk,
-  rtp = KENO_RTP,
-  maxMultiplier = KENO_MAX_MULTIPLIER,
+  rtp: number,
+  maxMultiplier: number,
 ): number[] {
   const threshold = kenoPayingThreshold(picks);
   const alpha = RISK_ALPHA[risk];
@@ -86,6 +85,18 @@ export function kenoTable(
   }
   // Reached only when the cap is so low that every paying outcome is capped.
   return shape.map((s, hits) => (capped.has(hits) ? maxMultiplier : 0));
+}
+
+const kenoTableMemo = memoiseTable(buildKenoTable);
+
+/** Multipliers indexed by hit count, 0..picks. */
+export function kenoTable(
+  picks: number,
+  risk: KenoRisk,
+  rtp = KENO_RTP,
+  maxMultiplier = KENO_MAX_MULTIPLIER,
+): readonly number[] {
+  return kenoTableMemo(picks, risk, rtp, maxMultiplier);
 }
 
 /** The 10 drawn numbers (1-40), derived from the seeds alone. */

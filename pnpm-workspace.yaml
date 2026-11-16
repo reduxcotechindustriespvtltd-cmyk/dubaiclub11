@@ -3,7 +3,13 @@ packages:
   - "packages/*"
 
 allowBuilds:
+  '@nestjs/core': true
+  '@prisma/client': true
+  '@prisma/engines': true
+  bcrypt: true
   esbuild: true
+  msgpackr-extract: true
+  prisma: true
 
 onlyBuiltDependencies:
   - esbuild

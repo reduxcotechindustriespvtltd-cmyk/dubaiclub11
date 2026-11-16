@@ -1,0 +1,33 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
+import { JwtModule } from '@nestjs/jwt';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import configuration from './config/configuration';
+import { PrismaModule } from './prisma/prisma.module';
+import { EconomyModule } from './common/economy.module';
+import { WalletModule } from './wallet/wallet.module';
+import { AuthModule } from './auth/auth.module';
+import { HealthController } from './health.controller';
+import { LedgerExceptionFilter } from './common/filters/ledger-exception.filter';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true, load: [configuration], cache: true }),
+    ScheduleModule.forRoot(),
+    // Global: every controller guarded by JwtAuthGuard needs JwtService, not just auth.
+    JwtModule.register({ global: true }),
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 120 }]),
+    PrismaModule,
+    EconomyModule,
+    WalletModule,
+    AuthModule,
+  ],
+  controllers: [HealthController],
+  providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_FILTER, useClass: LedgerExceptionFilter },
+  ],
+})
+export class AppModule {}
