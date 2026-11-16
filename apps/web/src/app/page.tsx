@@ -29,6 +29,12 @@ const HREF: Record<string, string> = {
   'colour-1m': '/games/colour/1m',
   'colour-3m': '/games/colour/3m',
   'colour-5m': '/games/colour/5m',
+  skyward: '/games/crash',
+  dice: '/games/dice',
+  mines: '/games/mines',
+  limbo: '/games/limbo',
+  plinko: '/games/plinko',
+  keno: '/games/keno',
 };
 
 export default function LobbyPage() {

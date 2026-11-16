@@ -7,6 +7,7 @@ const ITEMS = [
   { href: '/', label: 'Lobby', icon: '🏠' },
   { href: '/games/colour/1m', label: 'Colour', icon: '🎨' },
   { href: '/missions', label: 'Missions', icon: '🎯' },
+  { href: '/leaderboard', label: 'Ranks', icon: '🏆' },
   { href: '/wallet', label: 'Wallet', icon: '🪙' },
   { href: '/profile', label: 'Profile', icon: '👤' },
 ];
