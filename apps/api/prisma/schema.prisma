@@ -260,6 +260,7 @@ enum CrashStatus {
 model CrashRound {
   id         String      @id @default(cuid())
   period     String      @unique
+  chainId    String?
   /// Index into the pre-generated hash chain. Counts down, so every future round's hash
   /// is already fixed before the first bet is taken.
   chainIndex Int         @unique
@@ -304,16 +305,32 @@ model CrashBet {
 }
 
 /// The crash hash chain, generated once and consumed backwards.
+///
+/// Storing all million hashes would be 64MB of rows for no benefit, so only every
+/// CHECKPOINT_INTERVAL-th hash is kept. Any round's hash is recovered by hashing forward
+/// from the nearest checkpoint below it — at most a few hundred SHA-256 calls.
 model CrashChain {
   id           String   @id @default(cuid())
   /// SHA-256 of the first round that will be played; published before any round runs.
   terminalHash String
   salt         String
   length       Int
+  checkpointInterval Int @default(1000)
   /// Next index to play. Decrements; the chain is exhausted at -1.
   cursor       Int
   createdAt    DateTime @default(now())
   retiredAt    DateTime?
+
+  checkpoints CrashChainCheckpoint[]
+}
+
+model CrashChainCheckpoint {
+  chainId String
+  chain   CrashChain @relation(fields: [chainId], references: [id], onDelete: Cascade)
+  index   Int
+  hash    String
+
+  @@id([chainId, index])
 }
 
 // ---------------------------------------------------------------------------

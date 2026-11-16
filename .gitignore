@@ -8,6 +8,8 @@ coverage/
 .env
 .env.*
 !.env.example
+# Local test-database pointer only; same credentials as docker-compose defaults.
+!.env.test
 .DS_Store
 apps/android/android/
 *.keystore
