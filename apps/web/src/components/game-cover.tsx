@@ -206,8 +206,8 @@ const COVERS: Record<GameKey, Cover> = {
         </g>
 
         <linearGradient id={`${id}-face`} x1="0" y1="0" x2="0.6" y2="1">
-          <stop offset="0%" stopColor="#fff" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#cbd5e1" stopOpacity="0.85" />
+          <stop offset="0%" stopColor="#fff" />
+          <stop offset="100%" stopColor="#e8edf5" />
         </linearGradient>
       </>
     ),

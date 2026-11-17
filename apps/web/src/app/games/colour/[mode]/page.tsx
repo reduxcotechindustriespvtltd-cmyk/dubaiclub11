@@ -74,11 +74,7 @@ export default function ColourGamePage() {
           <Link
             key={slug}
             href={`/games/colour/${slug}`}
-            className={`chip ${
-              slug === mode
-                ? 'bg-game-violet text-white shadow-glow'
-                : 'border border-line bg-surface-raised text-ink-muted'
-            }`}
+            className={`chip ${slug === mode ? 'chip-on' : ''}`}
           >
             {slug}
           </Link>
@@ -90,7 +86,7 @@ export default function ColourGamePage() {
           closing ? 'border-game-red/60' : 'border-line'
         }`}
       >
-        <div className="flex items-start justify-between gap-3 bg-gradient-to-br from-game-violet/25 to-transparent p-4">
+        <div className="flex items-start justify-between gap-3 border-b border-line bg-surface-sunken p-4">
           <div className="min-w-0">
             <p className="label-muted">Round</p>
             <p className="truncate font-mono text-sm">{round?.period ?? '—'}</p>

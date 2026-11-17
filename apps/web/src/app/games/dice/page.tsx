@@ -49,13 +49,18 @@ export default function DicePage() {
     >
       <div className="space-y-4">
         <section className="card p-4">
+          <p className="text-center label-muted">{roll === undefined ? 'Your roll' : won ? 'Win' : 'No win'}</p>
           <p
             key={result?.betId ?? 'idle'}
             className={`text-center text-5xl font-extrabold tabular ${
-              won === undefined ? 'text-ink' : won ? 'animate-pop text-game-green' : 'animate-pop text-game-red'
+              roll === undefined
+                ? 'text-ink-muted/40'
+                : won
+                  ? 'animate-pop text-game-green'
+                  : 'animate-pop text-game-red'
             }`}
           >
-            {roll !== undefined ? roll.toFixed(2) : '—'}
+            {roll !== undefined ? roll.toFixed(2) : '00.00'}
           </p>
 
           {/* The whole 0–100 range, with the winning side coloured. */}
@@ -100,17 +105,13 @@ export default function DicePage() {
           ) : null}
         </section>
 
-        <div className="flex gap-2">
+        <div className="segmented">
           {(['UNDER', 'OVER'] as const).map((value) => (
             <button
               key={value}
               type="button"
               onClick={() => setDirection(value)}
-              className={`flex-1 rounded-xl py-2.5 text-sm font-semibold transition-colors ${
-                direction === value
-                  ? 'bg-game-violet text-white'
-                  : 'border border-line bg-surface-raised text-ink-muted'
-              }`}
+              className={`segment ${direction === value ? 'segment-on' : ''}`}
             >
               Roll {value.toLowerCase()}
             </button>

@@ -45,17 +45,13 @@ export default function PlinkoPage() {
           onLanded={() => setLanded(true)}
         />
 
-        <div className="flex gap-2">
+        <div className="segmented">
           {RISKS.map((value) => (
             <button
               key={value}
               type="button"
               onClick={() => setRisk(value)}
-              className={`flex-1 rounded-xl py-2.5 text-sm font-semibold capitalize transition-colors ${
-                risk === value
-                  ? 'bg-game-violet text-white'
-                  : 'border border-line bg-surface-raised text-ink-muted'
-              }`}
+              className={`segment capitalize ${risk === value ? 'segment-on' : ''}`}
             >
               {value.toLowerCase()}
             </button>

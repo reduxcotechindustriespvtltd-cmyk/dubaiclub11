@@ -191,7 +191,7 @@ export default function ProfilePage() {
           await signOut();
           router.push('/');
         }}
-        className="w-full rounded-full bg-surface-raised py-3 text-sm font-semibold text-game-red"
+        className="btn-secondary w-full py-3 text-game-red"
       >
         Sign out
       </button>

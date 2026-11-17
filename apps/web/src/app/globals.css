@@ -12,9 +12,9 @@
   --surface-sunken: 7 9 14;
   --ink: 237 242 247;
   --ink-muted: 148 163 184;
-  --line: 38 46 60;
-  --brand: 139 92 246;
-  --brand-soft: 56 40 104;
+  --line: 46 55 72;
+  --brand: 109 40 217;
+  --brand-soft: 49 35 92;
 }
 
 html.light {
@@ -24,49 +24,74 @@ html.light {
   --ink: 15 23 42;
   --ink-muted: 82 95 117;
   --line: 214 222 234;
-  --brand: 124 58 237;
+  --brand: 109 40 217;
   --brand-soft: 233 226 254;
 }
 
 body {
   @apply bg-surface text-ink antialiased;
   -webkit-tap-highlight-color: transparent;
-  background-image:
-    radial-gradient(800px 400px at 50% -10%, rgb(var(--brand) / 0.16), transparent 70%);
-  background-attachment: fixed;
 }
 
 @layer components {
   /* One card treatment, used everywhere, so panels read as one system. */
   .card {
-    @apply rounded-2xl border border-line bg-surface-raised shadow-card;
+    @apply rounded-xl border border-line bg-surface-raised;
   }
 
   .card-sunken {
-    @apply rounded-xl border border-line/60 bg-surface-sunken;
+    @apply rounded-lg border border-line bg-surface-sunken;
   }
 
+  /*
+   * Controls are flat and square-ish on purpose. Glowing, fully-rounded, gradient-filled
+   * buttons read as decoration; a betting control should read as a switch that is either
+   * on or off, at a glance, in one tap.
+   */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full font-semibold
-           transition-[transform,opacity,background-color] active:scale-[0.98]
-           disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100;
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-xl text-sm
+           font-semibold leading-none transition-[background-color,border-color,transform]
+           active:translate-y-px disabled:pointer-events-none disabled:opacity-40;
   }
 
   .btn-primary {
-    @apply btn bg-gradient-to-r from-game-violet to-[#6d4bf6] text-white shadow-glow;
+    @apply btn border border-black/20 bg-brand text-white hover:bg-brand/90;
   }
 
   .btn-secondary {
-    @apply btn border border-line bg-surface-raised text-ink;
+    @apply btn border border-line bg-surface-raised text-ink hover:bg-surface-sunken;
   }
 
+  .btn-ghost {
+    @apply btn text-ink-muted hover:text-ink;
+  }
+
+  /* A small, selectable value: stake chips, auto-cash-out presets, round lengths. */
   .chip {
-    @apply inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold
+    @apply inline-flex shrink-0 select-none items-center gap-1.5 rounded-lg border border-line
+           bg-surface-raised px-3 py-2 text-sm font-semibold text-ink-muted transition-colors;
+  }
+
+  .chip-on {
+    @apply border-brand bg-brand text-white;
+  }
+
+  /* A real segmented control: one sunken track, the chosen segment raised out of it. */
+  .segmented {
+    @apply flex gap-1 rounded-xl border border-line bg-surface-sunken p-1;
+  }
+
+  .segment {
+    @apply flex-1 rounded-lg py-2 text-center text-sm font-semibold text-ink-muted
            transition-colors;
   }
 
+  .segment-on {
+    @apply bg-surface-raised text-ink shadow-sm ring-1 ring-line;
+  }
+
   .label-muted {
-    @apply text-xs font-medium uppercase tracking-wide text-ink-muted;
+    @apply text-[11px] font-semibold uppercase tracking-wider text-ink-muted;
   }
 
   /* Horizontal rails: scrollable, but without a scrollbar eating 14px of a phone screen. */
@@ -88,6 +113,43 @@ body {
     @apply absolute inset-0 -translate-x-full animate-shimmer;
     background-image: linear-gradient(90deg, transparent, rgb(var(--ink) / 0.07), transparent);
   }
+
+  /* Text inputs, so a field looks like somewhere to type rather than a label. */
+  .field {
+    @apply w-full rounded-lg border border-line bg-surface-sunken px-3 py-2.5 text-ink
+           outline-none transition-colors placeholder:text-ink-muted focus:border-brand;
+  }
+}
+
+/*
+ * Range inputs. The browser default paints a white track, which on a dark panel is the
+ * brightest thing on the screen and pulls the eye away from the game.
+ */
+input[type='range'] {
+  @apply h-6 w-full cursor-pointer bg-transparent;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  @apply h-1.5 rounded-full;
+  background: rgb(var(--line));
+}
+
+input[type='range']::-moz-range-track {
+  @apply h-1.5 rounded-full;
+  background: rgb(var(--line));
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  @apply h-5 w-5 rounded-full border-2 border-surface bg-ink;
+  margin-top: -7px;
+}
+
+input[type='range']::-moz-range-thumb {
+  @apply h-5 w-5 rounded-full border-2 border-surface bg-ink;
 }
 
 /* Low-end Android phones: avoid expensive effects and respect reduced motion. */

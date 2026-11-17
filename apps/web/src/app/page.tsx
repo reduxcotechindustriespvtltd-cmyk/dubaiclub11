@@ -136,7 +136,7 @@ function GameTile({ game, href }: { game: CatalogEntry; href?: string }) {
   const tile = (
     <GameCover
       game={game.slug}
-      className="flex h-44 flex-col justify-end rounded-2xl border border-white/10 p-3.5 shadow-card transition-transform active:scale-[0.98]"
+      className="flex h-44 flex-col justify-end rounded-xl border border-white/10 p-3.5 shadow-card transition-transform active:scale-[0.98]"
     >
       <p className="text-[15px] font-bold leading-tight text-white drop-shadow-sm">{game.name}</p>
       <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-white/70">
@@ -161,14 +161,14 @@ function FeaturedGame({ game, href }: { game: CatalogEntry; href: string }) {
       <GameCover
         game={game.slug}
         variant="banner"
-        className="flex h-56 flex-col justify-end rounded-3xl border border-white/10 p-5 shadow-card transition-transform active:scale-[0.99]"
+        className="flex h-56 flex-col justify-end rounded-xl border border-white/10 p-5 shadow-card transition-transform active:scale-[0.99]"
       >
         <span className="mb-2 w-fit rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-white backdrop-blur">
           Featured
         </span>
         <p className="text-2xl font-extrabold leading-tight text-white drop-shadow">{game.name}</p>
         <p className="mt-1 text-sm text-white/80">{gameTagline(game.slug) ?? 'Provably fair'}</p>
-        <span className="mt-3 w-fit rounded-full bg-white px-5 py-2 text-sm font-bold text-slate-900">
+        <span className="btn mt-3 w-fit bg-white px-5 py-2.5 text-slate-900">
           Play now
         </span>
       </GameCover>
@@ -178,7 +178,7 @@ function FeaturedGame({ game, href }: { game: CatalogEntry; href: string }) {
 
 function SignUpHero() {
   return (
-    <section className="relative isolate overflow-hidden rounded-3xl border border-white/10 p-5 text-white shadow-card">
+    <section className="relative isolate overflow-hidden rounded-xl border border-white/10 p-5 text-white shadow-card">
       <svg
         viewBox="0 0 320 200"
         preserveAspectRatio="xMidYMid slice"
@@ -232,12 +232,12 @@ function SignUpHero() {
       </h1>
       <p className="mt-2 max-w-[78%] text-[13px] leading-snug text-white/85">{COIN_NOTICE}</p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link href="/register" className="btn rounded-full bg-white px-5 py-2.5 text-sm text-slate-900">
+        <Link href="/register" className="btn bg-white px-5 py-2.5 text-slate-900">
           Claim 1,000 free coins
         </Link>
         <Link
           href="/login"
-          className="btn rounded-full border border-white/25 bg-white/10 px-5 py-2.5 text-sm text-white backdrop-blur"
+          className="btn border border-white/25 bg-white/10 px-5 py-2.5 text-white backdrop-blur"
         >
           Sign in
         </Link>
@@ -248,11 +248,7 @@ function SignUpHero() {
 
 function WelcomeBack({ balance }: { balance: string }) {
   return (
-    <section className="card relative overflow-hidden p-4">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-10 -top-14 h-44 w-44 rounded-full bg-game-violet/20 blur-2xl"
-      />
+    <section className="card p-4">
       <p className="label-muted">Your balance</p>
       <p className="mt-0.5 flex items-center gap-2 text-[32px] font-extrabold leading-none tabular">
         <CoinIcon className="h-7 w-7 text-game-gold" />

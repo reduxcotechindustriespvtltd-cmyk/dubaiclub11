@@ -50,7 +50,7 @@ export default function MinesPage() {
         : 'animate-flip bg-game-red/80 text-white';
     }
     if (revealedFor?.tiles?.includes(tile)) return 'animate-flip bg-game-green text-white';
-    if (picked.includes(tile)) return 'bg-game-violet text-white shadow-glow';
+    if (picked.includes(tile)) return 'bg-brand text-white';
     return 'border border-line bg-surface-raised hover:bg-surface-sunken';
   }
 

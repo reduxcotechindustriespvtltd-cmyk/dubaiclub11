@@ -168,7 +168,7 @@ export default function CrashPage() {
       <GameCover
         game="skyward"
         variant="banner"
-        className="mb-4 flex h-40 flex-col justify-end rounded-2xl border border-white/10 p-4 shadow-card"
+        className="mb-4 flex h-40 flex-col justify-end rounded-xl border border-white/10 p-4 shadow-card"
       >
         <h1 className="text-2xl font-extrabold tracking-tight text-white drop-shadow">Skyward</h1>
         <p className="mt-0.5 max-w-[88%] text-sm text-white/80">
@@ -274,7 +274,7 @@ export default function CrashPage() {
                 onChange={(event) => setAutoCashOut(event.target.value)}
                 inputMode="decimal"
                 aria-label="Auto cash-out multiplier"
-                className="w-24 rounded-lg border border-line bg-surface-sunken px-2 py-1.5 text-right font-semibold tabular"
+                className="field w-24 py-1.5 text-right font-semibold tabular"
               />
             </div>
             <div className="rail">
@@ -283,11 +283,7 @@ export default function CrashPage() {
                   key={preset}
                   type="button"
                   onClick={() => setAutoCashOut(preset)}
-                  className={`chip ${
-                    autoCashOut === preset
-                      ? 'bg-game-violet text-white'
-                      : 'bg-surface-sunken text-ink-muted'
-                  }`}
+                  className={`chip ${autoCashOut === preset ? 'chip-on' : ''}`}
                 >
                   {Number(preset).toFixed(2)}×
                 </button>
@@ -295,9 +291,7 @@ export default function CrashPage() {
               <button
                 type="button"
                 onClick={() => setAutoCashOut('')}
-                className={`chip ${
-                  autoCashOut === '' ? 'bg-game-violet text-white' : 'bg-surface-sunken text-ink-muted'
-                }`}
+                className={`chip ${autoCashOut === '' ? 'chip-on' : ''}`}
               >
                 Manual
               </button>
@@ -309,7 +303,7 @@ export default function CrashPage() {
               type="button"
               onClick={() => void cashOut()}
               disabled={busy}
-              className="btn w-full animate-pulse-ring bg-game-green py-4 text-lg text-white"
+              className="btn w-full border border-black/20 bg-game-green py-4 text-base text-white"
             >
               Cash out at {multiplier.toFixed(2)}×
             </button>

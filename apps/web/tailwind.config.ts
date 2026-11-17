@@ -33,8 +33,7 @@ export default {
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       boxShadow: {
-        card: '0 1px 2px rgb(0 0 0 / 0.18), 0 8px 24px -12px rgb(0 0 0 / 0.45)',
-        glow: '0 0 0 1px rgb(var(--brand) / 0.35), 0 8px 28px -10px rgb(var(--brand) / 0.55)',
+        card: '0 1px 2px rgb(0 0 0 / 0.25)',
       },
       keyframes: {
         'fade-up': {
@@ -58,10 +57,6 @@ export default {
         shimmer: {
           '100%': { transform: 'translateX(100%)' },
         },
-        'pulse-ring': {
-          '0%': { boxShadow: '0 0 0 0 rgb(var(--brand) / 0.55)' },
-          '100%': { boxShadow: '0 0 0 14px rgb(var(--brand) / 0)' },
-        },
       },
       animation: {
         'pulse-fast': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
@@ -70,7 +65,6 @@ export default {
         flip: 'flip 0.26s ease-out both',
         shake: 'shake 0.4s ease-in-out both',
         shimmer: 'shimmer 1.6s infinite',
-        'pulse-ring': 'pulse-ring 1.4s ease-out infinite',
       },
     },
   },

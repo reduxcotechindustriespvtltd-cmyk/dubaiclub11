@@ -90,7 +90,7 @@ export default function MissionsPage() {
 
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-sunken">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-game-violet to-[#6d4bf6] transition-all"
+                className="h-full rounded-full bg-brand transition-all"
                 style={{ width: `${Math.min(100, (mission.progress / mission.target) * 100)}%` }}
               />
             </div>

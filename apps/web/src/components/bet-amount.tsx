@@ -24,45 +24,43 @@ export function BetAmount({
 
   return (
     <div className="card p-3">
-      <div className="mb-2 flex items-center justify-between text-sm">
-        <span className="text-ink-muted">Bet amount</span>
-        <span className="font-semibold tabular">{formatCoins(amount)}</span>
+      <div className="mb-2.5 flex items-baseline justify-between">
+        <span className="label-muted">Bet amount</span>
+        <span className="text-lg font-bold tabular">{formatCoins(amount)}</span>
       </div>
 
-      <div className="mb-2 flex gap-2 overflow-x-auto">
+      <div className="rail mb-2">
         {CHIPS.map((chip) => (
           <button
             key={chip.toString()}
             type="button"
             onClick={() => onChange(chip)}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold ${
-              amount === chip ? 'bg-game-violet text-white' : 'bg-surface-sunken text-ink-muted'
-            }`}
+            className={`chip ${amount === chip ? 'chip-on' : ''}`}
           >
             {formatCoins(chip)}
           </button>
         ))}
       </div>
 
-      <div className="flex gap-2">
+      <div className="segmented">
         <button
           type="button"
           onClick={() => onChange(amount / 2n < min ? min : amount / 2n)}
-          className="flex-1 rounded-lg bg-surface-sunken py-1.5 text-sm font-semibold text-ink-muted"
+          className="segment"
         >
           ½
         </button>
         <button
           type="button"
           onClick={() => onChange(amount * 2n > max ? max : amount * 2n)}
-          className="flex-1 rounded-lg bg-surface-sunken py-1.5 text-sm font-semibold text-ink-muted"
+          className="segment"
         >
           2×
         </button>
         <button
           type="button"
           onClick={() => onChange(available > max ? max : available < min ? min : available)}
-          className="flex-1 rounded-lg bg-surface-sunken py-1.5 text-sm font-semibold text-ink-muted"
+          className="segment"
         >
           Max
         </button>

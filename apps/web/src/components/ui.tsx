@@ -46,9 +46,9 @@ export function Stat({
   const colour =
     tone === 'win' ? 'text-game-green' : tone === 'loss' ? 'text-game-red' : 'text-ink';
   return (
-    <div className="card-sunken p-3">
+    <div className="card px-3 py-2.5">
       <p className="label-muted">{label}</p>
-      <p className={`mt-0.5 text-lg font-bold tabular ${colour}`}>{value}</p>
+      <p className={`mt-1 text-lg font-bold tabular ${colour}`}>{value}</p>
     </div>
   );
 }
@@ -62,10 +62,10 @@ export function SignInCta({ message }: { message: string }) {
     <div className="card mt-2 p-6 text-center">
       <p className="text-sm text-ink-muted">{message}</p>
       <div className="mt-4 flex flex-col gap-2">
-        <Link href="/register" className="btn-primary px-6 py-3">
+        <Link href="/register" className="btn-primary px-6 py-3.5">
           Create an account — 1,000 free coins
         </Link>
-        <Link href="/login" className="btn-secondary px-6 py-2.5 text-sm">
+        <Link href="/login" className="btn-secondary px-6 py-3">
           I already have an account
         </Link>
       </div>

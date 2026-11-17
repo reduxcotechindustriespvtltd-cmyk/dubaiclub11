@@ -52,9 +52,9 @@ export default function KenoPage() {
   function numberClass(value: number): string {
     const drawn = shown.includes(value);
     const picked = picks.includes(value);
-    if (drawn && picked) return 'animate-pop bg-game-green text-white shadow-glow';
+    if (drawn && picked) return 'animate-pop bg-game-green text-white';
     if (drawn) return 'animate-pop bg-surface-sunken text-ink ring-2 ring-game-green/70';
-    if (picked) return 'bg-game-violet text-white';
+    if (picked) return 'bg-brand text-white';
     return 'border border-line bg-surface-raised text-ink-muted';
   }
 
@@ -93,17 +93,13 @@ export default function KenoPage() {
           </button>
         </div>
 
-        <div className="flex gap-2">
+        <div className="segmented">
           {RISKS.map((value) => (
             <button
               key={value}
               type="button"
               onClick={() => setRisk(value)}
-              className={`flex-1 rounded-xl py-2.5 text-xs font-semibold capitalize transition-colors ${
-                risk === value
-                  ? 'bg-game-violet text-white'
-                  : 'border border-line bg-surface-raised text-ink-muted'
-              }`}
+              className={`segment text-xs capitalize ${risk === value ? 'segment-on' : ''}`}
             >
               {value.toLowerCase()}
             </button>
