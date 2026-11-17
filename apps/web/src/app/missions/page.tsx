@@ -90,7 +90,7 @@ export default function MissionsPage() {
 
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-sunken">
               <div
-                className="h-full btn-primary transition-all"
+                className="h-full rounded-full bg-gradient-to-r from-game-violet to-[#6d4bf6] transition-all"
                 style={{ width: `${Math.min(100, (mission.progress / mission.target) * 100)}%` }}
               />
             </div>
@@ -102,7 +102,11 @@ export default function MissionsPage() {
                 type="button"
                 disabled={!mission.complete || mission.claimed}
                 onClick={() => claim(mission.slug)}
-                className="btn-primary px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40"
+                className={`px-4 py-1.5 text-sm ${
+                  mission.complete && !mission.claimed
+                    ? 'btn-primary'
+                    : 'btn-secondary text-ink-muted'
+                }`}
               >
                 {mission.claimed ? 'Claimed' : 'Claim'}
               </button>
