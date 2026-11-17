@@ -58,13 +58,13 @@ function Verifier() {
             value={period}
             onChange={(event) => setPeriod(event.target.value.trim())}
             placeholder="2026111630S0041"
-            className="mt-1 w-full rounded-lg bg-surface-raised px-3 py-2 font-mono text-sm"
+            className="mt-1 w-full rounded-lg border border-line bg-surface-sunken px-3 py-2 font-mono text-sm"
           />
         </label>
         <button
           type="button"
           onClick={() => void load(period)}
-          className="rounded-full bg-game-violet px-5 py-2 text-sm font-semibold text-white"
+          className="btn-primary px-5 py-2 text-sm font-semibold text-white"
         >
           Fetch published seed
         </button>
@@ -77,7 +77,7 @@ function Verifier() {
         <input
           value={seed}
           onChange={(event) => setSeed(event.target.value.trim())}
-          className="mt-1 w-full rounded-lg bg-surface-raised px-3 py-2 font-mono text-xs"
+          className="mt-1 w-full rounded-lg border border-line bg-surface-sunken px-3 py-2 font-mono text-xs"
         />
       </label>
 
@@ -86,12 +86,12 @@ function Verifier() {
         <input
           value={seedHash}
           onChange={(event) => setSeedHash(event.target.value.trim())}
-          className="mt-1 w-full rounded-lg bg-surface-raised px-3 py-2 font-mono text-xs"
+          className="mt-1 w-full rounded-lg border border-line bg-surface-sunken px-3 py-2 font-mono text-xs"
         />
       </label>
 
       {seed ? (
-        <section className="space-y-2 rounded-xl bg-surface-raised p-4 text-sm">
+        <section className="space-y-2 card p-4 text-sm">
           <Row label="SHA-256 of the seed" value={sha256Hex(seed)} mono />
           <Row
             label="Matches the published hash"

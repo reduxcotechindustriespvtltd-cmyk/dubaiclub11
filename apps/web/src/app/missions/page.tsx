@@ -74,7 +74,7 @@ export default function MissionsPage() {
 
       <ul className="space-y-3">
         {missions.map((mission) => (
-          <li key={mission.slug} className="rounded-xl bg-surface-raised p-4">
+          <li key={mission.slug} className="card p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[11px] uppercase tracking-wide text-ink-muted">
@@ -90,7 +90,7 @@ export default function MissionsPage() {
 
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-sunken">
               <div
-                className="h-full rounded-full bg-game-violet transition-all"
+                className="h-full btn-primary transition-all"
                 style={{ width: `${Math.min(100, (mission.progress / mission.target) * 100)}%` }}
               />
             </div>
@@ -102,7 +102,7 @@ export default function MissionsPage() {
                 type="button"
                 disabled={!mission.complete || mission.claimed}
                 onClick={() => claim(mission.slug)}
-                className="rounded-full bg-game-violet px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40"
+                className="btn-primary px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40"
               >
                 {mission.claimed ? 'Claimed' : 'Claim'}
               </button>
@@ -112,7 +112,7 @@ export default function MissionsPage() {
       </ul>
 
       {referrals ? (
-        <section className="rounded-xl bg-surface-raised p-4">
+        <section className="card p-4">
           <h2 className="font-semibold">Invite a friend</h2>
           <p className="mt-1 text-sm text-ink-muted">
             You both get coins when they sign up with your code. Coins only — there is nothing to

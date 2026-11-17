@@ -1,28 +1,26 @@
 import Link from 'next/link';
 import { COIN_NOTICE } from '@gamezone/shared';
 
+const LINKS = [
+  { href: '/help/terms', label: 'Terms' },
+  { href: '/help/privacy', label: 'Privacy' },
+  { href: '/help/fairness', label: 'Provably fair' },
+  { href: '/verify', label: 'Verify a round' },
+  { href: '/help', label: 'Help' },
+];
+
 export function SiteFooter() {
   return (
-    <footer className="border-t border-line px-4 py-6 text-xs text-ink-muted">
+    <footer className="mt-8 border-t border-line px-4 py-6 text-xs text-ink-muted">
       {/* Required notice. It appears here, on the signup screen and in the Terms. */}
       <p className="mb-3 leading-relaxed">{COIN_NOTICE}</p>
-      <p className="mb-3">You must be 18 or older to play.</p>
+      <p className="mb-3 font-semibold">You must be 18 or older to play.</p>
       <nav className="flex flex-wrap gap-x-4 gap-y-2">
-        <Link href="/help/terms" className="underline underline-offset-2">
-          Terms
-        </Link>
-        <Link href="/help/privacy" className="underline underline-offset-2">
-          Privacy
-        </Link>
-        <Link href="/help/fairness" className="underline underline-offset-2">
-          Provably fair
-        </Link>
-        <Link href="/verify" className="underline underline-offset-2">
-          Verify a round
-        </Link>
-        <Link href="/help" className="underline underline-offset-2">
-          Help
-        </Link>
+        {LINKS.map((link) => (
+          <Link key={link.href} href={link.href} className="underline underline-offset-2">
+            {link.label}
+          </Link>
+        ))}
       </nav>
     </footer>
   );

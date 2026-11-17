@@ -23,7 +23,7 @@ export function BetAmount({
   const available = BigInt(balance);
 
   return (
-    <div className="rounded-xl bg-surface-raised p-3">
+    <div className="card p-3">
       <div className="mb-2 flex items-center justify-between text-sm">
         <span className="text-ink-muted">Bet amount</span>
         <span className="font-semibold tabular">{formatCoins(amount)}</span>

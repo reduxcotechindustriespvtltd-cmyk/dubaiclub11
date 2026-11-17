@@ -19,7 +19,9 @@ export function MyBets({ mode, version }: { mode: string; version: number }) {
   const [bets, setBets] = useState<BetRow[]>([]);
 
   useEffect(() => {
-    void api<BetRow[]>(`/games/colour/bets/mine?mode=${mode}&take=20`).then(setBets);
+    void api<BetRow[]>(`/games/colour/bets/mine?mode=${mode}&take=20`)
+      .then(setBets)
+      .catch(() => setBets([]));
   }, [mode, version]);
 
   if (bets.length === 0) {
@@ -29,7 +31,7 @@ export function MyBets({ mode, version }: { mode: string; version: number }) {
   return (
     <section className="px-4 pt-4">
       <h2 className="mb-2 text-sm font-semibold text-ink-muted">My bets</h2>
-      <ul className="divide-y divide-line rounded-xl bg-surface-raised">
+      <ul className="divide-y divide-line card">
         {bets.map((bet) => (
           <li key={bet.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
             <div className="min-w-0">

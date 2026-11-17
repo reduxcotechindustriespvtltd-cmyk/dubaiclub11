@@ -58,6 +58,47 @@ test.describe('shared-round games', () => {
     await expect(page.getByText(/^\d+\.\d{2}×$/).first()).toBeVisible();
   });
 
+  test('a crash bet is settled on screen after the round ends', async ({ page }) => {
+    await register(page);
+    await page.goto('/games/crash');
+
+    // A low auto cash-out so the server settles the bet without the player touching it.
+    await page.getByLabel('Auto cash-out multiplier').fill('1.05');
+
+    const button = page.getByRole('button', {
+      name: /Bet 100|Betting closed|Cash out|Bet placed/,
+    });
+    await expect(button).toBeVisible();
+
+    const before = await readBalance(page);
+    await expect
+      .poll(
+        async () => {
+          if (/Bet 100/.test((await button.textContent()) ?? '') && (await button.isEnabled())) {
+            await button.click();
+            return true;
+          }
+          return false;
+        },
+        { timeout: 60_000, intervals: [500] },
+      )
+      .toBe(true);
+
+    await expect.poll(async () => readBalance(page), { timeout: 15_000 }).toBeLessThan(before);
+
+    // The round that follows opens within a second of this one ending, so the outcome
+    // has to come from the player's own bet rather than the round on screen. Before that
+    // read-back existed, a winning auto cash-out silently read as a loss.
+    const outcome = page.getByText(/Won \d|Lost$/);
+    await expect(outcome).toBeVisible({ timeout: 90_000 });
+
+    const text = (await outcome.textContent()) ?? '';
+    if (text.startsWith('Won')) {
+      expect(text).toMatch(/at 1\.05×/);
+      await expect.poll(async () => readBalance(page)).toBeGreaterThan(before - 100);
+    }
+  });
+
   test('crash refuses a bet while a round is in flight', async ({ page }) => {
     await register(page);
     await page.goto('/games/crash');

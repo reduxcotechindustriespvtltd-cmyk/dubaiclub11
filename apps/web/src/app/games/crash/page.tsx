@@ -1,12 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { formatCoins } from '@/lib/format';
 import { useCrashRound } from '@/lib/use-crash-round';
 import { BetAmount } from '@/components/bet-amount';
+import { CrashChart } from '@/components/crash-chart';
+import { GameArt } from '@/components/game-art';
+import { SignInCta, Stat } from '@/components/ui';
 
 interface Rules {
   minBet: string;
@@ -16,26 +18,85 @@ interface Rules {
   commitment: { terminalHash: string; salt: string; roundsRemaining: number } | null;
 }
 
+const AUTO_PRESETS = ['1.50', '2.00', '5.00', '10.00'];
+
 export default function CrashPage() {
   const { player, setBalance } = useAuth();
-  const { round, multiplier, history, connected } = useCrashRound();
+  const { round, multiplier, history, cashOuts, connected, refresh } = useCrashRound();
   const [rules, setRules] = useState<Rules | null>(null);
   const [amount, setAmount] = useState<bigint>(100n);
   const [autoCashOut, setAutoCashOut] = useState('2.00');
-  const [myBet, setMyBet] = useState<{ period: string; cashedOutAt: number | null } | null>(null);
+  const [myBet, setMyBet] = useState<{
+    period: string;
+    amount: bigint;
+    cashedOutAt: number | null;
+  } | null>(null);
+  /** The settled outcome, read back from the server once the round is over. */
+  const [settled, setSettled] = useState<{
+    period: string;
+    status: string;
+    amount: string;
+    payout: string;
+    cashedOutAt: number | null;
+  } | null>(null);
+  /** The round whose outcome we are still waiting for the server to settle. */
+  const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    void api<Rules>('/games/crash/rules').then(setRules);
+    void api<Rules>('/games/crash/rules')
+      .then(setRules)
+      .catch(() => setRules(null));
   }, []);
 
-  // A bet belongs to one round; clear it when a new one opens.
+  // A bet belongs to one round; clear the live view when a new one opens. The settled
+  // outcome below outlives the round, because the round after it opens within a second.
   useEffect(() => {
     if (round && myBet && myBet.period !== round.period) setMyBet(null);
   }, [round?.period, myBet]);
 
-  const bet = useCallback(async () => {
+  /**
+   * Reads the outcome back from the server for the round just played.
+   *
+   * An auto cash-out is settled by the server when the round ends, and the next round
+   * opens almost immediately — so neither the socket event nor the current round can be
+   * trusted to still describe the bet. Polling the player's own bets is the only honest
+   * source, and it is what decides what this screen says happened.
+   */
+  useEffect(() => {
+    if (!pending) return;
+    let cancelled = false;
+
+    const read = async () => {
+      const mine = await api<
+        Array<{
+          period: string;
+          status: string;
+          amount: string;
+          payout: string;
+          cashedOutAt: number | null;
+        }>
+      >('/games/crash/bets/mine?take=5').catch(() => []);
+      const bet = mine.find((entry) => entry.period === pending);
+      if (cancelled || !bet || bet.status === 'PLACED') return;
+      // Read the balance back BEFORE clearing `pending`: clearing it tears this effect
+      // down, and a cancelled-guarded update after that point would never be applied.
+      const wallet = await api<{ balance: string }>('/wallet').catch(() => null);
+      if (cancelled) return;
+      if (wallet) setBalance(wallet.balance);
+      setSettled(bet);
+      setPending(null);
+    };
+
+    const timer = setInterval(() => void read(), 1_500);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [pending, setBalance]);
+
+  const placeBet = useCallback(async () => {
     if (!round) return;
     setBusy(true);
     setError(null);
@@ -49,13 +110,17 @@ export default function CrashPage() {
         }),
       });
       setBalance(result.balance);
-      setMyBet({ period: round.period, cashedOutAt: null });
+      setMyBet({ period: round.period, amount, cashedOutAt: null });
+      setSettled(null);
+      setPending(round.period);
+      // The player count and the pot live on the server; ask it rather than guess.
+      refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not place that bet');
     } finally {
       setBusy(false);
     }
-  }, [round, amount, autoCashOut, setBalance]);
+  }, [round, amount, autoCashOut, setBalance, refresh]);
 
   const cashOut = useCallback(async () => {
     if (!round) return;
@@ -76,58 +141,86 @@ export default function CrashPage() {
     }
   }, [round, setBalance]);
 
+  // A manual cash-out by this player is broadcast too; reflect it the moment it lands.
+  useEffect(() => {
+    if (!player || !round) return;
+    const mine = cashOuts.find(
+      (entry) => entry.username === player.username && entry.period === round.period,
+    );
+    if (!mine) return;
+    setMyBet((current) =>
+      current && current.period === round.period && current.cashedOutAt === null
+        ? { ...current, cashedOutAt: mine.multiplier }
+        : current,
+    );
+  }, [cashOuts, player, round?.period]);
+
   const crashed = round?.status === 'CRASHED' || round?.status === 'SETTLED';
   const running = round?.status === 'RUNNING';
   const betting = round?.status === 'BETTING';
   const hasBet = myBet?.period === round?.period;
 
+  // The auto cash-out is the server's promise; the live figure is what a tap would pay now.
+  const live = hasBet && myBet ? (Number(myBet.amount) * multiplier).toFixed(0) : null;
+
   return (
     <div className="px-4 py-4">
-      <header className="mb-3">
-        <h1 className="text-xl font-bold">Skyward</h1>
-        <p className="text-sm text-ink-muted">
-          Cash out before it flies away. {rules?.houseEdge}
-        </p>
-      </header>
+      <GameArt game="skyward" className="mb-4 rounded-2xl p-4 pt-5">
+        <div className="relative">
+          <h1 className="text-2xl font-extrabold tracking-tight text-white drop-shadow">Skyward</h1>
+          <p className="mt-0.5 text-sm text-white/85">
+            Cash out before it flies away. {rules?.houseEdge}
+          </p>
+        </div>
+      </GameArt>
 
-      <section
-        className={`mb-4 grid h-56 place-items-center rounded-2xl ${
-          crashed ? 'bg-game-red/20' : 'bg-surface-raised'
-        }`}
-      >
-        <div className="text-center">
-          <p
-            className={`text-6xl font-bold tabular ${
-              crashed ? 'text-game-red' : running ? 'text-game-green' : 'text-ink'
+      <CrashChart
+        period={round?.period}
+        multiplier={multiplier}
+        status={round?.status}
+        crashPoint={round?.crashPoint ?? null}
+      />
+
+      {settled || hasBet || pending ? (
+        <div
+          className={`mt-3 flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-sm ${
+            settled && settled.status !== 'WON'
+              ? 'border-game-red/40 bg-game-red/10'
+              : 'border-game-green/40 bg-game-green/10'
+          }`}
+        >
+          <span className="font-semibold">
+            Your bet {formatCoins(settled?.amount ?? myBet?.amount ?? 0n)}
+            {autoCashOut ? ` · auto ${Number(autoCashOut).toFixed(2)}×` : ''}
+          </span>
+          <span
+            className={`shrink-0 font-bold tabular ${
+              settled && settled.status !== 'WON' ? 'text-game-red' : 'text-game-green'
             }`}
           >
-            {(crashed ? (round?.crashPoint ?? multiplier) : multiplier).toFixed(2)}×
-          </p>
-          <p className="mt-2 text-sm text-ink-muted">
-            {betting
-              ? 'Place your bet'
-              : running
-                ? 'In flight'
-                : crashed
-                  ? 'Crashed'
-                  : 'Waiting for the next round'}
-          </p>
-          {hasBet && myBet?.cashedOutAt ? (
-            <p className="mt-1 text-sm font-semibold text-game-green">
-              Cashed out at {myBet.cashedOutAt.toFixed(2)}×
-            </p>
-          ) : null}
+            {settled
+              ? settled.status === 'WON'
+                ? `Won ${formatCoins(settled.payout)} at ${settled.cashedOutAt?.toFixed(2)}×`
+                : 'Lost'
+              : myBet?.cashedOutAt
+                ? `Cashed out at ${myBet.cashedOutAt.toFixed(2)}×`
+                : running && hasBet
+                  ? `${formatCoins(live ?? '0')} now`
+                  : hasBet && betting
+                    ? 'In the round'
+                    : 'Settling…'}
+          </span>
         </div>
-      </section>
+      ) : null}
 
-      <div className="mb-3 flex gap-2 overflow-x-auto">
+      <div className="rail mt-3">
         {history.map((entry) => (
           <span
             key={entry.period}
-            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular ${
+            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold tabular ${
               (entry.crashPoint ?? 0) >= 2
-                ? 'bg-game-green/20 text-game-green'
-                : 'bg-game-red/20 text-game-red'
+                ? 'bg-game-green/15 text-game-green'
+                : 'bg-game-red/15 text-game-red'
             }`}
           >
             {entry.crashPoint?.toFixed(2)}×
@@ -135,8 +228,34 @@ export default function CrashPage() {
         ))}
       </div>
 
+      {round ? (
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <Stat label="Players in round" value={round.betCount} />
+          <Stat label="Staked this round" value={formatCoins(round.totalStaked)} />
+        </div>
+      ) : null}
+
+      {cashOuts.length > 0 ? (
+        <section className="mt-3">
+          <p className="label-muted mb-1.5">Cashing out</p>
+          <ul className="rail">
+            {cashOuts.map((entry) => (
+              <li
+                key={`${entry.period}-${entry.username}`}
+                className="chip shrink-0 bg-surface-raised px-3 py-1.5 text-xs"
+              >
+                <span className="text-ink-muted">{entry.username}</span>
+                <span className="font-bold tabular text-game-green">
+                  {entry.multiplier.toFixed(2)}×
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {player && rules ? (
-        <section className="space-y-3">
+        <section className="mt-4 space-y-3">
           <BetAmount
             amount={amount}
             onChange={setAmount}
@@ -145,54 +264,77 @@ export default function CrashPage() {
             maxBet={rules.maxBet}
           />
 
-          <label className="block text-sm">
-            <span className="text-ink-muted">Auto cash-out (optional)</span>
-            <input
-              value={autoCashOut}
-              onChange={(event) => setAutoCashOut(event.target.value)}
-              inputMode="decimal"
-              className="mt-1 w-full rounded-lg bg-surface-raised px-3 py-2.5 tabular"
-            />
-          </label>
+          <div className="card p-3">
+            <div className="mb-2 flex items-center justify-between text-sm">
+              <span className="text-ink-muted">Auto cash-out</span>
+              <input
+                value={autoCashOut}
+                onChange={(event) => setAutoCashOut(event.target.value)}
+                inputMode="decimal"
+                aria-label="Auto cash-out multiplier"
+                className="w-24 rounded-lg border border-line bg-surface-sunken px-2 py-1.5 text-right font-semibold tabular"
+              />
+            </div>
+            <div className="rail">
+              {AUTO_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setAutoCashOut(preset)}
+                  className={`chip ${
+                    autoCashOut === preset
+                      ? 'bg-game-violet text-white'
+                      : 'bg-surface-sunken text-ink-muted'
+                  }`}
+                >
+                  {Number(preset).toFixed(2)}×
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setAutoCashOut('')}
+                className={`chip ${
+                  autoCashOut === '' ? 'bg-game-violet text-white' : 'bg-surface-sunken text-ink-muted'
+                }`}
+              >
+                Manual
+              </button>
+            </div>
+          </div>
 
           {hasBet && running && !myBet?.cashedOutAt ? (
             <button
               type="button"
-              onClick={cashOut}
+              onClick={() => void cashOut()}
               disabled={busy}
-              className="w-full rounded-full bg-game-green py-3 text-lg font-bold text-white disabled:opacity-50"
+              className="btn w-full animate-pulse-ring bg-game-green py-4 text-lg text-white"
             >
               Cash out at {multiplier.toFixed(2)}×
             </button>
           ) : (
             <button
               type="button"
-              onClick={bet}
+              onClick={() => void placeBet()}
               disabled={busy || !betting || hasBet}
-              className="w-full rounded-full bg-game-violet py-3 font-semibold text-white disabled:opacity-40"
+              className="btn-primary w-full py-4"
             >
               {hasBet ? 'Bet placed' : betting ? `Bet ${formatCoins(amount)}` : 'Betting closed'}
             </button>
           )}
 
-          {error ? <p className="text-sm text-game-red">{error}</p> : null}
+          {error ? <p className="text-sm font-semibold text-game-red">{error}</p> : null}
           {!connected ? (
             <p className="text-xs text-ink-muted">Live updates are reconnecting.</p>
           ) : null}
         </section>
       ) : (
-        <div className="py-6 text-center">
-          <Link
-            href="/login"
-            className="inline-block rounded-full bg-game-violet px-6 py-2.5 font-semibold text-white"
-          >
-            Sign in to play
-          </Link>
+        <div className="mt-4">
+          <SignInCta message="Sign in to fly with Skyward." />
         </div>
       )}
 
       {rules?.commitment ? (
-        <section className="mt-6 rounded-xl bg-surface-raised p-3 text-xs text-ink-muted">
+        <section className="card mt-6 p-3 text-xs text-ink-muted">
           <p className="mb-1 font-semibold text-ink">Published before any round was played</p>
           <p className="break-all font-mono">{rules.commitment.terminalHash}</p>
           <p className="mt-1">

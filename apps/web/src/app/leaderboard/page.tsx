@@ -19,9 +19,13 @@ export default function LeaderboardPage() {
   const [mine, setMine] = useState<{ rank: number | null; coinsWon: string } | null>(null);
 
   useEffect(() => {
-    void api<Row[]>(`/leaderboard/${window}?take=50`).then(setRows);
+    void api<Row[]>(`/leaderboard/${window}?take=50`)
+      .then(setRows)
+      .catch(() => setRows([]));
     if (player) {
-      void api<{ rank: number | null; coinsWon: string }>(`/leaderboard/${window}/me`).then(setMine);
+      void api<{ rank: number | null; coinsWon: string }>(`/leaderboard/${window}/me`)
+        .then(setMine)
+        .catch(() => setMine(null));
     }
   }, [window, player]);
 
@@ -49,7 +53,7 @@ export default function LeaderboardPage() {
       </p>
 
       {mine ? (
-        <div className="mb-4 flex items-center justify-between rounded-xl bg-surface-raised p-3 text-sm">
+        <div className="mb-4 flex items-center justify-between card p-3 text-sm">
           <span className="text-ink-muted">
             {mine.rank ? `You are #${mine.rank}` : 'You have not won any coins yet'}
           </span>
@@ -57,7 +61,7 @@ export default function LeaderboardPage() {
         </div>
       ) : null}
 
-      <ol className="divide-y divide-line rounded-xl bg-surface-raised">
+      <ol className="divide-y divide-line card">
         {rows.map((row) => (
           <li key={row.username} className="flex items-center gap-3 px-3 py-2.5 text-sm">
             <span

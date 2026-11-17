@@ -7,26 +7,87 @@
  * by the inline script in layout.tsx so the page never flashes the wrong theme.
  */
 :root {
-  --surface: 13 17 23;
-  --surface-raised: 22 27 34;
-  --surface-sunken: 8 11 15;
+  --surface: 11 14 20;
+  --surface-raised: 22 27 37;
+  --surface-sunken: 7 9 14;
   --ink: 237 242 247;
   --ink-muted: 148 163 184;
-  --line: 40 48 60;
+  --line: 38 46 60;
+  --brand: 139 92 246;
+  --brand-soft: 56 40 104;
 }
 
 html.light {
-  --surface: 248 250 252;
+  --surface: 246 247 251;
   --surface-raised: 255 255 255;
-  --surface-sunken: 237 242 247;
+  --surface-sunken: 235 238 245;
   --ink: 15 23 42;
-  --ink-muted: 71 85 105;
-  --line: 203 213 225;
+  --ink-muted: 82 95 117;
+  --line: 214 222 234;
+  --brand: 124 58 237;
+  --brand-soft: 233 226 254;
 }
 
 body {
   @apply bg-surface text-ink antialiased;
   -webkit-tap-highlight-color: transparent;
+  background-image:
+    radial-gradient(800px 400px at 50% -10%, rgb(var(--brand) / 0.16), transparent 70%);
+  background-attachment: fixed;
+}
+
+@layer components {
+  /* One card treatment, used everywhere, so panels read as one system. */
+  .card {
+    @apply rounded-2xl border border-line bg-surface-raised shadow-card;
+  }
+
+  .card-sunken {
+    @apply rounded-xl border border-line/60 bg-surface-sunken;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full font-semibold
+           transition-[transform,opacity,background-color] active:scale-[0.98]
+           disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100;
+  }
+
+  .btn-primary {
+    @apply btn bg-gradient-to-r from-game-violet to-[#6d4bf6] text-white shadow-glow;
+  }
+
+  .btn-secondary {
+    @apply btn border border-line bg-surface-raised text-ink;
+  }
+
+  .chip {
+    @apply inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold
+           transition-colors;
+  }
+
+  .label-muted {
+    @apply text-xs font-medium uppercase tracking-wide text-ink-muted;
+  }
+
+  /* Horizontal rails: scrollable, but without a scrollbar eating 14px of a phone screen. */
+  .rail {
+    @apply flex gap-2 overflow-x-auto;
+    scrollbar-width: none;
+  }
+
+  .rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .skeleton {
+    @apply relative overflow-hidden rounded-xl bg-surface-raised;
+  }
+
+  .skeleton::after {
+    content: '';
+    @apply absolute inset-0 -translate-x-full animate-shimmer;
+    background-image: linear-gradient(90deg, transparent, rgb(var(--ink) / 0.07), transparent);
+  }
 }
 
 /* Low-end Android phones: avoid expensive effects and respect reduced motion. */
@@ -42,4 +103,9 @@ body {
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* The APK runs full-bleed; keep the fixed nav clear of the gesture bar. */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }

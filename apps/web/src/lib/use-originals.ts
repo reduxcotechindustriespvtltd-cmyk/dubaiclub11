@@ -35,7 +35,10 @@ export function useOriginals(game: keyof OriginalsRules) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    void api<OriginalsRules>('/games/originals/rules').then(setRules);
+    // A failed rules fetch must not reject unhandled; the bet button stays disabled.
+    void api<OriginalsRules>('/games/originals/rules')
+      .then(setRules)
+      .catch(() => setRules(null));
   }, []);
 
   const play = useCallback(

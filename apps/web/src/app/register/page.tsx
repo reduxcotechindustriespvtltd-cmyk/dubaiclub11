@@ -46,7 +46,7 @@ export default function RegisterPage() {
       <h1 className="text-xl font-bold">Create an account</h1>
 
       {/* Required notice, shown before the player can sign up. */}
-      <p className="rounded-xl bg-surface-raised p-3 text-sm text-ink-muted">{COIN_NOTICE}</p>
+      <p className="card p-3 text-sm text-ink-muted">{COIN_NOTICE}</p>
 
       <Field label="Username" value={username} onChange={setUsername} autoComplete="username" />
       <Field
@@ -80,7 +80,7 @@ export default function RegisterPage() {
       <button
         type="submit"
         disabled={busy}
-        className="w-full rounded-full bg-game-violet py-3 font-semibold text-white disabled:opacity-50"
+        className="w-full btn-primary py-3 font-semibold text-white disabled:opacity-50"
       >
         {busy ? 'Creating…' : 'Create account'}
       </button>

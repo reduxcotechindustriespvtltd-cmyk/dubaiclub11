@@ -47,13 +47,13 @@ export default function ContactPage() {
           value={body}
           onChange={(event) => setBody(event.target.value)}
           rows={6}
-          className="mt-1 w-full rounded-lg bg-surface-raised px-3 py-2.5"
+          className="mt-1 w-full rounded-lg border border-line bg-surface-sunken px-3 py-2.5"
         />
       </label>
       {error ? <p className="text-sm text-game-red">{error}</p> : null}
       <button
         type="submit"
-        className="w-full rounded-full bg-game-violet py-3 font-semibold text-white"
+        className="w-full btn-primary py-3 font-semibold text-white"
       >
         Send
       </button>

@@ -46,7 +46,7 @@ export default function LoginPage() {
       <button
         type="submit"
         disabled={busy}
-        className="w-full rounded-full bg-game-violet py-3 font-semibold text-white disabled:opacity-50"
+        className="w-full btn-primary py-3 font-semibold text-white disabled:opacity-50"
       >
         {busy ? 'Signing in…' : 'Sign in'}
       </button>

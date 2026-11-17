@@ -44,7 +44,7 @@ outcome. `docs/fairness.md` is the reference.
 | --- | --- | --- |
 | Game maths | `pnpm --filter @gamezone/game-math test -- --coverage` | 96 tests, 100% coverage enforced |
 | API integration | `pnpm --filter @gamezone/api test:e2e` | 96 tests against real Postgres |
-| End to end | `cd e2e && pnpm test` | 25 specs on a Pixel 5 profile |
+| End to end | `cd e2e && pnpm test` | 26 specs on a Pixel 5 profile |
 | RTP simulation | `pnpm sim -- --rounds 7000000` | 26 bets within ±0.5% |
 | Load | `k6 run infra/k6/colour-sockets.js` | 1,000 concurrent sockets |
 | Soak | `./infra/scripts/soak.sh` | 24h, fails on any ledger drift |
@@ -71,6 +71,25 @@ row count, pick count and risk level. Changing the RTP is a config change, not a
 rather than maintaining counters that game code must remember to increment. A mission added
 today immediately reflects play from yesterday, and no counter can drift.
 
+**The player interface is one design system, not per-screen styling.** Colour, elevation,
+radius, button and card treatments live in `apps/web/src/app/globals.css` and
+`tailwind.config.ts`; screens compose `.card`, `.btn-primary`, `.chip` and the pieces in
+`src/components/ui.tsx`. Each game owns a gradient and a mark in `src/components/game-art.tsx`
+— inline SVG, a few hundred bytes, no extra request on a phone connection. Changing the look
+of every game tile is a change to that one file.
+
+**Game animations replay the server's result; they never invent one.** The plinko ball walks
+the exact `path` the server returned, keno reveals the drawn numbers one at a time from the
+response, and the crash curve is drawn from the same growth function the server uses. Nothing
+on screen is decorative movement that happens to end in the right place, and no outcome is
+decided in the browser.
+
+**A crash bet's outcome is read back from the server.** The next round opens within a second
+of one ending, so neither the socket event nor the round on screen still describes the bet
+that was just played. The page polls the player's own bets until the one it placed is
+settled. An auto cash-out is settled server-side at the end of the round, and before this
+read-back existed a winning auto cash-out read as a loss until the player reloaded.
+
 **The admin panel does not use Refine**, which the brief offered as an option. The admin
 endpoints are bespoke rather than CRUD resources — cursor pagination, versioned config
 history, a ledger-health view — so a Refine data provider would have been an adapter that
@@ -86,6 +105,9 @@ for that account.
 - [ ] Replace every secret in `.env` — the committed examples are placeholders
 - [ ] Point `CAP_SERVER_URL` at the production domain and rebuild the APK
 - [ ] Create the Android keystore and keep it somewhere it cannot be lost
+- [ ] Generate the Android launcher icon when `cap add android` first creates the native
+      project — the web and PWA icons in `apps/web/public/icons` are the source artwork,
+      and `node e2e/scripts/make-icons.mjs` regenerates them
 - [ ] Add `google-services.json` from the client's Firebase project
 - [ ] Set `FIREBASE_SERVICE_ACCOUNT` so push actually sends
 - [ ] Create the first admin and complete TOTP enrolment

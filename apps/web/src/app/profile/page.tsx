@@ -81,7 +81,7 @@ export default function ProfilePage() {
       <div className="px-4 py-6 text-center">
         <Link
           href="/login"
-          className="inline-block rounded-full bg-game-violet px-6 py-2.5 font-semibold text-white"
+          className="inline-block btn-primary px-6 py-2.5 font-semibold text-white"
         >
           Sign in
         </Link>
@@ -98,15 +98,15 @@ export default function ProfilePage() {
 
       {stats ? (
         <section className="grid grid-cols-3 gap-3 text-center">
-          <div className="rounded-xl bg-surface-raised p-3">
+          <div className="card p-3">
             <p className="text-xs text-ink-muted">Bets</p>
             <p className="text-lg font-semibold tabular">{stats.betsPlaced}</p>
           </div>
-          <div className="rounded-xl bg-surface-raised p-3">
+          <div className="card p-3">
             <p className="text-xs text-ink-muted">Staked</p>
             <p className="text-lg font-semibold tabular">{formatCoins(stats.coinsStaked)}</p>
           </div>
-          <div className="rounded-xl bg-surface-raised p-3">
+          <div className="card p-3">
             <p className="text-xs text-ink-muted">Won</p>
             <p className="text-lg font-semibold tabular text-game-green">
               {formatCoins(stats.coinsWon)}
@@ -116,27 +116,27 @@ export default function ProfilePage() {
       ) : null}
 
       <nav className="grid grid-cols-2 gap-3">
-        <Link href="/profile/seeds" className="rounded-xl bg-surface-raised p-4 text-sm font-semibold">
+        <Link href="/profile/seeds" className="card p-4 text-sm font-semibold">
           Seeds and fairness
         </Link>
-        <Link href="/wallet" className="rounded-xl bg-surface-raised p-4 text-sm font-semibold">
+        <Link href="/wallet" className="card p-4 text-sm font-semibold">
           Coin history
         </Link>
       </nav>
 
-      <section className="space-y-3 rounded-xl bg-surface-raised p-4">
+      <section className="space-y-3 card p-4">
         <h2 className="font-semibold">Display name</h2>
         <Field label="Shown on leaderboards" value={displayName} onChange={setDisplayName} />
         <button
           type="button"
           onClick={saveProfile}
-          className="w-full rounded-full bg-game-violet py-2.5 text-sm font-semibold text-white"
+          className="w-full btn-primary py-2.5 text-sm font-semibold text-white"
         >
           Save
         </button>
       </section>
 
-      <section className="space-y-3 rounded-xl bg-surface-raised p-4">
+      <section className="space-y-3 card p-4">
         <h2 className="font-semibold">Change password</h2>
         <Field
           label="Current password"
@@ -155,7 +155,7 @@ export default function ProfilePage() {
         <button
           type="button"
           onClick={changePassword}
-          className="w-full rounded-full bg-game-violet py-2.5 text-sm font-semibold text-white"
+          className="w-full btn-primary py-2.5 text-sm font-semibold text-white"
         >
           Change password
         </button>
@@ -165,7 +165,7 @@ export default function ProfilePage() {
 
       <section>
         <h2 className="mb-2 text-sm font-semibold text-ink-muted">Recent play</h2>
-        <ul className="divide-y divide-line rounded-xl bg-surface-raised">
+        <ul className="divide-y divide-line card">
           {history.map((row) => (
             <li key={row.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
               <div className="min-w-0">

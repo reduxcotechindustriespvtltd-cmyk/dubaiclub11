@@ -2,7 +2,10 @@
 export default {
   reactStrictMode: true,
   output: 'standalone',
-  outputFileTracingRoot: new URL('../../', import.meta.url).pathname,
+  // Next 14 reads this from `experimental`; at the top level it is ignored with a warning.
+  experimental: {
+    outputFileTracingRoot: new URL('../../', import.meta.url).pathname,
+  },
   async headers() {
     return [
       {

@@ -26,16 +26,16 @@ export default function HelpPage() {
       <h1 className="text-xl font-bold">Help</h1>
 
       <nav className="grid grid-cols-2 gap-3">
-        <Link href="/help/fairness" className="rounded-xl bg-surface-raised p-4 text-sm font-semibold">
+        <Link href="/help/fairness" className="card p-4 text-sm font-semibold">
           Provably fair
         </Link>
-        <Link href="/verify" className="rounded-xl bg-surface-raised p-4 text-sm font-semibold">
+        <Link href="/verify" className="card p-4 text-sm font-semibold">
           Verify a round
         </Link>
-        <Link href="/help/terms" className="rounded-xl bg-surface-raised p-4 text-sm font-semibold">
+        <Link href="/help/terms" className="card p-4 text-sm font-semibold">
           Terms
         </Link>
-        <Link href="/help/privacy" className="rounded-xl bg-surface-raised p-4 text-sm font-semibold">
+        <Link href="/help/privacy" className="card p-4 text-sm font-semibold">
           Privacy
         </Link>
       </nav>
@@ -43,7 +43,7 @@ export default function HelpPage() {
       {faq.length > 0 ? (
         <section>
           <h2 className="mb-2 text-sm font-semibold text-ink-muted">Frequently asked</h2>
-          <ul className="divide-y divide-line rounded-xl bg-surface-raised">
+          <ul className="divide-y divide-line card">
             {faq.map((item) => (
               <li key={item.id}>
                 <button
@@ -64,7 +64,7 @@ export default function HelpPage() {
 
       <Link
         href="/help/contact"
-        className="block rounded-xl bg-game-violet px-4 py-3 text-center text-sm font-semibold text-white"
+        className="block btn-primary px-4 py-3 text-center text-sm font-semibold text-white"
       >
         Contact support
       </Link>

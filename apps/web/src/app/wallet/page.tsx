@@ -72,7 +72,7 @@ export default function WalletPage() {
 
   return (
     <div className="space-y-5 px-4 py-4">
-      <section className="rounded-2xl bg-surface-raised p-5 text-center">
+      <section className="card p-5 text-center">
         <p className="text-sm text-ink-muted">Your coins</p>
         <p data-testid="wallet-balance" className="text-4xl font-bold tabular">
           {formatCoins(player.balance)}
@@ -101,7 +101,7 @@ export default function WalletPage() {
 
       <section>
         <h2 className="mb-2 text-sm font-semibold text-ink-muted">Coin history</h2>
-        <ul className="divide-y divide-line rounded-xl bg-surface-raised">
+        <ul className="divide-y divide-line card">
           {entries.map((entry) => {
             const positive = !entry.amount.startsWith('-');
             return (
@@ -160,7 +160,7 @@ function ClaimCard({
   const disabled = waiting || blockedReason !== null;
 
   return (
-    <div className="rounded-xl bg-surface-raised p-4">
+    <div className="card p-4">
       <p className="text-sm font-semibold">{title}</p>
       <p className="mt-1 min-h-8 text-[11px] text-ink-muted">
         {blockedReason ?? (waiting ? `Ready in ${formatWait(remaining)}` : 'Ready to claim')}
@@ -169,7 +169,7 @@ function ClaimCard({
         type="button"
         onClick={onClaim}
         disabled={disabled}
-        className="mt-2 w-full rounded-full bg-game-violet py-2 text-sm font-semibold text-white disabled:opacity-40"
+        className="mt-2 w-full btn-primary py-2 text-sm font-semibold text-white disabled:opacity-40"
       >
         Claim
       </button>

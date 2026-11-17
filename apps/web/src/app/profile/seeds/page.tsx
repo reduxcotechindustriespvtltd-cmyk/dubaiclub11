@@ -69,14 +69,14 @@ export default function SeedsPage() {
       </header>
 
       {pair ? (
-        <section className="space-y-2 rounded-xl bg-surface-raised p-4 text-sm">
+        <section className="space-y-2 card p-4 text-sm">
           <Row label="Server seed hash" value={pair.serverSeedHash} mono />
           <Row label="Your client seed" value={pair.clientSeed} mono />
           <Row label="Bets with this pair" value={String(pair.nonce)} />
         </section>
       ) : null}
 
-      <section className="space-y-3 rounded-xl bg-surface-raised p-4">
+      <section className="space-y-3 card p-4">
         <h2 className="font-semibold">Rotate seeds</h2>
         <p className="text-sm text-ink-muted">
           Rotating reveals the current server seed and issues a new one. Set your own client seed
@@ -86,12 +86,12 @@ export default function SeedsPage() {
           value={clientSeed}
           onChange={(event) => setClientSeed(event.target.value)}
           placeholder="New client seed (optional)"
-          className="w-full rounded-lg bg-surface-sunken px-3 py-2.5 font-mono text-sm"
+          className="w-full rounded-lg border border-line bg-surface-sunken px-3 py-2.5 font-mono text-sm"
         />
         <button
           type="button"
           onClick={rotate}
-          className="w-full rounded-full bg-game-violet py-2.5 text-sm font-semibold text-white"
+          className="w-full btn-primary py-2.5 text-sm font-semibold text-white"
         >
           Rotate and reveal
         </button>
@@ -107,7 +107,7 @@ export default function SeedsPage() {
         ) : (
           <ul className="space-y-3">
             {revealed.map((entry) => (
-              <li key={entry.serverSeedHash} className="space-y-1 rounded-xl bg-surface-raised p-3 text-sm">
+              <li key={entry.serverSeedHash} className="space-y-1 card p-3 text-sm">
                 <Row label="Server seed" value={entry.serverSeed} mono />
                 <Row label="Published hash" value={entry.serverSeedHash} mono />
                 <Row label="Client seed" value={entry.clientSeed} mono />

@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { diceMultiplier, diceWinChance } from '@gamezone/game-math';
 import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
 import { formatCoins } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameShell } from '@/components/game-shell';
+import { Outcome, Stat } from '@/components/ui';
 
 export default function DicePage() {
   const { player } = useAuth();
@@ -14,6 +15,7 @@ export default function DicePage() {
   const [amount, setAmount] = useState<bigint>(100n);
   const [target, setTarget] = useState(50);
   const [direction, setDirection] = useState<'OVER' | 'UNDER'>('UNDER');
+  const [rolls, setRolls] = useState<Array<{ id: string; roll: number; won: boolean }>>([]);
 
   // Shown before betting so the price of a choice is never a surprise.
   let chance = 0;
@@ -28,89 +30,140 @@ export default function DicePage() {
   const roll = result?.outcome.roll as number | undefined;
   const won = result?.outcome.won as boolean | undefined;
 
+  // A short rail of what just happened, so a streak is visible without opening history.
+  useEffect(() => {
+    if (!result || roll === undefined) return;
+    setRolls((current) =>
+      current[0]?.id === result.betId
+        ? current
+        : [{ id: result.betId, roll, won: Boolean(won) }, ...current].slice(0, 12),
+    );
+  }, [result, roll, won]);
+
   return (
-    <GameShell title="Dice" subtitle="Roll under or over your target. 99% return.">
-      {!player ? null : (
-        <div className="space-y-4">
-          <section className="grid h-32 place-items-center rounded-2xl bg-surface-raised">
-            <p
-              className={`text-5xl font-bold tabular ${
-                won === undefined ? '' : won ? 'text-game-green' : 'text-game-red'
+    <GameShell
+      game="dice"
+      title="Dice"
+      subtitle="Roll under or over your target. 99% return."
+      signedIn={Boolean(player)}
+    >
+      <div className="space-y-4">
+        <section className="card p-4">
+          <p
+            key={result?.betId ?? 'idle'}
+            className={`text-center text-5xl font-extrabold tabular ${
+              won === undefined ? 'text-ink' : won ? 'animate-pop text-game-green' : 'animate-pop text-game-red'
+            }`}
+          >
+            {roll !== undefined ? roll.toFixed(2) : '—'}
+          </p>
+
+          {/* The whole 0–100 range, with the winning side coloured. */}
+          <div className="relative mt-5 h-3 rounded-full bg-game-red/30">
+            <div
+              className="absolute inset-y-0 rounded-full bg-game-green"
+              style={
+                direction === 'UNDER'
+                  ? { left: 0, width: `${target}%` }
+                  : { left: `${target}%`, right: 0 }
+              }
+            />
+            {roll !== undefined ? (
+              <span
+                className="absolute -top-1.5 h-6 w-1.5 -translate-x-1/2 rounded-full bg-ink shadow transition-[left] duration-500 ease-out"
+                style={{ left: `${roll}%` }}
+                aria-hidden
+              />
+            ) : null}
+          </div>
+          <div className="mt-1.5 flex justify-between text-[11px] tabular text-ink-muted">
+            <span>0</span>
+            <span className="font-semibold text-ink">
+              {direction === 'UNDER' ? 'under' : 'over'} {target.toFixed(2)}
+            </span>
+            <span>100</span>
+          </div>
+
+          {rolls.length > 0 ? (
+            <div className="rail mt-4">
+              {rolls.map((entry) => (
+                <span
+                  key={entry.id}
+                  className={`chip px-2.5 py-1 text-xs tabular ${
+                    entry.won ? 'bg-game-green/15 text-game-green' : 'bg-game-red/15 text-game-red'
+                  }`}
+                >
+                  {entry.roll.toFixed(2)}
+                </span>
+              ))}
+            </div>
+          ) : null}
+        </section>
+
+        <div className="flex gap-2">
+          {(['UNDER', 'OVER'] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setDirection(value)}
+              className={`flex-1 rounded-xl py-2.5 text-sm font-semibold transition-colors ${
+                direction === value
+                  ? 'bg-game-violet text-white'
+                  : 'border border-line bg-surface-raised text-ink-muted'
               }`}
             >
-              {roll !== undefined ? roll.toFixed(2) : '—'}
-            </p>
-          </section>
-
-          <div className="flex gap-2">
-            {(['UNDER', 'OVER'] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setDirection(value)}
-                className={`flex-1 rounded-lg py-2 text-sm font-semibold ${
-                  direction === value ? 'bg-game-violet text-white' : 'bg-surface-raised text-ink-muted'
-                }`}
-              >
-                Roll {value.toLowerCase()}
-              </button>
-            ))}
-          </div>
-
-          <label className="block text-sm">
-            <div className="flex justify-between">
-              <span className="text-ink-muted">Target</span>
-              <span className="tabular font-semibold">{target.toFixed(2)}</span>
-            </div>
-            <input
-              type="range"
-              min={2}
-              max={98}
-              step={1}
-              value={target}
-              onChange={(event) => setTarget(Number(event.target.value))}
-              className="mt-2 w-full accent-game-violet"
-            />
-          </label>
-
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            <div className="rounded-xl bg-surface-raised p-3">
-              <p className="text-ink-muted">Win chance</p>
-              <p className="text-lg font-semibold tabular">{chance.toFixed(2)}%</p>
-            </div>
-            <div className="rounded-xl bg-surface-raised p-3">
-              <p className="text-ink-muted">Pays</p>
-              <p className="text-lg font-semibold tabular">{multiplier.toFixed(2)}×</p>
-            </div>
-          </div>
-
-          {rules ? (
-            <BetAmount
-              amount={amount}
-              onChange={setAmount}
-              balance={player.balance}
-              minBet={rules.minBet}
-              maxBet={rules.maxBet}
-            />
-          ) : null}
-
-          <button
-            type="button"
-            disabled={busy || multiplier === 0}
-            onClick={() => play({ amount: amount.toString(), target, direction })}
-            className="w-full rounded-full bg-game-violet py-3 font-semibold text-white disabled:opacity-40"
-          >
-            Roll {formatCoins(amount)}
-          </button>
-
-          {result ? (
-            <p className={`text-center text-sm ${won ? 'text-game-green' : 'text-ink-muted'}`}>
-              {won ? `Won ${formatCoins(result.payout)}` : 'No win this time'}
-            </p>
-          ) : null}
-          {error ? <p className="text-sm text-game-red">{error}</p> : null}
+              Roll {value.toLowerCase()}
+            </button>
+          ))}
         </div>
-      )}
+
+        <label className="card block p-3 text-sm">
+          <div className="flex justify-between">
+            <span className="text-ink-muted">Target</span>
+            <span className="tabular font-semibold">{target.toFixed(2)}</span>
+          </div>
+          <input
+            type="range"
+            min={2}
+            max={98}
+            step={1}
+            value={target}
+            onChange={(event) => setTarget(Number(event.target.value))}
+            className="mt-2 w-full accent-game-violet"
+          />
+        </label>
+
+        <div className="grid grid-cols-2 gap-3">
+          <Stat label="Win chance" value={`${chance.toFixed(2)}%`} />
+          <Stat label="Pays" value={`${multiplier.toFixed(2)}×`} />
+        </div>
+
+        {rules ? (
+          <BetAmount
+            amount={amount}
+            onChange={setAmount}
+            balance={player?.balance ?? '0'}
+            minBet={rules.minBet}
+            maxBet={rules.maxBet}
+          />
+        ) : null}
+
+        <button
+          type="button"
+          disabled={busy || multiplier === 0}
+          onClick={() => void play({ amount: amount.toString(), target, direction })}
+          className="btn-primary w-full py-4"
+        >
+          Roll {formatCoins(amount)}
+        </button>
+
+        {result ? (
+          <Outcome tone={won ? 'win' : 'neutral'}>
+            {won ? `Won ${formatCoins(result.payout)}` : 'No win this time'}
+          </Outcome>
+        ) : null}
+        {error ? <p className="text-sm font-semibold text-game-red">{error}</p> : null}
+      </div>
     </GameShell>
   );
 }

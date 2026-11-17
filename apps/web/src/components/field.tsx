@@ -21,7 +21,7 @@ export function Field({
         value={value}
         autoComplete={autoComplete}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-1 w-full rounded-lg bg-surface-raised px-3 py-2.5"
+        className="mt-1 w-full rounded-lg border border-line bg-surface-sunken px-3 py-2.5"
       />
     </label>
   );

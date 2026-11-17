@@ -16,3 +16,4 @@ apps/android/android/
 *.jks
 e2e/test-results/
 e2e/playwright-report/
+*.tsbuildinfo

@@ -12,6 +12,7 @@ import { useColourRound, useCountdown } from '@/lib/use-colour-round';
 import { BetPanel } from '@/components/bet-panel';
 import { ResultChip, ResultStrip, TrendChart } from '@/components/result-strip';
 import { MyBets } from '@/components/my-bets';
+import { SignInCta } from '@/components/ui';
 
 interface Rules {
   minBet: string;
@@ -29,11 +30,14 @@ export default function ColourGamePage() {
   const [betsVersion, setBetsVersion] = useState(0);
 
   useEffect(() => {
-    void api<Rules>('/games/colour/rules').then(setRules);
+    void api<Rules>('/games/colour/rules')
+      .then(setRules)
+      .catch(() => setRules(null));
   }, []);
 
   const remaining = useCountdown(round?.locksAt);
   const locked = round?.status !== 'OPEN' || remaining <= 0;
+  const closing = !locked && remaining < 10_000;
 
   const place = useCallback(
     async (pick: ColourPick, amount: bigint) => {
@@ -52,19 +56,28 @@ export default function ColourGamePage() {
   useEffect(() => {
     if (round?.status === 'SETTLED') {
       setBetsVersion((v) => v + 1);
-      void api<{ balance: string }>('/wallet').then((w) => setBalance(w.balance));
+      void api<{ balance: string }>('/wallet')
+        .then((w) => setBalance(w.balance))
+        .catch(() => undefined);
     }
   }, [round?.status, round?.period, setBalance]);
 
+  const settled = history.filter((r) => r.result !== null) as Array<{
+    period: string;
+    result: number;
+  }>;
+
   return (
     <div className="pb-6">
-      <nav className="flex gap-2 overflow-x-auto px-4 py-3">
+      <nav className="rail px-4 py-3">
         {COLOUR_MODE_SLUGS.map((slug) => (
           <Link
             key={slug}
             href={`/games/colour/${slug}`}
-            className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold ${
-              slug === mode ? 'bg-game-violet text-white' : 'bg-surface-raised text-ink-muted'
+            className={`chip ${
+              slug === mode
+                ? 'bg-game-violet text-white shadow-glow'
+                : 'border border-line bg-surface-raised text-ink-muted'
             }`}
           >
             {slug}
@@ -72,19 +85,33 @@ export default function ColourGamePage() {
         ))}
       </nav>
 
-      <section className="mx-4 rounded-2xl bg-surface-raised p-4">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-xs text-ink-muted">Round</p>
-            <p className="font-mono text-sm">{round?.period ?? '—'}</p>
+      <section
+        className={`mx-4 overflow-hidden rounded-2xl border bg-surface-raised shadow-card transition-colors ${
+          closing ? 'border-game-red/60' : 'border-line'
+        }`}
+      >
+        <div className="flex items-start justify-between gap-3 bg-gradient-to-br from-game-violet/25 to-transparent p-4">
+          <div className="min-w-0">
+            <p className="label-muted">Round</p>
+            <p className="truncate font-mono text-sm">{round?.period ?? '—'}</p>
+            <span
+              className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                locked ? 'bg-game-red/15 text-game-red' : 'bg-game-green/15 text-game-green'
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  locked ? 'bg-game-red' : 'animate-pulse bg-game-green'
+                }`}
+              />
+              {locked ? 'Closed — revealing' : 'Betting open'}
+            </span>
           </div>
           <div className="text-right">
-            <p className="text-xs text-ink-muted">
-              {locked ? 'Closed — revealing' : 'Closes in'}
-            </p>
+            <p className="label-muted">{locked ? 'Revealing' : 'Closes in'}</p>
             <p
-              className={`text-3xl font-bold tabular ${
-                !locked && remaining < 10_000 ? 'text-game-red animate-pulse-fast' : ''
+              className={`text-4xl font-extrabold tabular ${
+                closing ? 'text-game-red animate-pulse-fast' : ''
               }`}
             >
               {formatCountdown(remaining)}
@@ -92,37 +119,39 @@ export default function ColourGamePage() {
           </div>
         </div>
 
-        <p className="mt-3 break-all rounded-xl bg-surface-sunken p-3 font-mono text-[10px] text-ink-muted">
-          <span className="block text-xs font-sans">
-            Committed hash (seed revealed after the round)
-          </span>
-          {round?.seedHash ?? '—'}
-        </p>
-
-        {lastResult ? (
-          <div
-            data-testid="last-result"
-            className="mt-3 flex items-center gap-3 rounded-xl bg-surface-sunken p-3"
-          >
-            <ResultChip digit={lastResult.result} />
-            <div className="min-w-0 text-sm">
-              <p className="font-semibold">Last result {lastResult.result}</p>
-              <p className="truncate font-mono text-[10px] text-ink-muted">{lastResult.period}</p>
-              <Link
-                href={`/verify?period=${lastResult.period}`}
-                className="text-xs text-ink-muted underline underline-offset-2"
-              >
-                Verify this round
-              </Link>
-            </div>
-          </div>
-        ) : null}
-
-        {!connected ? (
-          <p className="mt-2 text-xs text-ink-muted">
-            Live updates are reconnecting — the round clock below is still accurate.
+        <div className="space-y-3 p-4 pt-0">
+          <p className="card-sunken break-all p-3 font-mono text-[10px] text-ink-muted">
+            <span className="mb-0.5 block font-sans text-xs font-semibold text-ink">
+              Committed hash (seed revealed after the round)
+            </span>
+            {round?.seedHash ?? '—'}
           </p>
-        ) : null}
+
+          {lastResult ? (
+            <div
+              data-testid="last-result"
+              className="card-sunken flex items-center gap-3 p-3"
+            >
+              <ResultChip digit={lastResult.result} />
+              <div className="min-w-0 text-sm">
+                <p className="font-semibold">Last result {lastResult.result}</p>
+                <p className="truncate font-mono text-[10px] text-ink-muted">{lastResult.period}</p>
+                <Link
+                  href={`/verify?period=${lastResult.period}`}
+                  className="text-xs font-semibold text-game-violet"
+                >
+                  Verify this round
+                </Link>
+              </div>
+            </div>
+          ) : null}
+
+          {!connected ? (
+            <p className="text-xs text-ink-muted">
+              Live updates are reconnecting — the round clock above is still accurate.
+            </p>
+          ) : null}
+        </div>
       </section>
 
       {player && rules ? (
@@ -134,19 +163,14 @@ export default function ColourGamePage() {
           onPlace={place}
         />
       ) : (
-        <div className="px-4 py-6 text-center">
-          <Link
-            href="/login"
-            className="inline-block rounded-full bg-game-violet px-6 py-2.5 font-semibold text-white"
-          >
-            Sign in to play
-          </Link>
+        <div className="px-4 py-4">
+          <SignInCta message="Sign in to bet on this round." />
         </div>
       )}
 
-      <h2 className="px-4 pt-2 text-sm font-semibold text-ink-muted">Recent results</h2>
-      <ResultStrip results={history.filter((r) => r.result !== null) as Array<{ period: string; result: number }>} />
-      <TrendChart results={history.filter((r) => r.result !== null) as Array<{ period: string; result: number }>} />
+      <h2 className="px-4 pt-2 label-muted">Recent results</h2>
+      <ResultStrip results={settled} />
+      <TrendChart results={settled} />
 
       {player ? <MyBets mode={mode} version={betsVersion} /> : null}
     </div>

@@ -16,7 +16,7 @@ export function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface-raised/95 backdrop-blur">
+    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface-raised/95 backdrop-blur-md">
       <ul className="mx-auto flex max-w-screen-sm">
         {ITEMS.map((item) => {
           const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
@@ -24,11 +24,17 @@ export function BottomNav() {
             <li key={item.href} className="flex-1">
               <Link
                 href={item.href}
-                className={`flex flex-col items-center gap-0.5 py-2 text-[11px] ${
+                aria-current={active ? 'page' : undefined}
+                className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition-colors ${
                   active ? 'text-game-violet' : 'text-ink-muted'
                 }`}
               >
-                <span aria-hidden className="text-lg leading-none">
+                <span
+                  aria-hidden
+                  className={`grid h-7 w-10 place-items-center rounded-full text-lg leading-none transition-colors ${
+                    active ? 'bg-game-violet/15' : ''
+                  }`}
+                >
                   {item.icon}
                 </span>
                 {item.label}
