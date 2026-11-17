@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * The board. Pegs are drawn as a real pyramid and the ball walks the exact path the
@@ -25,6 +25,14 @@ export function PlinkoBoard({
   const [step, setStep] = useState<number | null>(null);
   const landedRef = useRef(onLanded);
   landedRef.current = onLanded;
+
+  /**
+   * Brings the winning bucket into view. With sixteen rows the rail is wider than any
+   * phone, so without this the ball lands on a multiplier the player cannot see.
+   */
+  const showBucket = useCallback((node: HTMLSpanElement | null) => {
+    node?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }, []);
 
   useEffect(() => {
     if (!path || !betId) return;
@@ -83,6 +91,7 @@ export function PlinkoBoard({
         {table.map((value, index) => (
           <span
             key={index}
+            ref={bucket === index ? showBucket : undefined}
             className={`shrink-0 rounded px-1.5 py-1 text-[10px] font-bold tabular transition-colors ${
               bucket === index
                 ? 'animate-pop bg-game-gold text-black'
