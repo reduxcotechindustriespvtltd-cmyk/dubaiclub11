@@ -19,13 +19,13 @@ const config: CapacitorConfig = {
   },
   android: {
     allowMixedContent: false,
-    backgroundColor: '#0d1117',
+    backgroundColor: '#0b0e14',
     webContentsDebuggingEnabled: process.env.NODE_ENV !== 'production',
   },
   plugins: {
     SplashScreen: {
       launchShowDuration: 1200,
-      backgroundColor: '#0d1117',
+      backgroundColor: '#0b0e14',
       androidSplashResourceName: 'splash',
       androidScaleType: 'CENTER_CROP',
       showSpinner: false,
@@ -35,7 +35,7 @@ const config: CapacitorConfig = {
     },
     StatusBar: {
       style: 'DARK',
-      backgroundColor: '#0d1117',
+      backgroundColor: '#0b0e14',
     },
   },
 };
