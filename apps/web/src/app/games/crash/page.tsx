@@ -7,7 +7,7 @@ import { formatCoins } from '@/lib/format';
 import { useCrashRound } from '@/lib/use-crash-round';
 import { BetAmount } from '@/components/bet-amount';
 import { CrashChart } from '@/components/crash-chart';
-import { GameArt } from '@/components/game-art';
+import { GameCover } from '@/components/game-cover';
 import { SignInCta, Stat } from '@/components/ui';
 
 interface Rules {
@@ -165,14 +165,16 @@ export default function CrashPage() {
 
   return (
     <div className="px-4 py-4">
-      <GameArt game="skyward" className="mb-4 rounded-2xl p-4 pt-5">
-        <div className="relative">
-          <h1 className="text-2xl font-extrabold tracking-tight text-white drop-shadow">Skyward</h1>
-          <p className="mt-0.5 text-sm text-white/85">
-            Cash out before it flies away. {rules?.houseEdge}
-          </p>
-        </div>
-      </GameArt>
+      <GameCover
+        game="skyward"
+        variant="banner"
+        className="mb-4 flex h-40 flex-col justify-end rounded-2xl border border-white/10 p-4 shadow-card"
+      >
+        <h1 className="text-2xl font-extrabold tracking-tight text-white drop-shadow">Skyward</h1>
+        <p className="mt-0.5 max-w-[88%] text-sm text-white/80">
+          Cash out before it flies away. {rules?.houseEdge}
+        </p>
+      </GameCover>
 
       <CrashChart
         period={round?.period}

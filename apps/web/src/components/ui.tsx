@@ -20,8 +20,11 @@ export function SectionHeading({
   action?: { href: string; label: string };
 }) {
   return (
-    <div className="mb-2 flex items-baseline justify-between gap-3">
-      <h2 className="label-muted">{title}</h2>
+    <div className="mb-3 flex items-center justify-between gap-3">
+      <h2 className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+        <span aria-hidden className="h-4 w-1 rounded-full bg-game-violet" />
+        {title}
+      </h2>
       {action ? (
         <Link href={action.href} className="text-xs font-semibold text-game-violet">
           {action.label}

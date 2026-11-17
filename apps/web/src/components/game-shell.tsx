@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { GameArt } from './game-art';
+import { GameCover } from './game-cover';
+import { LockIcon } from './icons';
 import { SignInCta } from './ui';
 
 /**
@@ -22,18 +23,20 @@ export function GameShell({
 }) {
   return (
     <div className="px-4 py-4">
-      <GameArt game={game} className="mb-4 rounded-2xl p-4 pt-5">
-        <div className="relative">
-          <h1 className="text-2xl font-extrabold tracking-tight text-white drop-shadow">{title}</h1>
-          <p className="mt-0.5 max-w-[80%] text-sm text-white/85">{subtitle}</p>
-          <Link
-            href="/profile/seeds"
-            className="mt-2 inline-flex items-center gap-1 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-white/90 backdrop-blur"
-          >
-            🔒 Your seeds and fairness settings
-          </Link>
-        </div>
-      </GameArt>
+      <GameCover
+        game={game}
+        variant="banner"
+        className="mb-4 flex h-40 flex-col justify-end rounded-2xl border border-white/10 p-4 shadow-card"
+      >
+        <h1 className="text-2xl font-extrabold tracking-tight text-white drop-shadow">{title}</h1>
+        <p className="mt-0.5 max-w-[88%] text-sm text-white/80">{subtitle}</p>
+        <Link
+          href="/profile/seeds"
+          className="mt-2.5 inline-flex w-fit items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur"
+        >
+          <LockIcon className="h-3.5 w-3.5" /> Your seeds and fairness settings
+        </Link>
+      </GameCover>
 
       {signedIn ? children : <SignInCta message={`Sign in to play ${title}.`} />}
     </div>

@@ -7,7 +7,8 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useCountdown } from '@/lib/use-colour-round';
 import { formatCoins, formatCountdown } from '@/lib/format';
-import { GameArt, gameTagline } from '@/components/game-art';
+import { GameCover, gameTagline } from '@/components/game-cover';
+import { CoinIcon } from '@/components/icons';
 import { SectionHeading } from '@/components/ui';
 
 interface CatalogEntry {
@@ -77,6 +78,11 @@ export default function LobbyPage() {
     (acc[game.category] ??= []).push(game);
     return acc;
   }, {});
+  // Skyward leads when it is in the catalogue; otherwise whatever the first playable game is.
+  const featured =
+    catalogue.find((game) => game.slug === 'skyward' && HREF[game.slug]) ??
+    catalogue.find((game) => HREF[game.slug]);
+
   const categories = Object.keys(byCategory).sort(
     (a, b) =>
       (CATEGORY_ORDER.indexOf(a) + 1 || 99) - (CATEGORY_ORDER.indexOf(b) + 1 || 99),
@@ -97,6 +103,8 @@ export default function LobbyPage() {
           </div>
         </section>
       ) : null}
+
+      {featured ? <FeaturedGame game={featured} href={HREF[featured.slug] as string} /> : null}
 
       <LiveNow />
 
@@ -126,17 +134,15 @@ export default function LobbyPage() {
 
 function GameTile({ game, href }: { game: CatalogEntry; href?: string }) {
   const tile = (
-    <GameArt
+    <GameCover
       game={game.slug}
-      className="flex h-32 flex-col justify-end rounded-2xl p-3 shadow-card transition-transform active:scale-[0.98]"
+      className="flex h-44 flex-col justify-end rounded-2xl border border-white/10 p-3.5 shadow-card transition-transform active:scale-[0.98]"
     >
-      <div className="relative">
-        <p className="text-sm font-bold leading-tight text-white drop-shadow">{game.name}</p>
-        <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-white/75">
-          {href ? gameTagline(game.slug) ?? 'Provably fair' : 'Coming soon'}
-        </p>
-      </div>
-    </GameArt>
+      <p className="text-[15px] font-bold leading-tight text-white drop-shadow-sm">{game.name}</p>
+      <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-white/70">
+        {href ? gameTagline(game.slug) ?? 'Provably fair' : 'Coming soon'}
+      </p>
+    </GameCover>
   );
 
   return href ? (
@@ -148,21 +154,90 @@ function GameTile({ game, href }: { game: CatalogEntry; href?: string }) {
   );
 }
 
+/** The one game given the full width, so the lobby opens on something to look at. */
+function FeaturedGame({ game, href }: { game: CatalogEntry; href: string }) {
+  return (
+    <Link href={href} aria-label={game.name} className="block">
+      <GameCover
+        game={game.slug}
+        variant="banner"
+        className="flex h-56 flex-col justify-end rounded-3xl border border-white/10 p-5 shadow-card transition-transform active:scale-[0.99]"
+      >
+        <span className="mb-2 w-fit rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-white backdrop-blur">
+          Featured
+        </span>
+        <p className="text-2xl font-extrabold leading-tight text-white drop-shadow">{game.name}</p>
+        <p className="mt-1 text-sm text-white/80">{gameTagline(game.slug) ?? 'Provably fair'}</p>
+        <span className="mt-3 w-fit rounded-full bg-white px-5 py-2 text-sm font-bold text-slate-900">
+          Play now
+        </span>
+      </GameCover>
+    </Link>
+  );
+}
+
 function SignUpHero() {
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-game-violet via-indigo-500 to-game-green p-5 text-white shadow-card">
-      <h1 className="text-2xl font-extrabold leading-tight">Play for free. Win coins.</h1>
-      <p className="mt-1.5 text-sm text-white/90">{COIN_NOTICE}</p>
+    <section className="relative isolate overflow-hidden rounded-3xl border border-white/10 p-5 text-white shadow-card">
+      <svg
+        viewBox="0 0 320 200"
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden
+        className="absolute inset-0 -z-10 h-full w-full"
+      >
+        <defs>
+          <linearGradient id="hero-wash" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#7c3aed" />
+            <stop offset="55%" stopColor="#4f46e5" />
+            <stop offset="100%" stopColor="#0f766e" />
+          </linearGradient>
+          <radialGradient id="hero-glow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#fff" stopOpacity="0.4" />
+            <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="320" height="200" fill="url(#hero-wash)" />
+        <circle cx="268" cy="36" r="92" fill="url(#hero-glow)" />
+
+        {/* A small pile of coins: what a new account is actually given. */}
+        {[
+          { cx: 262, cy: 150, r: 26 },
+          { cx: 294, cy: 118, r: 21 },
+          { cx: 236, cy: 104, r: 17 },
+        ].map((coin) => (
+          <g key={coin.cx}>
+            <circle cx={coin.cx} cy={coin.cy + 3} r={coin.r} fill="#000" fillOpacity="0.2" />
+            <circle cx={coin.cx} cy={coin.cy} r={coin.r} fill="#f0b90b" />
+            <circle cx={coin.cx} cy={coin.cy} r={coin.r * 0.68} fill="#fcd34d" />
+            <text
+              x={coin.cx}
+              y={coin.cy + coin.r * 0.33}
+              textAnchor="middle"
+              fontSize={coin.r * 0.9}
+              fontWeight="800"
+              fill="#78350f"
+              fontFamily="system-ui, sans-serif"
+            >
+              G
+            </text>
+          </g>
+        ))}
+      </svg>
+      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/45 via-black/10 to-transparent" />
+
+      <h1 className="max-w-[72%] text-[26px] font-extrabold leading-[1.1] tracking-tight drop-shadow">
+        Play for free.
+        <br />
+        Win coins.
+      </h1>
+      <p className="mt-2 max-w-[78%] text-[13px] leading-snug text-white/85">{COIN_NOTICE}</p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link
-          href="/register"
-          className="btn rounded-full bg-white px-5 py-2.5 text-sm text-game-violet"
-        >
-          Create an account — 1,000 free coins
+        <Link href="/register" className="btn rounded-full bg-white px-5 py-2.5 text-sm text-slate-900">
+          Claim 1,000 free coins
         </Link>
         <Link
           href="/login"
-          className="btn rounded-full bg-black/25 px-5 py-2.5 text-sm text-white backdrop-blur"
+          className="btn rounded-full border border-white/25 bg-white/10 px-5 py-2.5 text-sm text-white backdrop-blur"
         >
           Sign in
         </Link>
@@ -173,17 +248,24 @@ function SignUpHero() {
 
 function WelcomeBack({ balance }: { balance: string }) {
   return (
-    <section className="card flex items-center gap-3 p-4">
-      <div className="min-w-0 flex-1">
-        <p className="label-muted">Your balance</p>
-        <p className="text-2xl font-extrabold tabular">{formatCoins(balance)}</p>
+    <section className="card relative overflow-hidden p-4">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-10 -top-14 h-44 w-44 rounded-full bg-game-violet/20 blur-2xl"
+      />
+      <p className="label-muted">Your balance</p>
+      <p className="mt-0.5 flex items-center gap-2 text-[32px] font-extrabold leading-none tabular">
+        <CoinIcon className="h-7 w-7 text-game-gold" />
+        {formatCoins(balance)}
+      </p>
+      <div className="mt-4 flex gap-2">
+        <Link href="/wallet" className="btn-secondary flex-1 px-4 py-2.5 text-sm">
+          Free coins
+        </Link>
+        <Link href="/missions" className="btn-primary flex-1 px-4 py-2.5 text-sm">
+          Missions
+        </Link>
       </div>
-      <Link href="/wallet" className="btn-secondary px-4 py-2 text-sm">
-        Free coins
-      </Link>
-      <Link href="/missions" className="btn-primary px-4 py-2 text-sm">
-        Missions
-      </Link>
     </section>
   );
 }

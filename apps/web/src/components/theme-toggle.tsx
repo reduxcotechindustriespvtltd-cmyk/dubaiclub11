@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { MoonIcon, SunIcon } from './icons';
 
 export function ThemeToggle() {
   const [light, setLight] = useState(false);
@@ -25,9 +26,9 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label={light ? 'Switch to dark theme' : 'Switch to light theme'}
-      className="rounded-full bg-surface-raised px-2.5 py-1.5 text-sm"
+      className="grid h-9 w-9 place-items-center rounded-full border border-line bg-surface-raised text-ink-muted transition-colors active:scale-95"
     >
-      {light ? '🌙' : '☀️'}
+      {light ? <MoonIcon className="h-[18px] w-[18px]" /> : <SunIcon className="h-[18px] w-[18px]" />}
     </button>
   );
 }
