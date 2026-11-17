@@ -24,7 +24,7 @@ export {
 /** The coin from the app icon, at interface scale. */
 export function BrandMark({ className = 'h-7 w-7' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden className={className}>
+    <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden className={className}>
       <circle cx="16" cy="16" r="15" fill="#7c3aed" />
       <circle cx="16" cy="16" r="15" fill="none" stroke="#0b0e14" strokeOpacity="0.25" strokeWidth="1.5" />
       <circle
