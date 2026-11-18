@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { play as sound } from '@/lib/feedback';
 import { formatCoins } from '@/lib/format';
 import { useCrashRound } from '@/lib/use-crash-round';
 import { BetAmount } from '@/components/bet-amount';
 import { CrashChart } from '@/components/crash-chart';
 import { GameCover } from '@/components/game-cover';
-import { SignInCta, Stat } from '@/components/ui';
+import { WinBurst } from '@/components/win-burst';
+import { Stat } from '@/components/ui';
 
 interface Rules {
   minBet: string;
@@ -87,6 +89,8 @@ export default function CrashPage() {
       if (wallet) setBalance(wallet.balance);
       setSettled(bet);
       setPending(null);
+      const won = bet.status === 'WON';
+      sound(won ? (BigInt(bet.payout) >= BigInt(bet.amount) * 5n ? 'bigWin' : 'win') : 'lose');
     };
 
     const timer = setInterval(() => void read(), 1_500);
@@ -109,6 +113,7 @@ export default function CrashPage() {
           ...(autoCashOut ? { autoCashOut: Number(autoCashOut) } : {}),
         }),
       });
+      sound('bet');
       setBalance(result.balance);
       setMyBet({ period: round.period, amount, cashedOutAt: null });
       setSettled(null);
@@ -154,6 +159,11 @@ export default function CrashPage() {
         : current,
     );
   }, [cashOuts, player, round?.period]);
+
+  // The bust is the loudest moment of the round, for everyone watching it.
+  useEffect(() => {
+    if (round?.status === 'CRASHED') sound('crash');
+  }, [round?.status, round?.period]);
 
   const crashed = round?.status === 'CRASHED' || round?.status === 'SETTLED';
   const running = round?.status === 'RUNNING';
@@ -323,11 +333,12 @@ export default function CrashPage() {
             <p className="text-xs text-ink-muted">Live updates are reconnecting.</p>
           ) : null}
         </section>
-      ) : (
-        <div className="mt-4">
-          <SignInCta message="Sign in to fly with Skyward." />
-        </div>
-      )}
+      ) : null}
+
+      <WinBurst
+        token={settled?.status === 'WON' ? settled.period : null}
+        big={settled ? BigInt(settled.payout) >= BigInt(settled.amount) * 5n : false}
+      />
 
       {rules?.commitment ? (
         <section className="card mt-6 p-3 text-xs text-ink-muted">

@@ -1,24 +1,17 @@
 import Link from 'next/link';
 import { GameCover } from './game-cover';
 import { FairIcon } from './icons';
-import { SignInCta } from './ui';
 
-/**
- * Common frame for the single-player games: artwork header, fairness link, children.
- * `signedIn` decides whether the game or a sign-in prompt is shown, so no game screen
- * can render as an empty page for a signed-out visitor.
- */
+/** Common frame for the single-player games: artwork header, fairness link, children. */
 export function GameShell({
   game,
   title,
   subtitle,
-  signedIn,
   children,
 }: {
   game: string;
   title: string;
   subtitle: string;
-  signedIn: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -38,7 +31,7 @@ export function GameShell({
         </Link>
       </GameCover>
 
-      {signedIn ? children : <SignInCta message={`Sign in to play ${title}.`} />}
+      {children}
     </div>
   );
 }

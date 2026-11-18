@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { formatCoins } from '@/lib/format';
 import { BrandMark, CoinIcon } from './icons';
+import { SoundToggle } from './sound-toggle';
 import { ThemeToggle } from './theme-toggle';
 
 export function SiteHeader() {
@@ -19,6 +20,7 @@ export function SiteHeader() {
       </Link>
 
       <div className="flex items-center gap-2">
+        <SoundToggle />
         <ThemeToggle />
         {loading ? (
           <div className="skeleton h-9 w-28 rounded-full" />

@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { COIN_NOTICE } from '@gamezone/shared';
 import { useAuth } from '@/lib/auth-context';
 import { Field } from '@/components/field';
 
 export default function RegisterPage() {
   const router = useRouter();
+  const next = useSearchParams().get('next');
   const { signUp } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -33,7 +34,7 @@ export default function RegisterPage() {
         email: email || undefined,
         referralCode: referralCode || undefined,
       });
-      router.push('/');
+      router.push(next?.startsWith('/') ? next : '/');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not create that account');
     } finally {
@@ -87,7 +88,10 @@ export default function RegisterPage() {
 
       <p className="text-center text-sm text-ink-muted">
         Already have an account?{' '}
-        <Link href="/login" className="underline underline-offset-2">
+        <Link
+          href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'}
+          className="underline underline-offset-2"
+        >
           Sign in
         </Link>
       </p>

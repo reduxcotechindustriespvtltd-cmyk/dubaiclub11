@@ -7,6 +7,7 @@ import { useOriginals } from '@/lib/use-originals';
 import { formatCoins } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameShell } from '@/components/game-shell';
+import { WinBurst } from '@/components/win-burst';
 import { PlinkoBoard } from '@/components/plinko-board';
 import { Outcome } from '@/components/ui';
 
@@ -14,7 +15,7 @@ const RISKS: PlinkoRisk[] = ['LOW', 'MEDIUM', 'HIGH'];
 
 export default function PlinkoPage() {
   const { player } = useAuth();
-  const { rules, result, error, busy, play } = useOriginals('plinko');
+  const { rules, result, error, busy, play, celebrate } = useOriginals('plinko');
   const [amount, setAmount] = useState<bigint>(100n);
   const [rows, setRows] = useState(12);
   const [risk, setRisk] = useState<PlinkoRisk>('MEDIUM');
@@ -34,7 +35,6 @@ export default function PlinkoPage() {
       game="plinko"
       title="Plinko"
       subtitle="Drop a ball and see where it lands."
-      signedIn={Boolean(player)}
     >
       <div className="space-y-4">
         <PlinkoBoard
@@ -93,6 +93,7 @@ export default function PlinkoPage() {
           </Outcome>
         ) : null}
         {error ? <p className="text-sm font-semibold text-game-red">{error}</p> : null}
+        <WinBurst token={celebrate?.token ?? null} big={celebrate?.big} />
       </div>
     </GameShell>
   );

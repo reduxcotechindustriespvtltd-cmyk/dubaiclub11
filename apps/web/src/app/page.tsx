@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { COIN_NOTICE } from '@gamezone/shared';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useCountdown } from '@/lib/use-colour-round';
-import { formatCoins, formatCountdown } from '@/lib/format';
+import { formatCountdown } from '@/lib/format';
 import { GameCover, gameTagline } from '@/components/game-cover';
-import { CoinIcon } from '@/components/icons';
+import { useAuthSheet } from '@/components/auth-sheet';
 import { SectionHeading } from '@/components/ui';
 
 interface CatalogEntry {
@@ -60,7 +61,10 @@ const FALLBACK: CatalogEntry[] = [
 ];
 
 export default function LobbyPage() {
-  const { player } = useAuth();
+  const { player, loading } = useAuth();
+  const { openLogin } = useAuthSheet();
+  const router = useRouter();
+  const requested = useSearchParams().get('login');
   const [games, setGames] = useState<CatalogEntry[] | null>(null);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
 
@@ -72,6 +76,14 @@ export default function LobbyPage() {
       .then(setAnnouncements)
       .catch(() => setAnnouncements([]));
   }, []);
+
+  // Arriving from a gated game: ask for the sign-in straight away, and take the
+  // parameter out of the URL so a refresh does not reopen the sheet.
+  useEffect(() => {
+    if (loading || !requested) return;
+    if (!player) openLogin(requested.startsWith('/') ? requested : undefined);
+    router.replace('/');
+  }, [loading, player, requested, openLogin, router]);
 
   const catalogue = games ?? FALLBACK;
   const byCategory = catalogue.reduce<Record<string, CatalogEntry[]>>((acc, game) => {
@@ -90,7 +102,7 @@ export default function LobbyPage() {
 
   return (
     <div className="space-y-6 px-4 py-4">
-      {player ? <WelcomeBack balance={player.balance} /> : <SignUpHero />}
+      {player ? null : <SignUpHero />}
 
       {announcements.length > 0 ? (
         <section className="card flex items-start gap-3 p-4">
@@ -104,7 +116,13 @@ export default function LobbyPage() {
         </section>
       ) : null}
 
-      {featured ? <FeaturedGame game={featured} href={HREF[featured.slug] as string} /> : null}
+      {featured ? (
+        <FeaturedGame
+          game={featured}
+          href={HREF[featured.slug] as string}
+          signedIn={Boolean(player)}
+        />
+      ) : null}
 
       <LiveNow />
 
@@ -121,7 +139,7 @@ export default function LobbyPage() {
             <ul className="grid grid-cols-2 gap-3">
               {byCategory[category]?.map((game) => (
                 <li key={game.slug}>
-                  <GameTile game={game} href={HREF[game.slug]} />
+                  <GameTile game={game} href={HREF[game.slug]} signedIn={Boolean(player)} />
                 </li>
               ))}
             </ul>
@@ -132,7 +150,15 @@ export default function LobbyPage() {
   );
 }
 
-function GameTile({ game, href }: { game: CatalogEntry; href?: string }) {
+function GameTile({
+  game,
+  href,
+  signedIn,
+}: {
+  game: CatalogEntry;
+  href?: string;
+  signedIn: boolean;
+}) {
   const tile = (
     <GameCover
       game={game.slug}
@@ -145,19 +171,22 @@ function GameTile({ game, href }: { game: CatalogEntry; href?: string }) {
     </GameCover>
   );
 
-  return href ? (
-    <Link href={href} aria-label={game.name}>
-      {tile}
-    </Link>
-  ) : (
-    tile
-  );
+  if (!href) return tile;
+  return <GameLink href={href} label={game.name} signedIn={signedIn}>{tile}</GameLink>;
 }
 
 /** The one game given the full width, so the lobby opens on something to look at. */
-function FeaturedGame({ game, href }: { game: CatalogEntry; href: string }) {
+function FeaturedGame({
+  game,
+  href,
+  signedIn,
+}: {
+  game: CatalogEntry;
+  href: string;
+  signedIn: boolean;
+}) {
   return (
-    <Link href={href} aria-label={game.name} className="block">
+    <GameLink href={href} label={game.name} signedIn={signedIn}>
       <GameCover
         game={game.slug}
         variant="banner"
@@ -168,11 +197,46 @@ function FeaturedGame({ game, href }: { game: CatalogEntry; href: string }) {
         </span>
         <p className="text-2xl font-extrabold leading-tight text-white drop-shadow">{game.name}</p>
         <p className="mt-1 text-sm text-white/80">{gameTagline(game.slug) ?? 'Provably fair'}</p>
-        <span className="btn mt-3 w-fit bg-white px-5 py-2.5 text-slate-900">
-          Play now
-        </span>
+        <span className="btn mt-3 w-fit bg-white px-5 py-2.5 text-slate-900">Play now</span>
       </GameCover>
-    </Link>
+    </GameLink>
+  );
+}
+
+/**
+ * A game opens for a signed-in player and asks everyone else to sign in first — in a
+ * sheet over the lobby, rather than by navigating them somewhere else.
+ */
+function GameLink({
+  href,
+  label,
+  signedIn,
+  children,
+}: {
+  href: string;
+  label: string;
+  signedIn: boolean;
+  children: React.ReactNode;
+}) {
+  const { openLogin } = useAuthSheet();
+
+  if (signedIn) {
+    return (
+      <Link href={href} aria-label={label} className="block">
+        {children}
+      </Link>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={() => openLogin(href)}
+      className="block w-full text-left"
+    >
+      {children}
+    </button>
   );
 }
 
@@ -240,26 +304,6 @@ function SignUpHero() {
           className="btn border border-white/25 bg-white/10 px-5 py-2.5 text-white backdrop-blur"
         >
           Sign in
-        </Link>
-      </div>
-    </section>
-  );
-}
-
-function WelcomeBack({ balance }: { balance: string }) {
-  return (
-    <section className="card p-4">
-      <p className="label-muted">Your balance</p>
-      <p className="mt-0.5 flex items-center gap-2 text-[32px] font-extrabold leading-none tabular">
-        <CoinIcon className="h-7 w-7 text-game-gold" />
-        {formatCoins(balance)}
-      </p>
-      <div className="mt-4 flex gap-2">
-        <Link href="/wallet" className="btn-secondary flex-1 px-4 py-2.5 text-sm">
-          Free coins
-        </Link>
-        <Link href="/missions" className="btn-primary flex-1 px-4 py-2.5 text-sm">
-          Missions
         </Link>
       </div>
     </section>

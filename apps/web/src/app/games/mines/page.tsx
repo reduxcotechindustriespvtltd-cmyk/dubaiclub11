@@ -7,13 +7,14 @@ import { useOriginals } from '@/lib/use-originals';
 import { formatCoins } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameShell } from '@/components/game-shell';
+import { WinBurst } from '@/components/win-burst';
 import { Outcome, Stat } from '@/components/ui';
 
 const TILES = Array.from({ length: 25 }, (_, i) => i);
 
 export default function MinesPage() {
   const { player } = useAuth();
-  const { rules, result, error, busy, play } = useOriginals('mines');
+  const { rules, result, error, busy, play, celebrate } = useOriginals('mines');
   const [amount, setAmount] = useState<bigint>(100n);
   const [mines, setMines] = useState(3);
   const [picked, setPicked] = useState<number[]>([]);
@@ -59,7 +60,6 @@ export default function MinesPage() {
       game="mines"
       title="Mines"
       subtitle="Choose the tiles you want to open. The layout is fixed before you pick."
-      signedIn={Boolean(player)}
     >
       <div className="space-y-4">
         <div className="card grid grid-cols-5 gap-2 p-3">
@@ -139,6 +139,7 @@ export default function MinesPage() {
           </Outcome>
         ) : null}
         {error ? <p className="text-sm font-semibold text-game-red">{error}</p> : null}
+        <WinBurst token={celebrate?.token ?? null} big={celebrate?.big} />
       </div>
     </GameShell>
   );

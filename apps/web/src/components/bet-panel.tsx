@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { ColourPick } from '@gamezone/game-math';
+import { play as sound } from '@/lib/feedback';
 import { formatCoins } from '@/lib/format';
 
 const CHIPS = [10n, 50n, 100n, 500n, 1_000n];
@@ -43,6 +44,7 @@ export function BetPanel({ disabled, balance, minBet, maxBet, onPlace }: BetPane
     setError(null);
     try {
       await onPlace(pick, amount);
+      sound('bet');
       setPlaced(pick);
       setTimeout(() => setPlaced(null), 1200);
     } catch (cause) {

@@ -2,12 +2,14 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { Field } from '@/components/field';
 
 export default function LoginPage() {
   const router = useRouter();
+  // Set when a guard sent them here; only ever an in-site path.
+  const next = useSearchParams().get('next');
   const { signIn } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -20,7 +22,7 @@ export default function LoginPage() {
     setError(null);
     try {
       await signIn(username, password);
-      router.push('/');
+      router.push(next?.startsWith('/') ? next : '/');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not sign in');
     } finally {
@@ -53,7 +55,10 @@ export default function LoginPage() {
 
       <p className="text-center text-sm text-ink-muted">
         New here?{' '}
-        <Link href="/register" className="underline underline-offset-2">
+        <Link
+          href={next ? `/register?next=${encodeURIComponent(next)}` : '/register'}
+          className="underline underline-offset-2"
+        >
           Create an account
         </Link>
       </p>

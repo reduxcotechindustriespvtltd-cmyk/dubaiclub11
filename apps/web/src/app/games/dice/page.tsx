@@ -7,11 +7,12 @@ import { useOriginals } from '@/lib/use-originals';
 import { formatCoins } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameShell } from '@/components/game-shell';
+import { WinBurst } from '@/components/win-burst';
 import { Outcome, Stat } from '@/components/ui';
 
 export default function DicePage() {
   const { player } = useAuth();
-  const { rules, result, error, busy, play } = useOriginals('dice');
+  const { rules, result, error, busy, play, celebrate } = useOriginals('dice');
   const [amount, setAmount] = useState<bigint>(100n);
   const [target, setTarget] = useState(50);
   const [direction, setDirection] = useState<'OVER' | 'UNDER'>('UNDER');
@@ -45,7 +46,6 @@ export default function DicePage() {
       game="dice"
       title="Dice"
       subtitle="Roll under or over your target. 99% return."
-      signedIn={Boolean(player)}
     >
       <div className="space-y-4">
         <section className="card p-4">
@@ -164,6 +164,7 @@ export default function DicePage() {
           </Outcome>
         ) : null}
         {error ? <p className="text-sm font-semibold text-game-red">{error}</p> : null}
+        <WinBurst token={celebrate?.token ?? null} big={celebrate?.big} />
       </div>
     </GameShell>
   );

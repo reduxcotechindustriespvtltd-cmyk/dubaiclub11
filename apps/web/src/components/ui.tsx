@@ -53,26 +53,6 @@ export function Stat({
   );
 }
 
-/**
- * What a signed-out player sees on a game screen. Before this existed the originals
- * rendered their title and then nothing at all, which looked like a broken page.
- */
-export function SignInCta({ message }: { message: string }) {
-  return (
-    <div className="card mt-2 p-6 text-center">
-      <p className="text-sm text-ink-muted">{message}</p>
-      <div className="mt-4 flex flex-col gap-2">
-        <Link href="/register" className="btn-primary px-6 py-3.5">
-          Create an account — 1,000 free coins
-        </Link>
-        <Link href="/login" className="btn-secondary px-6 py-3">
-          I already have an account
-        </Link>
-      </div>
-    </div>
-  );
-}
-
 /** The one-line outcome under a game. Wording is relied on by the end-to-end suite. */
 export function Outcome({
   tone,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { formatCoins, formatTime } from '@/lib/format';
 
@@ -15,13 +15,34 @@ interface BetRow {
   createdAt: string;
 }
 
-export function MyBets({ mode, version }: { mode: string; version: number }) {
+export function MyBets({
+  mode,
+  version,
+  onSettled,
+}: {
+  mode: string;
+  version: number;
+  /** Called once for each bet that has just finished, so the screen can react to it. */
+  onSettled?: (bet: { id: string; status: BetRow['status']; amount: string; payout: string }) => void;
+}) {
   const [bets, setBets] = useState<BetRow[]>([]);
+  // Bets already announced, so a refetch does not replay them.
+  const announced = useRef(new Set<string>());
 
   useEffect(() => {
     void api<BetRow[]>(`/games/colour/bets/mine?mode=${mode}&take=20`)
-      .then(setBets)
+      .then((rows) => {
+        setBets(rows);
+        for (const bet of rows) {
+          if (bet.status === 'PLACED' || announced.current.has(bet.id)) continue;
+          announced.current.add(bet.id);
+          onSettled?.(bet);
+        }
+      })
       .catch(() => setBets([]));
+    // `onSettled` is a callback the parent redefines each render; depending on it would
+    // refetch on every keystroke elsewhere on the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, version]);
 
   if (bets.length === 0) {

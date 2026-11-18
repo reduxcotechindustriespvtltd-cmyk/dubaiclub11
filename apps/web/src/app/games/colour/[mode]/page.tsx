@@ -7,12 +7,13 @@ import { COLOUR_MODE_SLUGS, type ColourModeSlug } from '@gamezone/shared';
 import type { ColourPick } from '@gamezone/game-math';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { play as sound } from '@/lib/feedback';
 import { formatCountdown } from '@/lib/format';
 import { useColourRound, useCountdown } from '@/lib/use-colour-round';
 import { BetPanel } from '@/components/bet-panel';
 import { ResultChip, ResultStrip, TrendChart } from '@/components/result-strip';
 import { MyBets } from '@/components/my-bets';
-import { SignInCta } from '@/components/ui';
+import { WinBurst } from '@/components/win-burst';
 
 interface Rules {
   minBet: string;
@@ -28,6 +29,7 @@ export default function ColourGamePage() {
   const { round, history, lastResult, connected } = useColourRound(mode);
   const [rules, setRules] = useState<Rules | null>(null);
   const [betsVersion, setBetsVersion] = useState(0);
+  const [celebrate, setCelebrate] = useState<{ token: string; big: boolean } | null>(null);
 
   useEffect(() => {
     void api<Rules>('/games/colour/rules')
@@ -55,6 +57,7 @@ export default function ColourGamePage() {
   // A settled round means any bet on it now has an outcome worth showing.
   useEffect(() => {
     if (round?.status === 'SETTLED') {
+      sound('reveal');
       setBetsVersion((v) => v + 1);
       void api<{ balance: string }>('/wallet')
         .then((w) => setBalance(w.balance))
@@ -160,7 +163,7 @@ export default function ColourGamePage() {
         />
       ) : (
         <div className="px-4 py-4">
-          <SignInCta message="Sign in to bet on this round." />
+          <div className="skeleton h-48 rounded-xl" />
         </div>
       )}
 
@@ -168,7 +171,20 @@ export default function ColourGamePage() {
       <ResultStrip results={settled} />
       <TrendChart results={settled} />
 
-      {player ? <MyBets mode={mode} version={betsVersion} /> : null}
+      {player ? (
+        <MyBets
+          mode={mode}
+          version={betsVersion}
+          onSettled={(bet) => {
+            const won = bet.status === 'WON';
+            const big = won && BigInt(bet.payout) >= BigInt(bet.amount) * 5n;
+            sound(won ? (big ? 'bigWin' : 'win') : 'lose');
+            if (won) setCelebrate({ token: bet.id, big });
+          }}
+        />
+      ) : null}
+
+      <WinBurst token={celebrate?.token ?? null} big={celebrate?.big} />
     </div>
   );
 }

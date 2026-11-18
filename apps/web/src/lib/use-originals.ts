@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
+import { play } from './feedback';
 import { useAuth } from './auth-context';
 
 export interface OriginalsResult {
@@ -33,6 +34,8 @@ export function useOriginals(game: keyof OriginalsRules) {
   const [result, setResult] = useState<OriginalsResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Changes on every win, so the celebration knows to run again. */
+  const [celebrate, setCelebrate] = useState<{ token: string; big: boolean } | null>(null);
 
   useEffect(() => {
     // A failed rules fetch must not reject unhandled; the bet button stays disabled.
@@ -41,10 +44,11 @@ export function useOriginals(game: keyof OriginalsRules) {
       .catch(() => setRules(null));
   }, []);
 
-  const play = useCallback(
+  const bet = useCallback(
     async (body: Record<string, unknown>) => {
       setBusy(true);
       setError(null);
+      play('bet');
       try {
         const outcome = await api<OriginalsResult>(`/games/originals/${game}`, {
           method: 'POST',
@@ -52,6 +56,16 @@ export function useOriginals(game: keyof OriginalsRules) {
         });
         setResult(outcome);
         setBalance(outcome.balance);
+
+        const won = BigInt(outcome.payout) > 0n;
+        const big = BigInt(outcome.payout) >= BigInt(outcome.amount) * 5n;
+        // Mines and keno reveal over about a second; let the sound land with the reveal.
+        const delay = game === 'mines' || game === 'keno' || game === 'plinko' ? 900 : 120;
+        setTimeout(() => {
+          play(won ? (big ? 'bigWin' : 'win') : 'lose');
+          if (won) setCelebrate({ token: outcome.betId, big });
+        }, delay);
+
         return outcome;
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : 'Could not place that bet');
@@ -63,5 +77,5 @@ export function useOriginals(game: keyof OriginalsRules) {
     [game, setBalance],
   );
 
-  return { rules: rules?.[game] ?? null, allRules: rules, result, error, busy, play };
+  return { rules: rules?.[game] ?? null, allRules: rules, result, error, busy, play: bet, celebrate };
 }

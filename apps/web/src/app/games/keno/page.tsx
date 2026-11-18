@@ -7,6 +7,7 @@ import { useOriginals } from '@/lib/use-originals';
 import { formatCoins } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameShell } from '@/components/game-shell';
+import { WinBurst } from '@/components/win-burst';
 import { Outcome } from '@/components/ui';
 
 const NUMBERS = Array.from({ length: 40 }, (_, i) => i + 1);
@@ -14,7 +15,7 @@ const RISKS: KenoRisk[] = ['LOW', 'CLASSIC', 'MEDIUM', 'HIGH'];
 
 export default function KenoPage() {
   const { player } = useAuth();
-  const { rules, result, error, busy, play } = useOriginals('keno');
+  const { rules, result, error, busy, play, celebrate } = useOriginals('keno');
   const [amount, setAmount] = useState<bigint>(100n);
   const [picks, setPicks] = useState<number[]>([]);
   const [risk, setRisk] = useState<KenoRisk>('CLASSIC');
@@ -63,7 +64,6 @@ export default function KenoPage() {
       game="keno"
       title="Keno"
       subtitle="Pick up to 10 numbers. Ten of forty are drawn."
-      signedIn={Boolean(player)}
     >
       <div className="space-y-4">
         <div className="card grid grid-cols-8 gap-1.5 p-3">
@@ -150,6 +150,7 @@ export default function KenoPage() {
           </Outcome>
         ) : null}
         {error ? <p className="text-sm font-semibold text-game-red">{error}</p> : null}
+        <WinBurst token={celebrate?.token ?? null} big={celebrate?.big} />
       </div>
     </GameShell>
   );

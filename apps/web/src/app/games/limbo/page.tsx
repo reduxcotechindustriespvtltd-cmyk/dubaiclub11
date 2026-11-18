@@ -6,13 +6,14 @@ import { useOriginals } from '@/lib/use-originals';
 import { formatCoins } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameShell } from '@/components/game-shell';
+import { WinBurst } from '@/components/win-burst';
 import { Outcome, Stat } from '@/components/ui';
 
 const TARGETS = ['1.50', '2.00', '5.00', '10.00', '100.00'];
 
 export default function LimboPage() {
   const { player } = useAuth();
-  const { rules, result, error, busy, play } = useOriginals('limbo');
+  const { rules, result, error, busy, play, celebrate } = useOriginals('limbo');
   const [amount, setAmount] = useState<bigint>(100n);
   const [target, setTarget] = useState('2.00');
 
@@ -27,7 +28,6 @@ export default function LimboPage() {
       game="limbo"
       title="Limbo"
       subtitle="Pick a multiplier and hope the draw reaches it."
-      signedIn={Boolean(player)}
     >
       <div className="space-y-4">
         <section
@@ -110,6 +110,7 @@ export default function LimboPage() {
           </Outcome>
         ) : null}
         {error ? <p className="text-sm font-semibold text-game-red">{error}</p> : null}
+        <WinBurst token={celebrate?.token ?? null} big={celebrate?.big} />
       </div>
     </GameShell>
   );
