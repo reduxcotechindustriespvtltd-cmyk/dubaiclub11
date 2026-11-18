@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { Field } from '@/components/field';
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
   // Set when a guard sent them here; only ever an in-site path.
   const next = useSearchParams().get('next');
@@ -63,5 +63,15 @@ export default function LoginPage() {
         </Link>
       </p>
     </form>
+  );
+}
+
+export default function LoginPage() {
+  // `next` comes from the URL, which a prerender cannot know; the form waits behind a
+  // boundary so the rest of the page can still be built ahead of time.
+  return (
+    <Suspense fallback={<div className="px-4 py-6"><div className="skeleton h-72 rounded-xl" /></div>}>
+      <LoginForm />
+    </Suspense>
   );
 }

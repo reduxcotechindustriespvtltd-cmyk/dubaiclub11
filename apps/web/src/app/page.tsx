@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { COIN_NOTICE } from '@gamezone/shared';
 import { api } from '@/lib/api';
@@ -62,9 +62,6 @@ const FALLBACK: CatalogEntry[] = [
 
 export default function LobbyPage() {
   const { player, loading } = useAuth();
-  const { openLogin } = useAuthSheet();
-  const router = useRouter();
-  const requested = useSearchParams().get('login');
   const [games, setGames] = useState<CatalogEntry[] | null>(null);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
 
@@ -76,14 +73,6 @@ export default function LobbyPage() {
       .then(setAnnouncements)
       .catch(() => setAnnouncements([]));
   }, []);
-
-  // Arriving from a gated game: ask for the sign-in straight away, and take the
-  // parameter out of the URL so a refresh does not reopen the sheet.
-  useEffect(() => {
-    if (loading || !requested) return;
-    if (!player) openLogin(requested.startsWith('/') ? requested : undefined);
-    router.replace('/');
-  }, [loading, player, requested, openLogin, router]);
 
   const catalogue = games ?? FALLBACK;
   const byCategory = catalogue.reduce<Record<string, CatalogEntry[]>>((acc, game) => {
@@ -102,6 +91,12 @@ export default function LobbyPage() {
 
   return (
     <div className="space-y-6 px-4 py-4">
+      {/* Reading the URL opts a page out of prerendering unless it sits behind a
+          boundary, and the lobby is worth prerendering. */}
+      <Suspense fallback={null}>
+        <GateHandoff signedIn={Boolean(player)} loading={loading} />
+      </Suspense>
+
       {player ? null : <SignUpHero />}
 
       {announcements.length > 0 ? (
@@ -148,6 +143,25 @@ export default function LobbyPage() {
       )}
     </div>
   );
+}
+
+/**
+ * A player sent here by the guard on a game route arrives with the game in `?login=`.
+ * Ask for the sign-in straight away, then drop the parameter so a refresh does not
+ * raise the sheet a second time.
+ */
+function GateHandoff({ signedIn, loading }: { signedIn: boolean; loading: boolean }) {
+  const requested = useSearchParams().get('login');
+  const { openLogin } = useAuthSheet();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (loading || !requested) return;
+    if (!signedIn) openLogin(requested.startsWith('/') ? requested : undefined);
+    router.replace('/');
+  }, [loading, signedIn, requested, openLogin, router]);
+
+  return null;
 }
 
 function GameTile({

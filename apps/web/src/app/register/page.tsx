@@ -1,13 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { COIN_NOTICE } from '@gamezone/shared';
 import { useAuth } from '@/lib/auth-context';
 import { Field } from '@/components/field';
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
   const next = useSearchParams().get('next');
   const { signUp } = useAuth();
@@ -96,5 +96,15 @@ export default function RegisterPage() {
         </Link>
       </p>
     </form>
+  );
+}
+
+export default function RegisterPage() {
+  // `next` comes from the URL, which a prerender cannot know; the form waits behind a
+  // boundary so the rest of the page can still be built ahead of time.
+  return (
+    <Suspense fallback={<div className="px-4 py-6"><div className="skeleton h-[28rem] rounded-xl" /></div>}>
+      <RegisterForm />
+    </Suspense>
   );
 }
