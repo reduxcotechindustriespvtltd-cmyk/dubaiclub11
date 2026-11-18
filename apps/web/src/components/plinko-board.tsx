@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { GameBoard } from './game-board';
 
 /**
  * The board. Pegs are drawn as a real pyramid and the ball walks the exact path the
@@ -60,7 +61,7 @@ export function PlinkoBoard({
   const ballY = (shown / (rows + 1)) * 100;
 
   return (
-    <section className="card overflow-hidden p-3">
+    <GameBoard game="plinko" className="p-3">
       <div className="relative mx-auto w-full" style={{ aspectRatio: '1 / 0.82' }}>
         {Array.from({ length: rows }, (_, row) => (
           <div key={row}>
@@ -104,6 +105,6 @@ export function PlinkoBoard({
           </span>
         ))}
       </div>
-    </section>
+    </GameBoard>
   );
 }

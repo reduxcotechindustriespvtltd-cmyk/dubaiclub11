@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
 import { formatCoins } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
+import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
 import { WinBurst } from '@/components/win-burst';
 import { Outcome } from '@/components/ui';
@@ -53,10 +54,12 @@ export default function KenoPage() {
   function numberClass(value: number): string {
     const drawn = shown.includes(value);
     const picked = picks.includes(value);
-    if (drawn && picked) return 'animate-pop bg-game-green text-white';
-    if (drawn) return 'animate-pop bg-surface-sunken text-ink ring-2 ring-game-green/70';
-    if (picked) return 'bg-brand text-white';
-    return 'border border-line bg-surface-raised text-ink-muted';
+    if (drawn && picked) {
+      return 'animate-pop bg-gradient-to-br from-game-green to-emerald-700 text-white ring-2 ring-white/40 shadow-[0_0_14px_rgba(22,199,132,0.5)]';
+    }
+    if (drawn) return 'animate-pop bg-surface-sunken text-ink ring-2 ring-game-green/60';
+    if (picked) return 'bg-brand text-white ring-1 ring-white/25';
+    return 'border border-line bg-gradient-to-b from-surface-raised to-surface-sunken text-ink-muted';
   }
 
   return (
@@ -66,7 +69,7 @@ export default function KenoPage() {
       subtitle="Pick up to 10 numbers. Ten of forty are drawn."
     >
       <div className="space-y-4">
-        <div className="card grid grid-cols-8 gap-1.5 p-3">
+        <GameBoard game="keno" className="grid grid-cols-8 gap-1.5 p-3">
           {NUMBERS.map((value) => (
             <button
               key={value}
@@ -77,7 +80,7 @@ export default function KenoPage() {
               {value}
             </button>
           ))}
-        </div>
+        </GameBoard>
 
         <div className="flex items-center justify-between px-1 text-sm">
           <span className="text-ink-muted">

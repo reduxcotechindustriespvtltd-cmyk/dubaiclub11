@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
 import { formatCoins } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
+import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
 import { WinBurst } from '@/components/win-burst';
 import { Outcome, Stat } from '@/components/ui';
@@ -30,14 +31,15 @@ export default function LimboPage() {
       subtitle="Pick a multiplier and hope the draw reaches it."
     >
       <div className="space-y-4">
-        <section
-          className={`card grid h-40 place-items-center transition-colors ${
+        <GameBoard
+          game="limbo"
+          className={`grid h-44 place-items-center transition-colors ${
             won === undefined ? '' : won ? 'bg-game-green/10' : 'bg-game-red/10'
           }`}
         >
           <div className="text-center">
             <p
-              className={`text-5xl font-extrabold tabular ${
+              className={`text-[52px] font-extrabold leading-none tabular drop-shadow ${
                 won === undefined ? 'text-ink' : won ? 'text-game-green' : 'text-game-red'
               }`}
             >
@@ -47,7 +49,7 @@ export default function LimboPage() {
               {valid ? `needs ${parsed.toFixed(2)}× or higher` : 'enter a target above 1.01×'}
             </p>
           </div>
-        </section>
+        </GameBoard>
 
         <label className="card block p-3 text-sm">
           <span className="text-ink-muted">Target multiplier</span>

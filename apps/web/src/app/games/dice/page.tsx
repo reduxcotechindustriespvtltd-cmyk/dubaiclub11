@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
 import { formatCoins } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
+import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
 import { WinBurst } from '@/components/win-burst';
 import { Outcome, Stat } from '@/components/ui';
@@ -30,6 +31,8 @@ export default function DicePage() {
 
   const roll = result?.outcome.roll as number | undefined;
   const won = result?.outcome.won as boolean | undefined;
+  // The number tumbles for a moment before settling on what the server sent.
+  const shown = useRollIn(roll, result?.betId);
 
   // A short rail of what just happened, so a streak is visible without opening history.
   useEffect(() => {
@@ -48,7 +51,7 @@ export default function DicePage() {
       subtitle="Roll under or over your target. 99% return."
     >
       <div className="space-y-4">
-        <section className="card p-4">
+        <GameBoard game="dice" className="p-4">
           <p className="text-center label-muted">{roll === undefined ? 'Your roll' : won ? 'Win' : 'No win'}</p>
           <p
             key={result?.betId ?? 'idle'}
@@ -60,13 +63,13 @@ export default function DicePage() {
                   : 'animate-pop text-game-red'
             }`}
           >
-            {roll !== undefined ? roll.toFixed(2) : '00.00'}
+            {shown !== undefined ? shown.toFixed(2) : '00.00'}
           </p>
 
           {/* The whole 0–100 range, with the winning side coloured. */}
           <div className="relative mt-5 h-3 rounded-full bg-game-red/30">
             <div
-              className="absolute inset-y-0 rounded-full bg-game-green"
+              className="absolute inset-y-0 rounded-full bg-game-green shadow-[0_0_12px_rgba(22,199,132,0.45)] transition-all duration-200"
               style={
                 direction === 'UNDER'
                   ? { left: 0, width: `${target}%` }
@@ -103,7 +106,7 @@ export default function DicePage() {
               ))}
             </div>
           ) : null}
-        </section>
+        </GameBoard>
 
         <div className="segmented">
           {(['UNDER', 'OVER'] as const).map((value) => (
@@ -168,4 +171,27 @@ export default function DicePage() {
       </div>
     </GameShell>
   );
+}
+
+/**
+ * Tumbles toward the rolled number over a fifth of a second. The roll is already
+ * decided by the server before this runs; it only decides how it is shown.
+ */
+function useRollIn(value: number | undefined, key: string | undefined): number | undefined {
+  const [shown, setShown] = useState<number | undefined>(value);
+
+  useEffect(() => {
+    if (value === undefined) return;
+    const started = Date.now();
+    const duration = 420;
+    const timer = setInterval(() => {
+      const progress = Math.min(1, (Date.now() - started) / duration);
+      // Random while it tumbles, exact the moment it lands.
+      setShown(progress === 1 ? value : Math.random() * 100);
+      if (progress === 1) clearInterval(timer);
+    }, 45);
+    return () => clearInterval(timer);
+  }, [value, key]);
+
+  return shown;
 }

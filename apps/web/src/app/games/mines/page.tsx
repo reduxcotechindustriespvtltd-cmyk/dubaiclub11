@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
 import { formatCoins } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
+import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
 import { WinBurst } from '@/components/win-burst';
 import { Outcome, Stat } from '@/components/ui';
@@ -47,12 +48,15 @@ export default function MinesPage() {
   function tileClass(tile: number): string {
     if (layout?.includes(tile)) {
       return tile === hitTile
-        ? 'animate-shake bg-game-red text-white ring-2 ring-white/70'
-        : 'animate-flip bg-game-red/80 text-white';
+        ? 'animate-shake bg-game-red text-white ring-2 ring-white/80 shadow-[0_0_24px_rgba(234,57,67,0.6)]'
+        : 'animate-flip bg-game-red/70 text-white';
     }
-    if (revealedFor?.tiles?.includes(tile)) return 'animate-flip bg-game-green text-white';
-    if (picked.includes(tile)) return 'bg-brand text-white';
-    return 'border border-line bg-surface-raised hover:bg-surface-sunken';
+    if (revealedFor?.tiles?.includes(tile)) {
+      return 'animate-flip bg-gradient-to-br from-game-green to-emerald-700 text-white shadow-[0_0_16px_rgba(22,199,132,0.45)]';
+    }
+    if (picked.includes(tile)) return 'bg-brand text-white ring-1 ring-white/25';
+    // Unopened tiles are lit from above, so the board reads as something physical.
+    return 'border border-line bg-gradient-to-b from-surface-raised to-surface-sunken hover:from-surface-sunken';
   }
 
   return (
@@ -62,7 +66,7 @@ export default function MinesPage() {
       subtitle="Choose the tiles you want to open. The layout is fixed before you pick."
     >
       <div className="space-y-4">
-        <div className="card grid grid-cols-5 gap-2 p-3">
+        <GameBoard game="mines" className="grid grid-cols-5 gap-2 p-3">
           {TILES.map((tile) => (
             <button
               key={tile}
@@ -74,7 +78,7 @@ export default function MinesPage() {
               {layout?.includes(tile) ? '💣' : revealedFor?.tiles?.includes(tile) ? '💎' : ''}
             </button>
           ))}
-        </div>
+        </GameBoard>
 
         <div className="grid grid-cols-3 gap-3">
           <Stat label="Opened" value={`${picked.length}/${maxPicks}`} />
