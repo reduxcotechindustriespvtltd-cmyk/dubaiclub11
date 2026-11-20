@@ -12,7 +12,8 @@
     "test": "turbo run test",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
-    "sim": "pnpm --filter @gamezone/game-math sim"
+    "sim": "pnpm --filter @gamezone/game-math sim",
+    "admin:code": "node scripts/admin-code.mjs"
   },
   "devDependencies": {
     "turbo": "^2.3.3",

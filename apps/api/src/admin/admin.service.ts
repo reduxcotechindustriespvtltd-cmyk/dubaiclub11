@@ -82,6 +82,71 @@ export class AdminService {
     };
   }
 
+  /**
+   * One row per day across the window: what was given away, staked, won, and how many
+   * players arrived or played. Totals answer "how much"; this answers "which way is it
+   * going", which is the question a dashboard is actually asked.
+   *
+   * Days with no activity are returned as zeroes rather than missing, so a chart shows a
+   * flat stretch instead of joining across a gap that was never there.
+   */
+  async dailySeries(from: Date, to: Date) {
+    const [ledger, players] = await Promise.all([
+      this.prisma.$queryRaw<
+        Array<{ day: Date; type: string; total: bigint; entries: bigint; players: bigint }>
+      >(Prisma.sql`
+        SELECT date_trunc('day', "createdAt") AS day,
+               type::text AS type,
+               SUM(amount) AS total,
+               COUNT(*) AS entries,
+               COUNT(DISTINCT "userId") AS players
+          FROM "LedgerEntry"
+         WHERE "createdAt" >= ${from} AND "createdAt" <= ${to}
+         GROUP BY 1, 2
+      `),
+      this.prisma.$queryRaw<Array<{ day: Date; players: bigint }>>(Prisma.sql`
+        SELECT date_trunc('day', "createdAt") AS day, COUNT(*) AS players
+          FROM "User"
+         WHERE "createdAt" >= ${from} AND "createdAt" <= ${to}
+         GROUP BY 1
+      `),
+    ]);
+
+    const BONUSES = new Set(['SIGNUP_BONUS', 'DAILY_BONUS', 'FAUCET', 'MISSION', 'REFERRAL']);
+    const byDay = new Map<string, ReturnType<typeof emptyDay>>();
+
+    for (let at = startOfDay(from); at <= to; at = new Date(at.getTime() + 86_400_000)) {
+      byDay.set(at.toISOString().slice(0, 10), emptyDay(at));
+    }
+
+    for (const row of ledger) {
+      const key = row.day.toISOString().slice(0, 10);
+      const day = byDay.get(key);
+      if (!day) continue;
+
+      if (row.type === 'BET') {
+        // Stakes are negative in the ledger; a chart wants them as a positive magnitude.
+        day.staked = (-row.total).toString();
+        day.bets = Number(row.entries);
+        day.activePlayers = Number(row.players);
+      } else if (row.type === 'WIN') {
+        day.won = row.total.toString();
+      } else if (BONUSES.has(row.type)) {
+        day.bonuses = (BigInt(day.bonuses) + row.total).toString();
+      }
+    }
+
+    for (const row of players) {
+      const day = byDay.get(row.day.toISOString().slice(0, 10));
+      if (day) day.newPlayers = Number(row.players);
+    }
+
+    return [...byDay.values()].map((day) => ({
+      ...day,
+      houseResult: (BigInt(day.staked) - BigInt(day.won)).toString(),
+    }));
+  }
+
   async perGameTotals(from: Date, to: Date) {
     const [colour, crash, originals] = await Promise.all([
       this.prisma.bet.aggregate({
@@ -510,4 +575,22 @@ export class AdminService {
     });
     return { mismatches: mismatches.length, healthy: mismatches.length === 0 };
   }
+}
+
+function startOfDay(at: Date): Date {
+  const day = new Date(at);
+  day.setUTCHours(0, 0, 0, 0);
+  return day;
+}
+
+function emptyDay(at: Date) {
+  return {
+    date: at.toISOString().slice(0, 10),
+    staked: '0',
+    won: '0',
+    bonuses: '0',
+    bets: 0,
+    newPlayers: 0,
+    activePlayers: 0,
+  };
 }

@@ -118,6 +118,12 @@ export class AdminController {
     return this.admin.dashboard(window.from, window.to);
   }
 
+  @Get('dashboard/series')
+  dailySeries(@Query('from') from?: string, @Query('to') to?: string) {
+    const window = range(from, to);
+    return this.admin.dailySeries(window.from, window.to);
+  }
+
   @Get('dashboard/games')
   gameTotals(@Query('from') from?: string, @Query('to') to?: string) {
     const window = range(from, to);
