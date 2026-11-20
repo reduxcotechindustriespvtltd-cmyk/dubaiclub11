@@ -22,6 +22,18 @@ test.describe('getting around', () => {
     }
   });
 
+  test('the notification screen stands on its own', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Notifications' }).click();
+
+    await expect(page).toHaveURL(/\/notifications$/);
+    // Its own title bar, and none of the site's chrome around it.
+    await expect(page.getByRole('heading', { name: 'Notification' })).toBeVisible();
+    await expect(page.locator('header')).toHaveCount(0);
+    await expect(page.locator('nav.fixed')).toHaveCount(0);
+    await expect(page.locator('footer')).toHaveCount(0);
+  });
+
   test('the lobby links to every game', async ({ page }) => {
     await page.goto('/');
     for (const name of ['Colour Prediction 30s', 'Skyward', 'Dice', 'Mines', 'Plinko', 'Keno']) {

@@ -71,6 +71,20 @@ test.describe('games are behind sign-in', () => {
     await expect(page.getByRole('button', { name: /^Play 100$/ })).toBeVisible();
   });
 
+  test('the account tab asks for a sign-in without leaving the page', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Account' }).click();
+
+    const sheet = page.getByRole('dialog');
+    await expect(sheet).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    // The wording follows what is behind it: an account is opened, not played.
+    await expect(sheet.getByText(/Log in to open your account/)).toBeVisible();
+
+    await sheet.getByRole('button', { name: 'Log in now', exact: true }).click();
+    await expect(page).toHaveURL(/\/login\?next=%2Fprofile$/);
+  });
+
   test('a signed-in player opens a game directly', async ({ page }) => {
     await register(page);
     await page.goto('/games/dice');

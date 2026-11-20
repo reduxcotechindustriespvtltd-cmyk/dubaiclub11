@@ -43,5 +43,6 @@ export interface WalletSummary {
     faucet: string;
     faucetBelowBalance: string;
     referral: string;
+    referredSignup: string;
   };
 }

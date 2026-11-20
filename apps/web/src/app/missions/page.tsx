@@ -101,7 +101,7 @@ export default function ActivityPage() {
         ) : (
           <button
             type="button"
-            onClick={() => openLogin('/missions', 'missions')}
+            onClick={() => openLogin('/missions', 'your missions', 'area')}
             className="mx-auto mt-4 block w-full max-w-[16rem] rounded-full bg-white py-3 text-lg font-bold text-brand"
           >
             Login
@@ -181,7 +181,7 @@ function Shortcuts() {
   const items = [
     { href: '/wallet', label: 'Daily\nreward', icon: <Gift className="h-8 w-8" />, tone: 'from-[#34d399] to-[#10b981]' },
     { href: '/leaderboard', label: 'Leader\nboard', icon: <Trophy className="h-8 w-8" />, tone: 'from-[#a78bfa] to-[#7c3aed]' },
-    { href: '/missions#referrals', label: 'Invite\nfriends', icon: <Users className="h-8 w-8" />, tone: 'from-[#fb9b8f] to-[#e85a50]' },
+    { href: '/missions#referrals', label: 'Invite\nfriends', icon: <Users className="h-8 w-8" />, tone: 'from-[#a78bfa] to-[#7c3aed]' },
   ];
 
   return (

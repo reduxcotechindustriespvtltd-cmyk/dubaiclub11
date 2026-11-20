@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ChevronRight, Gem, Shield, Sparkles, Trophy, Wallet } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { useAuthSheet } from '@/components/auth-sheet';
 import { formatCoins } from '@/lib/format';
 import { Field } from '@/components/field';
 import { SoundToggle } from '@/components/sound-toggle';
@@ -64,7 +65,8 @@ function avatarColours(seed: string): [string, string] {
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { player, signOut } = useAuth();
+  const { player, loading, signOut } = useAuth();
+  const { openLogin } = useAuthSheet();
   const [stats, setStats] = useState<Stats | null>(null);
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [displayName, setDisplayName] = useState('');
@@ -87,6 +89,12 @@ export default function ProfilePage() {
       void load();
     }
   }, [player, load]);
+
+  // Arriving here signed out — by link, by typing it, or by coming back to a stale tab —
+  // asks in the same sheet the Account tab uses.
+  useEffect(() => {
+    if (!loading && !player) openLogin('/profile', 'your account', 'area');
+  }, [loading, player, openLogin]);
 
   // Derived from the play history rather than stored, so nothing can drift out of step.
   const highlights = useMemo(() => {
@@ -111,10 +119,15 @@ export default function ProfilePage() {
 
   if (!player) {
     return (
-      <div className="px-4 py-6 text-center">
-        <Link href="/login" className="btn-primary px-6 py-3">
-          Sign in
-        </Link>
+      <div className="px-4 py-10 text-center">
+        <p className="text-sm text-ink-muted">Your account lives behind a sign-in.</p>
+        <button
+          type="button"
+          onClick={() => openLogin('/profile', 'your account', 'area')}
+          className="btn-primary mt-4 px-6 py-3"
+        >
+          Log in
+        </button>
       </div>
     );
   }

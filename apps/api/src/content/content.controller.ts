@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/comm
 import { Throttle } from '@nestjs/throttler';
 import { COIN_NOTICE } from '@gamezone/shared';
 import { ContentService } from './content.service';
+import { EconomyService } from '../common/economy.service';
 import { SupportTicketDto } from './dto/support.dto';
 import { Public } from '../common/decorators/public.decorator';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../common/guards/jwt-auth.guard';
@@ -9,7 +10,10 @@ import { JwtAuthGuard, type AuthenticatedRequest } from '../common/guards/jwt-au
 @Controller('content')
 @UseGuards(JwtAuthGuard)
 export class ContentController {
-  constructor(private readonly content: ContentService) {}
+  constructor(
+    private readonly content: ContentService,
+    private readonly economy: EconomyService,
+  ) {}
 
   @Public()
   @Get('games')
@@ -33,6 +37,30 @@ export class ContentController {
   @Get('faq')
   faq() {
     return this.content.faq();
+  }
+
+  /** The reward figures a visitor needs before deciding to sign up. */
+  @Public()
+  @Get('rewards')
+  async rewards() {
+    const [signup, daily, faucet, faucetBelowBalance, referral, referredSignup] =
+      await Promise.all([
+        this.economy.get('signupBonus'),
+        this.economy.get('dailyReward'),
+        this.economy.get('faucetAmount'),
+        this.economy.get('faucetBalanceThreshold'),
+        this.economy.get('referralReward'),
+        this.economy.get('referredSignupBonus'),
+      ]);
+
+    return {
+      signup: signup.toString(),
+      daily: daily.toString(),
+      faucet: faucet.toString(),
+      faucetBelowBalance: faucetBelowBalance.toString(),
+      referral: referral.toString(),
+      referredSignup: referredSignup.toString(),
+    };
   }
 
   @Public()

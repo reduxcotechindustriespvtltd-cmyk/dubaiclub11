@@ -171,6 +171,19 @@ function GateHandoff({ signedIn, loading }: { signedIn: boolean; loading: boolea
 }
 
 function AnnouncementBar({ announcement }: { announcement?: Announcement }) {
+  const { player } = useAuth();
+  const [unread, setUnread] = useState(0);
+
+  useEffect(() => {
+    if (!player) {
+      setUnread(0);
+      return;
+    }
+    void api<{ count: number }>('/notifications/unread-count')
+      .then((result) => setUnread(result.count))
+      .catch(() => setUnread(0));
+  }, [player]);
+
   return (
     <div className="flex items-center gap-3 bg-surface-raised px-4 py-2.5 text-sm">
       <Megaphone className="h-5 w-5 shrink-0 text-ink-muted" />
@@ -179,8 +192,11 @@ function AnnouncementBar({ announcement }: { announcement?: Announcement }) {
           ? `${announcement.title} — ${announcement.body}`
           : 'Coins are free here: a signup bonus, a daily reward, missions and referrals.'}
       </p>
-      <Link href="/help" aria-label="Help" className="relative shrink-0">
+      <Link href="/notifications" aria-label="Notifications" className="relative shrink-0">
         <Mail className="h-5 w-5 text-ink-muted" />
+        {unread > 0 ? (
+          <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-brand ring-2 ring-surface-raised" />
+        ) : null}
       </Link>
     </div>
   );

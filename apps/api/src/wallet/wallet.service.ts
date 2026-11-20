@@ -33,10 +33,11 @@ export class WalletService {
 
     const faucetInterval = await this.economy.get('faucetIntervalMinutes');
     const threshold = await this.economy.get('faucetBalanceThreshold');
-    const [dailyReward, faucetAmount, referralReward] = await Promise.all([
+    const [dailyReward, faucetAmount, referralReward, referredSignupBonus] = await Promise.all([
       this.economy.get('dailyReward'),
       this.economy.get('faucetAmount'),
       this.economy.get('referralReward'),
+      this.economy.get('referredSignupBonus'),
     ]);
 
     const dailyClaimedToday =
@@ -57,6 +58,7 @@ export class WalletService {
         faucet: faucetAmount.toString(),
         faucetBelowBalance: threshold.toString(),
         referral: referralReward.toString(),
+        referredSignup: referredSignupBonus.toString(),
       },
     };
   }

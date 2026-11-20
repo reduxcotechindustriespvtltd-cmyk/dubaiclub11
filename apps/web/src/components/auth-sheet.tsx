@@ -13,9 +13,12 @@ import { useRouter } from 'next/navigation';
 import { play } from '@/lib/feedback';
 import { GiftArt } from './gift-art';
 
+/** A game is something you play; anything else is somewhere you open. */
+export type AuthSheetKind = 'game' | 'area';
+
 interface AuthSheetValue {
   /** Asks for a sign-in. `next` is where to go once it succeeds. */
-  openLogin: (next?: string, label?: string) => void;
+  openLogin: (next?: string, label?: string, kind?: AuthSheetKind) => void;
   close: () => void;
 }
 
@@ -37,6 +40,7 @@ export function useAuthSheet(): AuthSheetValue {
 export function AuthSheetProvider({ children }: { children: ReactNode }) {
   const [next, setNext] = useState<string | null>(null);
   const [label, setLabel] = useState<string | null>(null);
+  const [kind, setKind] = useState<AuthSheetKind>('game');
   const [open, setOpen] = useState(false);
   // Separate from `open` so the panel can animate out before it is unmounted.
   const [mounted, setMounted] = useState(false);
@@ -46,21 +50,27 @@ export function AuthSheetProvider({ children }: { children: ReactNode }) {
     setTimeout(() => setMounted(false), 220);
   }, []);
 
-  const openLogin = useCallback((destination?: string, name?: string) => {
+  const openLogin = useCallback(
+    (destination?: string, name?: string, sort: AuthSheetKind = 'game') => {
     setNext(destination ?? null);
     setLabel(name ?? null);
+    setKind(sort);
     setMounted(true);
     play('tap');
     // One frame mounted at rest, so the slide actually runs.
     requestAnimationFrame(() => requestAnimationFrame(() => setOpen(true)));
-  }, []);
+    },
+    [],
+  );
 
   const value = useMemo(() => ({ openLogin, close }), [openLogin, close]);
 
   return (
     <AuthSheetContext.Provider value={value}>
       {children}
-      {mounted ? <Sheet open={open} next={next} label={label} onClose={close} /> : null}
+      {mounted ? (
+        <Sheet open={open} next={next} label={label} kind={kind} onClose={close} />
+      ) : null}
     </AuthSheetContext.Provider>
   );
 }
@@ -69,11 +79,13 @@ function Sheet({
   open,
   next,
   label,
+  kind,
   onClose,
 }: {
   open: boolean;
   next: string | null;
   label: string | null;
+  kind: AuthSheetKind;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -115,7 +127,7 @@ function Sheet({
       >
         {/* The gift breaks out above the sheet, as the artwork is meant to. */}
         <div className="-mt-16 flex justify-center">
-          <GiftArt className="h-36 w-36 drop-shadow-[0_8px_18px_rgba(232,90,80,0.35)]" />
+          <GiftArt className="h-36 w-36 drop-shadow-[0_8px_18px_rgba(124,58,237,0.35)]" />
         </div>
 
         <h2 className="flex items-center justify-center gap-3 text-[26px] font-extrabold tracking-tight">
@@ -125,13 +137,14 @@ function Sheet({
         </h2>
 
         <p className="mx-auto mt-4 max-w-[19rem] text-center text-[15px] leading-relaxed">
-          Log in to play {label ?? 'this game'} and keep your{' '}
+          {kind === 'game' ? 'Log in to play ' : 'Log in to open '}
+          {label ?? (kind === 'game' ? 'this game' : 'this page')} and keep your{' '}
           <span className="font-bold text-brand">coins, missions and history</span> on your
           account.
         </p>
 
         <button type="button" onClick={signIn} className="btn-primary mt-6 w-full py-4">
-          Log in now to play
+          {kind === 'game' ? 'Log in now to play' : 'Log in now'}
         </button>
 
         <button
