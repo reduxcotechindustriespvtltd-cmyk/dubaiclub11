@@ -33,6 +33,11 @@ export class WalletService {
 
     const faucetInterval = await this.economy.get('faucetIntervalMinutes');
     const threshold = await this.economy.get('faucetBalanceThreshold');
+    const [dailyReward, faucetAmount, referralReward] = await Promise.all([
+      this.economy.get('dailyReward'),
+      this.economy.get('faucetAmount'),
+      this.economy.get('referralReward'),
+    ]);
 
     const dailyClaimedToday =
       user.lastDailyClaim !== null && dayKey(user.lastDailyClaim) === dayKey(now);
@@ -47,6 +52,12 @@ export class WalletService {
       faucetAvailableAt:
         faucetReadyAt !== null && faucetReadyAt > now ? faucetReadyAt.toISOString() : null,
       faucetBlockedByBalance: user.balance >= threshold,
+      rewards: {
+        daily: dailyReward.toString(),
+        faucet: faucetAmount.toString(),
+        faucetBelowBalance: threshold.toString(),
+        referral: referralReward.toString(),
+      },
     };
   }
 

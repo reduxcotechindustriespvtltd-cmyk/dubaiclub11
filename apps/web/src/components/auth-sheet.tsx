@@ -109,7 +109,7 @@ function Sheet({
       />
 
       <div
-        className={`safe-bottom absolute inset-x-0 bottom-0 mx-auto max-w-screen-sm rounded-t-3xl bg-surface-raised px-6 pb-7 shadow-[0_-8px_40px_rgba(0,0,0,0.35)] transition-transform duration-200 ease-out ${
+        className={`absolute inset-x-0 bottom-0 mx-auto max-w-screen-sm rounded-t-3xl bg-surface-raised px-6 pb-[calc(2.25rem+env(safe-area-inset-bottom,0px))] shadow-[0_-8px_40px_rgba(0,0,0,0.35)] transition-transform duration-200 ease-out ${
           open ? 'translate-y-0' : 'translate-y-full'
         }`}
       >
@@ -137,7 +137,7 @@ function Sheet({
         <button
           type="button"
           onClick={onClose}
-          className="mt-4 w-full text-center text-[15px] font-bold text-ink"
+          className="mt-2 w-full rounded-full py-3.5 text-center text-[15px] font-bold text-ink"
         >
           Don&apos;t log in yet, continue browsing
         </button>

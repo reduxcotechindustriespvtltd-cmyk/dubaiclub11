@@ -37,4 +37,11 @@ export interface WalletSummary {
   dailyRewardAvailableAt: string | null;
   faucetAvailableAt: string | null;
   faucetBlockedByBalance: boolean;
+  /** The economy as it stands right now, so a screen never states a stale amount. */
+  rewards: {
+    daily: string;
+    faucet: string;
+    faucetBelowBalance: string;
+    referral: string;
+  };
 }

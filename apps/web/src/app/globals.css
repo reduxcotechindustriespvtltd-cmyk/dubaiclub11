@@ -230,7 +230,10 @@ main > .bare {
   padding-bottom: 0;
 }
 
-/* The APK runs full-bleed; keep the fixed nav clear of the gesture bar. */
-.safe-bottom {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+@layer components {
+  /* The APK runs full-bleed; keep fixed furniture clear of the gesture bar. In a layer,
+     so a padding utility on the same element still wins. */
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
 }
