@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { DEFAULT_COLOUR_PAYOUTS, type ColourPayouts } from '@gamezone/game-math';
+import {
+  DEFAULT_COLOUR_PAYOUTS,
+  DEFAULT_WHEEL,
+  assertWheel,
+  type ColourPayouts,
+  type WheelSegment,
+} from '@gamezone/game-math';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface BetLimits {
@@ -24,6 +30,22 @@ export class GameConfigService {
 
   async colourPayouts(): Promise<ColourPayouts> {
     return this.read('colour', 'payouts', DEFAULT_COLOUR_PAYOUTS);
+  }
+
+  /**
+   * The invite wheel's segments. Global, like every other game setting — the lookup
+   * takes no user id, so one player's wheel cannot be weighted differently from
+   * another's. A stored wheel that does not validate falls back to the default rather
+   * than being used, so a bad edit cannot take the wheel down.
+   */
+  async wheelSegments(): Promise<WheelSegment[]> {
+    const stored = await this.read<WheelSegment[]>('wheel', 'segments', [...DEFAULT_WHEEL]);
+    try {
+      assertWheel(stored);
+      return stored;
+    } catch {
+      return [...DEFAULT_WHEEL];
+    }
   }
 
   async betLimits(game: string): Promise<BetLimits> {

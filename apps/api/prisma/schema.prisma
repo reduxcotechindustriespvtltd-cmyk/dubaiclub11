@@ -64,6 +64,7 @@ model User {
   crashBets        CrashBet[]
   originalsBets    OriginalsBet[]
   providerSessions ProviderSession[]
+  wheelSpins       WheelSpin[]
   seedPairs        SeedPair[]
   missions         UserMission[]
   notifications    Notification[]
@@ -360,7 +361,8 @@ model SeedPair {
   revealedAt     DateTime?
   createdAt      DateTime  @default(now())
 
-  bets OriginalsBet[]
+  bets       OriginalsBet[]
+  wheelSpins WheelSpin[]
 
   @@index([userId, active])
 }
@@ -463,6 +465,27 @@ model GameCatalogEntry {
 
   @@index([enabled, displayOrder])
   @@index([vendorId])
+}
+
+/// One turn of the invite wheel.
+///
+/// Kept like any other bet: the seed pair and nonce that decided it are stored, so the
+/// segment can be recomputed once the server seed is revealed.
+model WheelSpin {
+  id             String   @id @default(cuid())
+  userId         String
+  seedPairId     String
+  nonce          Int
+  segmentIndex   Int
+  coins          BigInt
+  serverSeedHash String
+  clientSeed     String
+  createdAt      DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  seedPair SeedPair @relation(fields: [seedPairId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
 }
 
 /// A player's session inside a supplier's game. The token is what the supplier quotes

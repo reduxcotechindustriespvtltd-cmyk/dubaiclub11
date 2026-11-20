@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { isBareRoute } from '@/lib/chrome';
-import { Coins, Gift, House, Target, UserRound } from 'lucide-react';
+import { Gift, House, Target, UserRound } from 'lucide-react';
+import { WheelBadge } from './wheel-art';
 import { useAuth } from '@/lib/auth-context';
 import { useAuthSheet } from './auth-sheet';
 
@@ -31,24 +32,17 @@ export function BottomNav() {
           <Tab key={item.href} {...item} active={isActive(item.href)} />
         ))}
 
-        {/* The raised middle button: the one place coins are given away. Its own
-            fixed column, so it cannot sit on top of the tabs beside it. */}
+        {/* The raised middle button: the invite wheel. Its own fixed column, so it
+            cannot sit on top of the tabs beside it. */}
         <div className="relative w-[4.75rem] shrink-0">
           <Link
-            href="/wallet"
+            href="/wheel"
+            aria-label="Invite wheel"
             className="absolute inset-x-0 -top-5 flex flex-col items-center"
           >
-            <span
-              className="grid h-12 w-12 place-items-center rounded-full text-white shadow-[0_6px_16px_rgba(124,58,237,0.45)]"
-              style={{
-                backgroundImage:
-                  'linear-gradient(140deg, rgb(var(--brand-from)), rgb(var(--brand-to)))',
-              }}
-            >
-              <Coins className="h-6 w-6" />
-            </span>
-            <span className="mt-1 whitespace-nowrap text-[10px] font-bold text-brand">
-              Free coins
+            <WheelBadge className="h-12 w-12 drop-shadow-[0_6px_14px_rgba(220,38,38,0.45)]" />
+            <span className="mt-1 whitespace-nowrap text-[10px] font-bold text-[#dc2626]">
+              Invite wheel
             </span>
           </Link>
         </div>

@@ -11,3 +11,4 @@ export * from './games/limbo.js';
 export * from './games/mines.js';
 export * from './games/plinko.js';
 export * from './games/keno.js';
+export * from './games/wheel.js';
