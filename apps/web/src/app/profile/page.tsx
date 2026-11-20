@@ -111,7 +111,8 @@ export default function AccountPage() {
       setDisplayName(player.displayName ?? '');
       void load();
     }
-  }, [player, load]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [player?.id, load]);
 
   useEffect(() => {
     if (!loading && !player) openLogin('/profile', 'your account', 'area');

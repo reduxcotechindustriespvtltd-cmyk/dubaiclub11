@@ -92,7 +92,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setBalance = useCallback((balance: string) => {
-    setPlayer((current) => (current ? { ...current, balance } : current));
+    // Returning the same object when nothing changed matters: a new object every time
+    // makes `player` a new identity, and any effect depending on it runs again. That is
+    // how a screen that reads the wallet and writes the balance back spins forever.
+    setPlayer((current) =>
+      current && current.balance !== balance ? { ...current, balance } : current,
+    );
   }, []);
 
   const refreshPlayer = useCallback(async () => {

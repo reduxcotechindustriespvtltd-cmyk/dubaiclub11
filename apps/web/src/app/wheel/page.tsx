@@ -65,7 +65,10 @@ export default function WheelPage() {
 
   useEffect(() => {
     if (player) void load();
-  }, [player, load]);
+    // Keyed on the player's id, not the player object: the object is replaced whenever
+    // the balance changes, and depending on it would reload on every coin that moves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [player?.id, load]);
 
   useEffect(() => {
     if (!loading && !player) openLogin('/wheel', 'the invite wheel', 'area');

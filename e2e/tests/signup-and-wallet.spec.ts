@@ -40,6 +40,24 @@ test.describe('signing up and the wallet', () => {
     await expect(page.getByText(/Daily reward: ready in \d+h \d{2}m/)).toBeVisible();
   });
 
+  test('the wallet settles instead of reloading itself', async ({ page }) => {
+    await register(page);
+
+    let calls = 0;
+    page.on('request', (request) => {
+      if (/\/api\/wallet/.test(request.url())) calls += 1;
+    });
+
+    await page.goto('/wallet');
+    await expect(page.getByTestId('wallet-balance')).toBeVisible();
+    // Reading the wallet writes the balance back into the session. If that counted as a
+    // change, the effect watching the player would run again and the screen would fetch
+    // forever — which it did, thousands of times a minute.
+    await page.waitForTimeout(4_000);
+
+    expect(calls, `the wallet made ${calls} requests while sitting still`).toBeLessThanOrEqual(4);
+  });
+
   test('offers no way to deposit or withdraw', async ({ page }) => {
     await register(page);
 
