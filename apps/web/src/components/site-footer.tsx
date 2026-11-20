@@ -21,7 +21,10 @@ export function SiteFooter() {
   if (isBareRoute(pathname)) return null;
 
   return (
-    <footer className="mt-8 border-t border-line px-4 py-6 text-xs text-ink-muted">
+    <footer
+      className="mt-8 border-t border-line px-4 pt-6 text-xs text-ink-muted
+                 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]"
+    >
       {/* Required notice. It appears here, on the signup screen and in the Terms. */}
       <p className="mb-3 leading-relaxed">{COIN_NOTICE}</p>
       <p className="mb-3 font-semibold">You must be 18 or older to play.</p>

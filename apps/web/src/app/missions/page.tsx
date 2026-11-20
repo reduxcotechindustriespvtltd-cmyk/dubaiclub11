@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/auth-context';
 import { play } from '@/lib/feedback';
 import { formatCoins, formatWait } from '@/lib/format';
 import { useAuthSheet } from '@/components/auth-sheet';
+import { Donut, GradientHeader, IconTile } from '@/components/gradient-header';
 
 interface Mission {
   slug: string;
@@ -86,37 +87,88 @@ export default function ActivityPage() {
     }
   }
 
-  return (
-    <div>
-      <header
-        className="px-4 pb-6 pt-3 text-center text-white"
-        style={{
-          backgroundImage:
-            'linear-gradient(100deg, rgb(var(--brand-from)), rgb(var(--brand-to)))',
-        }}
-      >
-        <h1 className="text-xl font-extrabold tracking-tight">Activity</h1>
+  const claimed = missions.filter((mission) => mission.claimed).length;
+  const ready = missions.filter((mission) => mission.complete && !mission.claimed);
+  const waiting = ready.reduce((total, mission) => total + Number(mission.rewardCoins), 0);
+  // Everything still unclaimed, whether or not it is finished: what the board is worth
+  // to this player if they work through it.
+  const onOffer = missions
+    .filter((mission) => !mission.claimed)
+    .reduce((total, mission) => total + Number(mission.rewardCoins), 0);
+  const percent = missions.length > 0 ? (claimed / missions.length) * 100 : 0;
 
+  return (
+    <div className="min-h-dvh">
+      <GradientHeader title="Activity" showBack={false}>
         {player ? (
-          <p className="mt-1.5 text-sm text-white/90">
-            Everything here pays coins. Nothing here costs anything.
-          </p>
+          <div className="pt-4 text-center">
+            <Target className="mx-auto h-9 w-9 opacity-90" />
+            <p className="mt-2 text-4xl font-extrabold tabular">
+              {claimed}
+              <span className="text-2xl font-bold text-white/70">/{missions.length}</span>
+            </p>
+            <p className="text-sm text-white/85">Missions completed</p>
+
+            <div className="mt-5 grid grid-cols-2 divide-x divide-white/25">
+              <div>
+                <p className="text-xl font-bold tabular">{formatCoins(String(waiting))}</p>
+                <p className="text-[13px] text-white/80">Waiting to claim</p>
+              </div>
+              <div>
+                <p className="text-xl font-bold tabular">{referrals?.totalReferred ?? 0}</p>
+                <p className="text-[13px] text-white/80">Friends invited</p>
+              </div>
+            </div>
+          </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => openLogin('/missions', 'your missions', 'area')}
-            className="mx-auto mt-4 block w-full max-w-[16rem] rounded-full bg-white py-3 text-lg font-bold text-brand"
-          >
-            Login
-          </button>
+          <div className="pt-5 text-center">
+            <p className="text-sm text-white/90">
+              Everything here pays coins. Nothing here costs anything.
+            </p>
+            <button
+              type="button"
+              onClick={() => openLogin('/missions', 'your missions', 'area')}
+              className="mx-auto mt-4 block w-full max-w-[16rem] rounded-full bg-white py-3 text-lg font-bold text-brand"
+            >
+              Login
+            </button>
+          </div>
         )}
-      </header>
+      </GradientHeader>
+
+      {player ? (
+        <section className="card mx-4 mt-4 p-5">
+          <div className="flex items-center justify-around gap-4">
+            <Donut
+              percent={percent}
+              colour="rgb(var(--brand))"
+              value={formatCoins(String(onOffer))}
+              label="Coins still on offer"
+            />
+            <div className="min-w-0 flex-1 space-y-1.5 text-[13px] text-ink-muted">
+              <p>
+                <span className="font-bold text-ink">{ready.length}</span> ready to claim right
+                now.
+              </p>
+              <p>
+                <span className="font-bold text-ink">
+                  {missions.length - claimed - ready.length}
+                </span>{' '}
+                still in progress.
+              </p>
+              <p className="text-[11px] leading-snug">
+                Missions reset on their own schedule — daily ones come back tomorrow.
+              </p>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <Shortcuts />
 
       <div className="grid grid-cols-2 gap-3 px-4 pt-4">
         <InfoCard
-          tone="from-[#fde4de] to-[#fdd0c6]"
+          tone="from-[#ede9fe] to-[#ddd6fe]"
           icon={<Gift className="h-10 w-10 text-brand" />}
           title="Daily reward"
           body={
@@ -154,11 +206,11 @@ export default function ActivityPage() {
         </h2>
 
         {!player ? (
-          <p className="rounded-xl bg-surface-raised p-4 text-sm text-ink-muted">
+          <p className="card p-4 text-sm text-ink-muted">
             Log in to see your missions and what each one pays.
           </p>
         ) : missions.length === 0 ? (
-          <p className="rounded-xl bg-surface-raised p-4 text-sm text-ink-muted">
+          <p className="card p-4 text-sm text-ink-muted">
             No missions are running at the moment.
           </p>
         ) : (
@@ -179,28 +231,34 @@ export default function ActivityPage() {
   );
 }
 
-/** The three ways in, as icon tiles. Each one goes somewhere that actually exists. */
+/** The four ways in, on the same tiles the wallet uses. Each goes somewhere real. */
 function Shortcuts() {
-  const items = [
-    { href: '/wallet', label: 'Daily\nreward', icon: <Gift className="h-8 w-8" />, tone: 'from-[#34d399] to-[#10b981]' },
-    { href: '/leaderboard', label: 'Leader\nboard', icon: <Trophy className="h-8 w-8" />, tone: 'from-[#a78bfa] to-[#7c3aed]' },
-    { href: '/missions#referrals', label: 'Invite\nfriends', icon: <Users className="h-8 w-8" />, tone: 'from-[#a78bfa] to-[#7c3aed]' },
-  ];
-
   return (
-    <div className="flex justify-around bg-surface px-4 pt-4">
-      {items.map((item) => (
-        <Link key={item.label} href={item.href} className="flex w-24 flex-col items-center gap-2">
-          <span
-            className={`grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br ${item.tone} text-white shadow-[0_4px_10px_rgba(16,24,40,0.12)]`}
-          >
-            {item.icon}
-          </span>
-          <span className="whitespace-pre-line text-center text-[13px] font-semibold leading-tight text-ink">
-            {item.label}
-          </span>
-        </Link>
-      ))}
+    <div className="flex justify-around px-4 pt-5">
+      <IconTile
+        href="/wallet"
+        icon={<Gift className="h-7 w-7" />}
+        label={'Daily\nreward'}
+        tone="from-[#34d399] to-[#059669]"
+      />
+      <IconTile
+        href="/leaderboard"
+        icon={<Trophy className="h-7 w-7" />}
+        label={'Leader\nboard'}
+        tone="from-[#fbbf24] to-[#d97706]"
+      />
+      <IconTile
+        href="/wheel"
+        icon={<Dices className="h-7 w-7" />}
+        label={'Invite\nwheel'}
+        tone="from-[#60a5fa] to-[#2563eb]"
+      />
+      <IconTile
+        href="#referrals"
+        icon={<Users className="h-7 w-7" />}
+        label={'Invite\nfriends'}
+        tone="from-[#a78bfa] to-[#7c3aed]"
+      />
     </div>
   );
 }
@@ -221,7 +279,7 @@ function InfoCard({
   href: string;
 }) {
   return (
-    <Link href={href} className="overflow-hidden rounded-xl bg-surface-raised">
+    <Link href={href} className="overflow-hidden card">
       <span className={`grid h-24 place-items-center bg-gradient-to-br ${tone}`}>{icon}</span>
       <span className="block p-3.5">
         <span className="block text-[15px] font-extrabold">{title}</span>
@@ -239,7 +297,7 @@ function MissionCard({ mission, onClaim }: { mission: Mission; onClaim: () => vo
   const claimable = mission.complete && !mission.claimed;
 
   return (
-    <li className="overflow-hidden rounded-xl bg-surface-raised">
+    <li className="overflow-hidden card">
       <div className="flex items-start gap-3 p-4">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
           {missionIcon(mission)}
@@ -296,11 +354,11 @@ function ReferralCard({
         Invite a friend
       </h2>
 
-      <div className="overflow-hidden rounded-xl bg-surface-raised">
+      <div className="overflow-hidden card">
         <div
           className="p-5 text-white"
           style={{
-            backgroundImage: 'linear-gradient(110deg, rgb(var(--brand-from)), #f7b267)',
+            backgroundImage: 'linear-gradient(160deg, #8b5cf6 0%, #7c3aed 45%, #5b21b6 100%)',
           }}
         >
           <p className="text-lg font-extrabold">

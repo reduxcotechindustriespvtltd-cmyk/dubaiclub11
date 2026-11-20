@@ -7,7 +7,7 @@
  */
 const BARE_ROUTES = ['/login', '/register', '/notifications', '/wheel'];
 
-const OWN_HEADER_ROUTES = ['/wallet', '/profile', '/promotion'];
+const OWN_HEADER_ROUTES = ['/wallet', '/profile', '/promotion', '/missions'];
 
 export function isBareRoute(pathname: string): boolean {
   return BARE_ROUTES.includes(pathname);

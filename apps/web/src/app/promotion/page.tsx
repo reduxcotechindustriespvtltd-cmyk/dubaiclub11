@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/auth-context';
 import { play } from '@/lib/feedback';
 import { formatCoins } from '@/lib/format';
 import { useAuthSheet } from '@/components/auth-sheet';
+import { GradientHeader } from '@/components/gradient-header';
 
 interface Rewards {
   signup: string;
@@ -67,23 +68,17 @@ export default function PromotionPage() {
   }, [player?.id, load]);
 
   return (
-    <div>
-      <div className="flex items-center justify-between bg-surface-raised px-4 py-3">
-        <span className="w-9" aria-hidden />
-        <h1 className="text-lg font-bold">Promotion</h1>
-        <Link href="/help" aria-label="Help" className="grid h-9 w-9 place-items-center text-brand">
-          <HelpCircle className="h-6 w-6" />
-        </Link>
-      </div>
-
-      <div
-        className="px-4 pb-10 pt-4"
-        style={{
-          backgroundImage:
-            'linear-gradient(100deg, rgb(var(--brand-from)), rgb(var(--brand-to)))',
-        }}
+    <div className="min-h-dvh">
+      <GradientHeader
+        title="Promotion"
+        showBack={false}
+        action={
+          <Link href="/help" aria-label="Help" className="grid h-9 w-9 place-items-center">
+            <HelpCircle className="h-6 w-6" />
+          </Link>
+        }
       >
-        <div className="rounded-xl bg-surface-raised p-6 text-center">
+        <div className="card mt-4 p-6 text-center text-ink">
           <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brand-soft text-brand">
             <UserRoundPlus className="h-8 w-8" />
           </span>
@@ -141,7 +136,7 @@ export default function PromotionPage() {
             </>
           )}
         </div>
-      </div>
+      </GradientHeader>
 
       <div className="px-4 pt-6 text-center">
         <h2 className="text-xl font-extrabold text-brand">
@@ -154,7 +149,7 @@ export default function PromotionPage() {
 
       <ol className="space-y-4 px-4 pt-5">
         {RULES.map((rule, index) => (
-          <li key={rule} className="overflow-hidden rounded-xl bg-surface-raised">
+          <li key={rule} className="overflow-hidden card">
             <div className="flex justify-center">
               {/* The numbered tab, cut away at the bottom corners as the design has it. */}
               <span
@@ -174,7 +169,7 @@ export default function PromotionPage() {
       </ol>
 
       <section className="px-4 pt-6">
-        <div className="overflow-hidden rounded-xl bg-surface-raised">
+        <div className="overflow-hidden card">
           <div
             className="grid grid-cols-[1fr_auto] gap-3 px-4 py-3.5 text-sm font-bold text-white"
             style={{
@@ -209,7 +204,7 @@ export default function PromotionPage() {
       {player && referrals && referrals.referrals.length > 0 ? (
         <section className="px-4 pt-6">
           <h3 className="mb-3 text-[17px] font-extrabold">Friends you invited</h3>
-          <ul className="overflow-hidden rounded-xl bg-surface-raised">
+          <ul className="overflow-hidden card">
             {referrals.referrals.map((friend) => (
               <li
                 key={friend.username}

@@ -12,11 +12,18 @@ export function GradientHeader({
   action,
   children,
   onBack,
+  showBack = true,
 }: {
   title: string;
   action?: React.ReactNode;
   children?: React.ReactNode;
   onBack?: () => void;
+  /**
+   * Off for the screens the tab bar leads to. A back arrow on a tab root points at
+   * whatever happened to be on the stack, which is rarely where the player expects
+   * to land, and the tabs are already the way out.
+   */
+  showBack?: boolean;
 }) {
   const router = useRouter();
 
@@ -28,14 +35,18 @@ export function GradientHeader({
       }}
     >
       <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => (onBack ? onBack() : router.back())}
-          aria-label="Go back"
-          className="-ml-1 grid h-9 w-9 place-items-center"
-        >
-          <ChevronLeft className="h-6 w-6" />
-        </button>
+        {showBack ? (
+          <button
+            type="button"
+            onClick={() => (onBack ? onBack() : router.back())}
+            aria-label="Go back"
+            className="-ml-1 grid h-9 w-9 place-items-center"
+          >
+            <ChevronLeft className="h-6 w-6" />
+          </button>
+        ) : (
+          <span className="h-9 w-9" aria-hidden />
+        )}
         <h1 className="text-lg font-bold">{title}</h1>
         <div className="flex min-w-9 justify-end">{action}</div>
       </div>
