@@ -434,7 +434,7 @@ function Winners({ leaders }: { leaders: LeaderRow[] }) {
               key={row.username}
               className="grid grid-cols-[1fr_1fr_auto] gap-3 border-b border-line px-4 py-3 text-sm last:border-0"
             >
-              <span className="truncate text-ink-muted">{row.displayName ?? row.username}</span>
+              <span className="min-w-0 truncate text-ink-muted">{row.displayName ?? row.username}</span>
               <span className="text-ink-muted">Today</span>
               <span className="text-right font-bold tabular text-brand">
                 {formatCoins(row.coinsWon)}
@@ -463,7 +463,7 @@ function Podium({ leaders }: { leaders: LeaderRow[] }) {
       <div className="mx-4 rounded-xl bg-surface-raised p-4">
         <div className="flex items-end gap-2">
           {steps.map((step) => (
-            <div key={step.place} className="flex-1 text-center">
+            <div key={step.place} className="min-w-0 flex-1 text-center">
               <span className="mx-auto mb-1.5 grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-lg font-extrabold text-brand">
                 {(step.row?.displayName ?? step.row?.username ?? '?').slice(0, 1).toUpperCase()}
               </span>
@@ -471,10 +471,10 @@ function Podium({ leaders }: { leaders: LeaderRow[] }) {
                 className={`rounded-t-xl bg-gradient-to-b ${step.tint} to-transparent px-2 pt-2 ${step.height}`}
               >
                 <p className="text-2xl font-extrabold text-brand">{step.place}</p>
-                <p className="truncate text-[11px] font-semibold">
+                <p className="truncate px-1 text-[11px] font-semibold">
                   {step.row?.displayName ?? step.row?.username}
                 </p>
-                <p className="text-[11px] font-bold tabular text-brand">
+                <p className="truncate text-[11px] font-bold tabular text-brand">
                   {formatCoins(step.row?.coinsWon ?? '0')}
                 </p>
               </div>

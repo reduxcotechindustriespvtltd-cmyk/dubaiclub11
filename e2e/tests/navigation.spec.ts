@@ -9,6 +9,19 @@ test.describe('getting around', () => {
     }
   });
 
+  test('no screen scrolls sideways on a phone', async ({ page }) => {
+    for (const path of ['/', '/missions', '/leaderboard', '/profile', '/register', '/login']) {
+      await page.goto(path);
+      // A flex child that cannot shrink below its content widens the whole document,
+      // which is how the lobby once pushed the fixed navigation off the screen.
+      const overflow = await page.evaluate(() => {
+        const doc = document.documentElement;
+        return doc.scrollWidth - doc.clientWidth;
+      });
+      expect(overflow, `${path} overflows by ${overflow}px`).toBeLessThanOrEqual(1);
+    }
+  });
+
   test('the lobby links to every game', async ({ page }) => {
     await page.goto('/');
     for (const name of ['Colour Prediction 30s', 'Skyward', 'Dice', 'Mines', 'Plinko', 'Keno']) {
