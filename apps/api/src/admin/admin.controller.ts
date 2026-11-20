@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -14,6 +15,7 @@ import { Throttle } from '@nestjs/throttler';
 import { AdminRole } from '@prisma/client';
 import { AdminAuthService } from './admin-auth.service';
 import { AdminService } from './admin.service';
+import { CatalogueAdminService } from './catalogue-admin.service';
 import { AuditService, type AuditContext } from './audit.service';
 import { ContentService } from '../content/content.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -25,12 +27,15 @@ import {
   AnnouncementDto,
   BannerDto,
   BlockUserDto,
+  CatalogueGameDto,
   PageDto,
   PushCampaignDto,
   SetConfigDto,
+  ReorderGamesDto,
   SetEconomyDto,
   TotpCodeDto,
   UpdateGameDto,
+  VendorDto,
 } from './dto/admin.dto';
 import { Public } from '../common/decorators/public.decorator';
 import { PrismaService } from '../prisma/prisma.service';
@@ -96,6 +101,7 @@ export class AdminAuthController {
 export class AdminController {
   constructor(
     private readonly admin: AdminService,
+    private readonly catalogue: CatalogueAdminService,
     private readonly audit: AuditService,
     private readonly content: ContentService,
     private readonly notifications: NotificationsService,
@@ -161,6 +167,48 @@ export class AdminController {
   @Get('games')
   games() {
     return this.admin.games();
+  }
+
+  // --- Catalogue: vendors and the games shown in the lobby ------------------
+
+  @Get('catalogue/vendors')
+  vendors() {
+    return this.catalogue.vendors();
+  }
+
+  @Post('catalogue/vendors')
+  @RequireRole(AdminRole.OPERATOR)
+  upsertVendor(@Body() dto: VendorDto, @Req() req: AdminRequest) {
+    return this.catalogue.upsertVendor(dto, contextOf(req));
+  }
+
+  @Delete('catalogue/vendors/:code')
+  @RequireRole(AdminRole.OPERATOR)
+  deleteVendor(@Param('code') code: string, @Req() req: AdminRequest) {
+    return this.catalogue.deleteVendor(code, contextOf(req));
+  }
+
+  @Get('catalogue/games')
+  catalogueGames() {
+    return this.catalogue.games();
+  }
+
+  @Post('catalogue/games')
+  @RequireRole(AdminRole.OPERATOR)
+  upsertCatalogueGame(@Body() dto: CatalogueGameDto, @Req() req: AdminRequest) {
+    return this.catalogue.upsertGame(dto, contextOf(req));
+  }
+
+  @Post('catalogue/games/reorder')
+  @RequireRole(AdminRole.OPERATOR)
+  reorderCatalogueGames(@Body() dto: ReorderGamesDto, @Req() req: AdminRequest) {
+    return this.catalogue.reorderGames(dto.slugs, contextOf(req));
+  }
+
+  @Delete('catalogue/games/:slug')
+  @RequireRole(AdminRole.OPERATOR)
+  deleteCatalogueGame(@Param('slug') slug: string, @Req() req: AdminRequest) {
+    return this.catalogue.deleteGame(slug, contextOf(req));
   }
 
   @Patch('games/:slug')

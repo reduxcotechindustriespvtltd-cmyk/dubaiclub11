@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Layout, Menu, Spin, Tag, Typography } from 'antd';
 import {
+  AppstoreOutlined,
   AuditOutlined,
   BellOutlined,
   DashboardOutlined,
@@ -21,6 +22,7 @@ const ITEMS = [
   { key: '/', icon: <DashboardOutlined />, label: 'Dashboard' },
   { key: '/users', icon: <TeamOutlined />, label: 'Players' },
   { key: '/games', icon: <PlayCircleOutlined />, label: 'Games' },
+  { key: '/catalogue', icon: <AppstoreOutlined />, label: 'Catalogue' },
   { key: '/rounds', icon: <DatabaseOutlined />, label: 'Rounds' },
   { key: '/economy', icon: <DollarOutlined />, label: 'Economy' },
   { key: '/content', icon: <FileTextOutlined />, label: 'Content' },

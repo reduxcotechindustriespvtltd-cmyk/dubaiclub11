@@ -1,5 +1,7 @@
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsEmail,
   IsIn,
@@ -8,7 +10,9 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  Length,
   Matches,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -221,4 +225,112 @@ export class DateRangeDto {
   @IsNumber()
   @Min(1)
   take?: number;
+}
+
+export class VendorDto {
+  @IsString()
+  @Matches(/^[A-Za-z0-9_-]{2,32}$/, { message: 'Code may be letters, numbers, _ and -' })
+  code!: string;
+
+  @IsString()
+  @Length(1, 64)
+  name!: string;
+
+  @IsString()
+  @Length(1, 32)
+  section!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(512)
+  logoUrl?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  maintenance?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  displayOrder?: number;
+}
+
+export class CatalogueGameDto {
+  @IsString()
+  @Matches(/^[a-z0-9-]{2,48}$/, { message: 'Slug may be lower-case letters, numbers and -' })
+  slug!: string;
+
+  @IsString()
+  @Length(1, 64)
+  name!: string;
+
+  @IsString()
+  @Length(1, 32)
+  category!: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(1, 32)
+  section?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  vendorCode?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  gameCode?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(512)
+  thumbnailUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(512)
+  thumbnailUrl2?: string;
+
+  @IsOptional()
+  @Matches(/^\d{1,18}$/)
+  minBet?: string;
+
+  @IsOptional()
+  @Matches(/^\d{1,18}$/)
+  maxBet?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  maintenance?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  popular?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  displayOrder?: number;
+
+  /** Only for a game supplied by somebody else; ours answer from their own maths. */
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  @Max(100)
+  publishedRtp?: number;
+}
+
+export class ReorderGamesDto {
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsString({ each: true })
+  slugs!: string[];
 }

@@ -112,6 +112,40 @@ async function main(): Promise<void> {
     });
   }
 
+  
+  // The vendor our own games belong to. A catalogue can carry others later without a
+  // schema change; this one is what the lobby ships with.
+  const house = await prisma.gameVendor.upsert({
+    where: { code: 'GAMEZONE' },
+    update: { name: 'GameZone Originals', section: 'originals', displayOrder: 0 },
+    create: {
+      code: 'GAMEZONE',
+      name: 'GameZone Originals',
+      section: 'originals',
+      displayOrder: 0,
+    },
+  });
+
+  const SECTIONS: Record<string, string> = {
+    colour: 'lottery',
+    crash: 'crash',
+    originals: 'originals',
+  };
+  const POPULAR = new Set(['skyward', 'colour-1m', 'mines']);
+
+  const catalogue = await prisma.gameCatalogEntry.findMany();
+  for (const entry of catalogue) {
+    await prisma.gameCatalogEntry.update({
+      where: { id: entry.id },
+      data: {
+        vendorId: house.id,
+        gameCode: entry.slug,
+        section: entry.section ?? SECTIONS[entry.category] ?? entry.category,
+        popular: entry.popular || POPULAR.has(entry.slug),
+      },
+    });
+  }
+
   console.log(
     `Seeded ${GAMES.length} games, ${PAGES.length} pages and ${MISSIONS.length} missions.`,
   );

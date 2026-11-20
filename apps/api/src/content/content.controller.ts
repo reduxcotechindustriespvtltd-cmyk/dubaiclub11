@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/comm
 import { Throttle } from '@nestjs/throttler';
 import { COIN_NOTICE } from '@gamezone/shared';
 import { ContentService } from './content.service';
+import { CatalogueService } from './catalogue.service';
 import { EconomyService } from '../common/economy.service';
 import { SupportTicketDto } from './dto/support.dto';
 import { Public } from '../common/decorators/public.decorator';
@@ -12,6 +13,7 @@ import { JwtAuthGuard, type AuthenticatedRequest } from '../common/guards/jwt-au
 export class ContentController {
   constructor(
     private readonly content: ContentService,
+    private readonly catalogue: CatalogueService,
     private readonly economy: EconomyService,
   ) {}
 
@@ -19,6 +21,13 @@ export class ContentController {
   @Get('games')
   games() {
     return this.content.games();
+  }
+
+  /// Vendors, games by section, and the recent wins: the whole lobby in one call.
+  @Public()
+  @Get('catalogue')
+  catalogueList() {
+    return this.catalogue.catalogue();
   }
 
   @Public()

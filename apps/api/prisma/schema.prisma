@@ -409,6 +409,27 @@ model GameConfig {
   @@index([game, key, effectiveFrom])
 }
 
+/// A supplier of games. Our own games sit under the in-house vendor; the model exists
+/// so a catalogue can carry more than one supplier without a schema change.
+model GameVendor {
+  id           String  @id @default(cuid())
+  code         String  @unique
+  name         String
+  /// Which lobby section the vendor's games belong to: slot, video, chess, fish, sport…
+  section      String
+  logoUrl      String?
+  enabled      Boolean @default(true)
+  /// Taken off the board without being deleted; its games say so in the catalogue.
+  maintenance  Boolean @default(false)
+  displayOrder Int     @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  games GameCatalogEntry[]
+
+  @@index([enabled, section, displayOrder])
+}
+
 model GameCatalogEntry {
   id           String  @id @default(cuid())
   slug         String  @unique
@@ -421,7 +442,26 @@ model GameCatalogEntry {
   maxBet       BigInt  @default(10000)
   updatedAt    DateTime @updatedAt
 
+  vendorId String?
+  vendor   GameVendor? @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+
+  /// The supplier's own identifier for the game, when it has one.
+  gameCode String?
+  /// Second artwork, used where a tile has a wide and a square crop.
+  thumbnailUrl2 String?
+  /// Lobby section. Falls back to `category` when it is not set.
+  section String?
+  /// Shown in the "recommended" rail.
+  popular Boolean @default(false)
+  /// Taken off the board without being deleted.
+  maintenance Boolean @default(false)
+  /// A published return figure for a game we do not run ourselves. For our own games the
+  /// API ignores this and reports the figure the game actually uses, so a catalogue entry
+  /// can never advertise a return the maths does not pay.
+  publishedRtp Decimal? @db.Decimal(5, 2)
+
   @@index([enabled, displayOrder])
+  @@index([vendorId])
 }
 
 // ---------------------------------------------------------------------------
