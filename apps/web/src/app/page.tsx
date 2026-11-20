@@ -16,10 +16,12 @@ import {
 } from 'lucide-react';
 import { COIN_NOTICE } from '@gamezone/shared';
 import { api } from '@/lib/api';
+import { assetUrl } from '@/lib/config';
 import { useAuth } from '@/lib/auth-context';
 import { formatCoins } from '@/lib/format';
 import { GameCover, gameTagline } from '@/components/game-cover';
 import { useAuthSheet } from '@/components/auth-sheet';
+import { BannerCarousel, type Banner } from '@/components/banner-carousel';
 
 interface CatalogEntry {
   slug: string;
@@ -79,6 +81,7 @@ export default function LobbyPage() {
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [leaders, setLeaders] = useState<LeaderRow[]>([]);
+  const [banners, setBanners] = useState<Banner[]>([]);
   const [category, setCategory] = useState('all');
 
   useEffect(() => {
@@ -91,6 +94,9 @@ export default function LobbyPage() {
     void api<LeaderRow[]>('/leaderboard/daily?take=10')
       .then(setLeaders)
       .catch(() => setLeaders([]));
+    void api<Banner[]>('/content/banners')
+      .then(setBanners)
+      .catch(() => setBanners([]));
   }, []);
 
   const signedIn = Boolean(player);
@@ -108,7 +114,11 @@ export default function LobbyPage() {
       </Suspense>
 
       <AnnouncementBar announcement={announcements[0]} />
-      <Banner signedIn={signedIn} />
+      {banners.length > 0 ? (
+        <BannerCarousel banners={banners} />
+      ) : (
+        <HouseBanner signedIn={signedIn} />
+      )}
       <QuickTiles />
       <CategoryStrip sections={sections} active={category} onChange={setCategory} />
 
@@ -184,8 +194,8 @@ function AnnouncementBar({ announcement }: { announcement?: Announcement }) {
   );
 }
 
-/** Our own promotion, stating what the economy actually pays. */
-function Banner({ signedIn }: { signedIn: boolean }) {
+/** Shown when no banner has been uploaded: our own promotion, in words we can stand behind. */
+function HouseBanner({ signedIn }: { signedIn: boolean }) {
   return (
     <div className="px-4">
       <Link
@@ -356,7 +366,7 @@ function GameTile({ game, signedIn }: { game: CatalogEntry; signedIn: boolean })
       {game.imgUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={game.imgUrl}
+          src={assetUrl(game.imgUrl)}
           alt=""
           className="absolute inset-0 -z-10 h-full w-full object-cover"
         />

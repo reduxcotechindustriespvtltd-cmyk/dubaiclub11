@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  NotFoundException,
   Get,
   HttpCode,
   Param,
@@ -286,6 +287,46 @@ export class AdminController {
       after: banner,
     });
     return banner;
+  }
+
+  @Patch('content/banners/:id')
+  @RequireRole(AdminRole.OPERATOR)
+  async updateBanner(
+    @Param('id') id: string,
+    @Body() dto: BannerDto,
+    @Req() req: AdminRequest,
+  ) {
+    const before = await this.prisma.banner.findUnique({ where: { id } });
+    if (!before) throw new NotFoundException('No banner with that id');
+
+    const banner = await this.prisma.banner.update({ where: { id }, data: dto });
+    await this.audit.record({
+      ...contextOf(req),
+      action: 'content.banner.updated',
+      entityType: 'Banner',
+      entityId: banner.id,
+      before,
+      after: banner,
+    });
+    return banner;
+  }
+
+  @Delete('content/banners/:id')
+  @RequireRole(AdminRole.OPERATOR)
+  @HttpCode(204)
+  async deleteBanner(@Param('id') id: string, @Req() req: AdminRequest): Promise<void> {
+    const before = await this.prisma.banner.findUnique({ where: { id } });
+    if (!before) throw new NotFoundException('No banner with that id');
+
+    await this.prisma.banner.delete({ where: { id } });
+    await this.audit.record({
+      ...contextOf(req),
+      action: 'content.banner.deleted',
+      entityType: 'Banner',
+      entityId: id,
+      before,
+      after: null,
+    });
   }
 
   @Post('content/announcements')

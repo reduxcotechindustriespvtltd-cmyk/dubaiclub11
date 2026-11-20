@@ -13,6 +13,7 @@ import { AuthModule } from './auth/auth.module';
 import { ColourModule } from './games/colour/colour.module';
 import { ContentModule } from './content/content.module';
 import { ProvidersModule } from './providers/providers.module';
+import { UploadsModule } from './uploads/uploads.module';
 import { CrashModule } from './games/crash/crash.module';
 import { OriginalsModule } from './games/originals/originals.module';
 import { MissionsModule } from './missions/missions.module';
@@ -37,6 +38,7 @@ import { LedgerExceptionFilter } from './common/filters/ledger-exception.filter'
     ColourModule,
     ContentModule,
     ProvidersModule,
+    UploadsModule,
     CrashModule,
     OriginalsModule,
     MissionsModule,

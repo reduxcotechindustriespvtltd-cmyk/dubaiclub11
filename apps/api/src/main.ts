@@ -2,19 +2,38 @@ import 'reflect-metadata';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { UploadsService } from './uploads/uploads.service';
 import { PrismaService } from './prisma/prisma.service';
 import { installBigIntJson } from './common/bigint';
 
 async function bootstrap(): Promise<void> {
   installBigIntJson();
 
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+  });
   const config = app.get(ConfigService);
 
   app.use(helmet());
+
+  // Uploaded artwork. The names are random and never reused, so it can be cached hard.
+  const uploads = app.get(UploadsService);
+  app.useStaticAssets(uploads.storageDirectory, {
+    prefix: config.get<string>('uploads.publicPath') ?? '/uploads',
+    maxAge: '365d',
+    index: false,
+    dotfiles: 'deny',
+    setHeaders: (res) => {
+      // Helmet defends the API with a same-origin resource policy, which is right for
+      // everything it answers — but artwork is loaded by the player site from another
+      // origin, and without this the browser refuses to paint it. Relaxed here only.
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    },
+  });
   app.use(cookieParser());
   app.setGlobalPrefix('api');
   app.enableCors({

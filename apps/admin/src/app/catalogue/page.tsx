@@ -20,6 +20,7 @@ import {
   message,
 } from 'antd';
 import { adminApi } from '@/lib/api';
+import { ImageUpload } from '@/components/image-upload';
 
 const SECTIONS = ['lottery', 'crash', 'originals', 'slot', 'video', 'chess', 'fish', 'sport'];
 
@@ -452,11 +453,11 @@ function GameModal({
         <Form.Item name="gameCode" label="Vendor's game code">
           <Input placeholder="Optional" />
         </Form.Item>
-        <Form.Item name="thumbnailUrl" label="Artwork URL">
-          <Input placeholder="https://…" />
+        <Form.Item name="thumbnailUrl" label="Tile artwork">
+          <ImageUpload />
         </Form.Item>
-        <Form.Item name="thumbnailUrl2" label="Second artwork URL">
-          <Input placeholder="Optional" />
+        <Form.Item name="thumbnailUrl2" label="Second artwork (optional)">
+          <ImageUpload />
         </Form.Item>
         <Space>
           <Form.Item name="minBet" label="Min bet">

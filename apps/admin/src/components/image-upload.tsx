@@ -1,0 +1,91 @@
+'use client';
+
+import { useState } from 'react';
+import { Button, Input, Space, Typography, Upload, message } from 'antd';
+import { UploadOutlined } from '@ant-design/icons';
+import { ADMIN_API, getToken } from '@/lib/api';
+
+/**
+ * Picks an image: upload one, or paste a URL if the artwork is hosted elsewhere.
+ *
+ * The upload goes straight to our own endpoint rather than through Ant's default
+ * handler, so the admin token travels with it and the response URL is what gets stored.
+ */
+export function ImageUpload({
+  value,
+  onChange,
+  height = 96,
+}: {
+  value?: string;
+  onChange?: (url: string) => void;
+  height?: number;
+}) {
+  const [busy, setBusy] = useState(false);
+
+  async function upload(file: File) {
+    setBusy(true);
+    try {
+      const body = new FormData();
+      body.append('file', file);
+
+      const response = await fetch(`${ADMIN_API}/admin/uploads`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${getToken() ?? ''}` },
+        body,
+      });
+      const payload = (await response.json()) as { url?: string; message?: string };
+      if (!response.ok || !payload.url) throw new Error(payload.message ?? 'Upload failed');
+
+      // Stored as an absolute URL so the player site can load it from the API host.
+      onChange?.(new URL(payload.url, ADMIN_API.replace(/\/api$/, '')).toString());
+      message.success('Uploaded');
+    } catch (cause) {
+      message.error(cause instanceof Error ? cause.message : 'Could not upload that');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Space direction="vertical" style={{ width: '100%' }}>
+      {value ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={value}
+          alt=""
+          style={{
+            height,
+            width: '100%',
+            objectFit: 'cover',
+            borderRadius: 8,
+            border: '1px solid rgba(255,255,255,0.12)',
+          }}
+        />
+      ) : null}
+
+      <Space.Compact style={{ width: '100%' }}>
+        <Input
+          value={value}
+          placeholder="https://… or upload"
+          onChange={(event) => onChange?.(event.target.value)}
+        />
+        <Upload
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          showUploadList={false}
+          beforeUpload={(file) => {
+            void upload(file);
+            return false;
+          }}
+        >
+          <Button icon={<UploadOutlined />} loading={busy}>
+            Upload
+          </Button>
+        </Upload>
+      </Space.Compact>
+      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+        PNG, JPEG, WebP or GIF, up to 3 MB. Wide artwork suits the carousel; square suits a
+        game tile.
+      </Typography.Text>
+    </Space>
+  );
+}

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Layout, Menu, Spin, Tag, Typography } from 'antd';
 import {
   AppstoreOutlined,
+  PictureOutlined,
   AuditOutlined,
   BellOutlined,
   DashboardOutlined,
@@ -23,6 +24,7 @@ const ITEMS = [
   { key: '/users', icon: <TeamOutlined />, label: 'Players' },
   { key: '/games', icon: <PlayCircleOutlined />, label: 'Games' },
   { key: '/catalogue', icon: <AppstoreOutlined />, label: 'Catalogue' },
+  { key: '/banners', icon: <PictureOutlined />, label: 'Banners' },
   { key: '/rounds', icon: <DatabaseOutlined />, label: 'Rounds' },
   { key: '/economy', icon: <DollarOutlined />, label: 'Economy' },
   { key: '/content', icon: <FileTextOutlined />, label: 'Content' },

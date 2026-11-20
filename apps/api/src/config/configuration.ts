@@ -23,6 +23,8 @@ export interface AppConfig {
   providers: {
     demo: { secret: string | undefined; launchUrl: string | undefined };
   };
+  /// Where operator-uploaded artwork is written, and the path it is served from.
+  uploads: { directory: string; publicPath: string };
 }
 
 function required(name: string): string {
@@ -55,5 +57,9 @@ export default (): AppConfig => ({
       secret: process.env.PROVIDER_DEMO_SECRET,
       launchUrl: process.env.PROVIDER_DEMO_LAUNCH_URL,
     },
+  },
+  uploads: {
+    directory: process.env.UPLOAD_DIR ?? `${process.cwd()}/uploads`,
+    publicPath: process.env.UPLOAD_PUBLIC_PATH ?? '/uploads',
   },
 });

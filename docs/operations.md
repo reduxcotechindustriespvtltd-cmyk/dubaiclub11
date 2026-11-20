@@ -141,3 +141,21 @@ All in environment variables, none in the repository. `.env.example` lists every
 
 The Android signing keystore is the client's and is not in this repository. Losing it means
 the app can never be updated on Play under the same package name.
+
+## Uploaded artwork
+
+Banner and game artwork an operator uploads is written to `UPLOAD_DIR` (by default
+`apps/api/uploads`) and served from `/uploads`. The names are random and never reused, so
+the path is cached for a year.
+
+Two things follow from that:
+
+- **It is state.** Back the directory up with the database, or mount it on a volume that
+  is. Losing it does not break the site — a missing image is a broken tile, not an error —
+  but the artwork is gone.
+- **It is served cross-origin.** The player site and the API are different hosts in
+  production, so uploads carry `Cross-Origin-Resource-Policy: cross-origin`. That relaxation
+  applies to `/uploads` alone; everything the API answers keeps the stricter default.
+
+Uploads are limited to 3 MB and to PNG, JPEG, WebP and GIF, decided by reading the first
+bytes of the file rather than by trusting its name or the content type the browser sent.
