@@ -405,7 +405,7 @@ function GameLink({
     <button
       type="button"
       aria-label={label}
-      onClick={() => openLogin(href)}
+      onClick={() => openLogin(href, label)}
       className="block w-full text-left"
     >
       {children}

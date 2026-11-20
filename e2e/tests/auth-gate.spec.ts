@@ -28,11 +28,24 @@ test.describe('games are behind sign-in', () => {
 
   test('a game tile asks for a sign-in without leaving the lobby', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Dice' }).click();
+    await page.getByRole('button', { name: 'Dice' }).first().click();
 
-    await expect(page.getByRole('dialog')).toBeVisible();
+    const sheet = page.getByRole('dialog');
+    await expect(sheet).toBeVisible();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('heading', { name: 'Sign in to play' })).toBeVisible();
+    // It names the game that was tapped, so the prompt is about something.
+    await expect(sheet.getByText(/Log in to play Dice/)).toBeVisible();
+  });
+
+  test('declining the prompt leaves the player where they were', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Dice' }).first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+
+    await page.getByRole('button', { name: /continue browsing/i }).click();
+
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/$/);
   });
 
   test('signing in from the sheet opens the game that was asked for', async ({ page, request }) => {
@@ -46,9 +59,13 @@ test.describe('games are behind sign-in', () => {
     const sheet = page.getByRole('dialog');
     await expect(sheet).toBeVisible();
 
-    await sheet.getByLabel('Username').fill(username);
-    await sheet.getByLabel('Password', { exact: true }).fill('supersecret1');
-    await sheet.getByRole('button', { name: 'Sign in', exact: true }).click();
+    // The prompt carries the game through to the sign-in screen.
+    await sheet.getByRole('button', { name: /log in now to play/i }).click();
+    await expect(page).toHaveURL(/\/login\?next=%2Fgames%2Fkeno$/);
+
+    await page.getByLabel('Username').fill(username);
+    await page.getByLabel('Password', { exact: true }).fill('supersecret1');
+    await page.getByRole('button', { name: 'Log in', exact: true }).click();
 
     await expect(page).toHaveURL(/\/games\/keno$/);
     await expect(page.getByRole('button', { name: /^Play 100$/ })).toBeVisible();
