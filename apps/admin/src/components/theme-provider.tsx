@@ -1,10 +1,15 @@
 'use client';
 
-import { ConfigProvider, theme } from 'antd';
+import { App, ConfigProvider, theme } from 'antd';
 
 /**
  * antd's ConfigProvider is client-only, so it cannot be used directly from the root
  * layout (a server component). This thin wrapper is the boundary.
+ *
+ * `App` wraps it because antd's static `Modal.confirm`, `message.success` and friends
+ * are called outside React and so never see this provider — they render in the default
+ * light theme on top of a dark page. Components take `modal` and `message` from
+ * `App.useApp()` instead, which do see it.
  */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   return (
@@ -14,7 +19,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         token: { colorPrimary: '#8b5cf6', borderRadius: 8 },
       }}
     >
-      {children}
+      <App component={false}>{children}</App>
     </ConfigProvider>
   );
 }

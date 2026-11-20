@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
+  App,
   Alert,
   Button,
   Card,
@@ -17,7 +18,6 @@ import {
   Tabs,
   Tag,
   Typography,
-  message,
 } from 'antd';
 import { adminApi } from '@/lib/api';
 import { ImageUpload } from '@/components/image-upload';
@@ -70,6 +70,7 @@ interface CatalogueGame {
 }
 
 export default function CataloguePage() {
+  const { message } = App.useApp();
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [games, setGames] = useState<CatalogueGame[]>([]);
   const [editingVendor, setEditingVendor] = useState<Partial<Vendor> | null>(null);
@@ -213,9 +214,7 @@ export default function CataloguePage() {
                           {OWN_GAMES.has(row.slug) ? null : (
                             <Popconfirm
                               title="Remove this game from the catalogue?"
-                              onConfirm={() =>
-                                void remove(`/admin/catalogue/games/${row.slug}`)
-                              }
+                              onConfirm={() => void remove(`/admin/catalogue/games/${row.slug}`)}
                             >
                               <Button size="small" danger>
                                 Delete

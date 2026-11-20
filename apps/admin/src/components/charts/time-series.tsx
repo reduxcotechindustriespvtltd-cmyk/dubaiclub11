@@ -63,7 +63,15 @@ export function TimeSeries({
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
-          style={{ position: 'absolute', left: 44, right: 0, top: 0, bottom: 0, width: 'calc(100% - 44px)', height: '100%' }}
+          style={{
+            position: 'absolute',
+            left: 44,
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: 'calc(100% - 44px)',
+            height: '100%',
+          }}
           aria-hidden
         >
           {[0, 1, 2, 3, 4].map((line) => (
@@ -223,7 +231,9 @@ export function TimeSeries({
 
 function path(values: number[], x: (i: number) => number, y: (v: number) => number): string {
   return values
-    .map((value, index) => `${index === 0 ? 'M' : 'L'} ${x(index).toFixed(2)} ${y(value).toFixed(2)}`)
+    .map(
+      (value, index) => `${index === 0 ? 'M' : 'L'} ${x(index).toFixed(2)} ${y(value).toFixed(2)}`,
+    )
     .join(' ');
 }
 

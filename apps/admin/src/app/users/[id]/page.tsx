@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import {
+  App,
   Alert,
   Button,
   Card,
@@ -16,7 +17,6 @@ import {
   Table,
   Tag,
   Typography,
-  message,
 } from 'antd';
 import { adminApi } from '@/lib/api';
 
@@ -49,6 +49,7 @@ interface LedgerRow {
 const coins = (value: string) => Number(value).toLocaleString('en-US');
 
 export default function UserDetailPage() {
+  const { message } = App.useApp();
   const { id } = useParams<{ id: string }>();
   const [user, setUser] = useState<UserDetail | null>(null);
   const [ledger, setLedger] = useState<LedgerRow[]>([]);
@@ -139,8 +140,8 @@ export default function UserDetailPage() {
         <Col xs={24} lg={10}>
           <Card title="Adjust coins" style={{ marginBottom: 16 }}>
             <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-              Creates an ADMIN_ADJUST ledger entry and an audit record. Coins have no cash
-              value; this is for support goodwill and error correction only.
+              Creates an ADMIN_ADJUST ledger entry and an audit record. Coins have no cash value;
+              this is for support goodwill and error correction only.
             </Typography.Paragraph>
             <Form layout="vertical" onFinish={adjust}>
               <Form.Item

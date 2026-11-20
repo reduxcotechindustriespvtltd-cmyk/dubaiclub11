@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
+  App,
   Alert,
   Button,
   Card,
@@ -14,7 +15,6 @@ import {
   Switch,
   Table,
   Typography,
-  message,
 } from 'antd';
 import { adminApi } from '@/lib/api';
 import { ImageUpload } from '@/components/image-upload';
@@ -29,6 +29,7 @@ interface Banner {
 }
 
 export default function BannersPage() {
+  const { message } = App.useApp();
   const [rows, setRows] = useState<Banner[]>([]);
   const [editing, setEditing] = useState<Partial<Banner> | null>(null);
   const [form] = Form.useForm();
@@ -116,7 +117,8 @@ export default function BannersPage() {
             { title: 'Title', dataIndex: 'title' },
             {
               title: 'Links to',
-              render: (_, row) => row.linkUrl ?? <Typography.Text type="secondary">—</Typography.Text>,
+              render: (_, row) =>
+                row.linkUrl ?? <Typography.Text type="secondary">—</Typography.Text>,
             },
             {
               title: 'Live',
@@ -135,9 +137,7 @@ export default function BannersPage() {
                   size="small"
                   style={{ width: 72 }}
                   defaultValue={row.displayOrder}
-                  onBlur={(event) =>
-                    void patch(row, { displayOrder: Number(event.target.value) })
-                  }
+                  onBlur={(event) => void patch(row, { displayOrder: Number(event.target.value) })}
                 />
               ),
             },

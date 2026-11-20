@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Card, InputNumber, Space, Switch, Table, Typography, message } from 'antd';
+import { App, Alert, Button, Card, InputNumber, Space, Switch, Table, Typography } from 'antd';
 import { adminApi } from '@/lib/api';
 
 interface GameRow {
@@ -15,6 +15,7 @@ interface GameRow {
 }
 
 export default function GamesPage() {
+  const { message } = App.useApp();
   const [rows, setRows] = useState<GameRow[]>([]);
 
   const load = useCallback(() => {
@@ -56,10 +57,7 @@ export default function GamesPage() {
               title: 'Enabled',
               dataIndex: 'enabled',
               render: (value: boolean, row) => (
-                <Switch
-                  checked={value}
-                  onChange={(next) => patch(row.slug, { enabled: next })}
-                />
+                <Switch checked={value} onChange={(next) => patch(row.slug, { enabled: next })} />
               ),
             },
             {
@@ -97,16 +95,10 @@ export default function GamesPage() {
               dataIndex: 'displayOrder',
               render: (value: number, row) => (
                 <Space>
-                  <Button
-                    size="small"
-                    onClick={() => patch(row.slug, { displayOrder: value - 1 })}
-                  >
+                  <Button size="small" onClick={() => patch(row.slug, { displayOrder: value - 1 })}>
                     ↑
                   </Button>
-                  <Button
-                    size="small"
-                    onClick={() => patch(row.slug, { displayOrder: value + 1 })}
-                  >
+                  <Button size="small" onClick={() => patch(row.slug, { displayOrder: value + 1 })}>
                     ↓
                   </Button>
                 </Space>

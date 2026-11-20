@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Button, Card, Form, Input, Switch, Table, Tabs, Typography, message } from 'antd';
+import { App, Button, Card, Form, Input, Switch, Table, Tabs, Typography } from 'antd';
 import { adminApi } from '@/lib/api';
 
 interface Banner {
@@ -22,6 +22,7 @@ interface Ticket {
 }
 
 export default function ContentPage() {
+  const { message } = App.useApp();
   const [banners, setBanners] = useState<Banner[]>([]);
   const [tickets, setTickets] = useState<Ticket[]>([]);
 

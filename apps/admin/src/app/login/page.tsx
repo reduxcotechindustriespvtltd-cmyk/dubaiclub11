@@ -119,8 +119,8 @@ export default function AdminLoginPage() {
         {stage === 'ENROL' && enrolment ? (
           <Form layout="vertical" onFinish={confirmEnrolment} disabled={busy}>
             <Typography.Paragraph>
-              Two-factor authentication is required. Add this secret to your authenticator app,
-              then enter the code it shows.
+              Two-factor authentication is required. Add this secret to your authenticator app, then
+              enter the code it shows.
             </Typography.Paragraph>
             <Space direction="vertical" style={{ width: '100%', marginBottom: 16 }}>
               <Typography.Text copyable code style={{ fontSize: 16 }}>

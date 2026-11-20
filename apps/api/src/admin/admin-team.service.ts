@@ -10,7 +10,6 @@ import { AdminRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
-import { AdminAuthService } from './admin-auth.service';
 import { AuditService, type AuditContext } from './audit.service';
 
 /** What the team list shows. Secrets and hashes are not in it. */
@@ -272,6 +271,4 @@ export class AdminTeamService {
       );
     }
   }
-
-  static ranks = AdminAuthService.ROLE_RANK;
 }

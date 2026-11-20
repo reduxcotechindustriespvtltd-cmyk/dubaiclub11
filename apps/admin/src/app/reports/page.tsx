@@ -63,8 +63,8 @@ export default function ReportsPage() {
       >
         <Typography.Paragraph type="secondary">
           Every night each player&apos;s cached balance is compared against the sum of their ledger
-          entries. Mismatches are reported, never silently corrected — overwriting one would
-          destroy the trail back to whatever wrote a balance outside the ledger.
+          entries. Mismatches are reported, never silently corrected — overwriting one would destroy
+          the trail back to whatever wrote a balance outside the ledger.
         </Typography.Paragraph>
         {checks.length === 0 ? (
           <Typography.Text type="success">No unresolved mismatches.</Typography.Text>

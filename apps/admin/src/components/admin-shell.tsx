@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Layout, Menu, Spin, Tag, Typography } from 'antd';
+import { Avatar, Dropdown, Layout, Menu, Spin, Tag, Typography } from 'antd';
 import {
   AppstoreOutlined,
   PictureOutlined,
@@ -13,25 +13,68 @@ import {
   DatabaseOutlined,
   DollarOutlined,
   FileTextOutlined,
+  LogoutOutlined,
   PlayCircleOutlined,
+  SafetyOutlined,
   SettingOutlined,
+  SolutionOutlined,
   TeamOutlined,
+  UserOutlined,
 } from '@ant-design/icons';
 import { adminApi, getToken, setToken } from '@/lib/api';
 
-const ITEMS = [
-  { key: '/', icon: <DashboardOutlined />, label: 'Dashboard' },
-  { key: '/users', icon: <TeamOutlined />, label: 'Players' },
-  { key: '/games', icon: <PlayCircleOutlined />, label: 'Games' },
-  { key: '/catalogue', icon: <AppstoreOutlined />, label: 'Catalogue' },
-  { key: '/banners', icon: <PictureOutlined />, label: 'Banners' },
-  { key: '/rounds', icon: <DatabaseOutlined />, label: 'Rounds' },
-  { key: '/economy', icon: <DollarOutlined />, label: 'Economy' },
-  { key: '/content', icon: <FileTextOutlined />, label: 'Content' },
-  { key: '/notifications', icon: <BellOutlined />, label: 'Notifications' },
-  { key: '/reports', icon: <SettingOutlined />, label: 'Reports' },
-  { key: '/audit', icon: <AuditOutlined />, label: 'Audit log' },
+/**
+ * Grouped rather than one list of thirteen. The groups follow the job somebody came
+ * here to do — watching the platform, running the games, publishing, keeping the
+ * place locked — which is how an operator looks for a page.
+ *
+ * `owner` marks an entry the API refuses to anybody else; it is hidden rather than
+ * shown and then rejected. The hiding is a courtesy, not the control — the route
+ * checks the role regardless.
+ */
+const GROUPS: Array<{
+  label: string;
+  items: Array<{ key: string; icon: React.ReactNode; label: string; owner?: boolean }>;
+}> = [
+  {
+    label: 'Overview',
+    items: [
+      { key: '/', icon: <DashboardOutlined />, label: 'Dashboard' },
+      { key: '/reports', icon: <SettingOutlined />, label: 'Reports' },
+      { key: '/audit', icon: <AuditOutlined />, label: 'Audit log' },
+    ],
+  },
+  {
+    label: 'Players',
+    items: [{ key: '/users', icon: <TeamOutlined />, label: 'Players' }],
+  },
+  {
+    label: 'Games',
+    items: [
+      { key: '/games', icon: <PlayCircleOutlined />, label: 'Games' },
+      { key: '/catalogue', icon: <AppstoreOutlined />, label: 'Catalogue' },
+      { key: '/rounds', icon: <DatabaseOutlined />, label: 'Rounds' },
+      { key: '/economy', icon: <DollarOutlined />, label: 'Economy' },
+    ],
+  },
+  {
+    label: 'Content',
+    items: [
+      { key: '/banners', icon: <PictureOutlined />, label: 'Banners' },
+      { key: '/content', icon: <FileTextOutlined />, label: 'Pages' },
+      { key: '/notifications', icon: <BellOutlined />, label: 'Notifications' },
+    ],
+  },
+  {
+    label: 'Access',
+    items: [
+      { key: '/team', icon: <SolutionOutlined />, label: 'Team', owner: true },
+      { key: '/security', icon: <SafetyOutlined />, label: 'Your account' },
+    ],
+  },
 ];
+
+const ALL_KEYS = GROUPS.flatMap((group) => group.items.map((item) => item.key));
 
 interface Me {
   id: string;
@@ -87,11 +130,22 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <Menu
           theme="dark"
           mode="inline"
-          selectedKeys={[ITEMS.find((i) => i.key !== '/' && pathname.startsWith(i.key))?.key ?? '/']}
-          items={ITEMS.map((item) => ({
-            key: item.key,
-            icon: item.icon,
-            label: <Link href={item.key}>{item.label}</Link>,
+          selectedKeys={[
+            ALL_KEYS.filter((key) => key !== '/' && pathname.startsWith(key)).sort(
+              (a, b) => b.length - a.length,
+            )[0] ?? '/',
+          ]}
+          items={GROUPS.map((group) => ({
+            key: group.label,
+            type: 'group' as const,
+            label: group.label,
+            children: group.items
+              .filter((item) => !item.owner || me?.role === 'OWNER')
+              .map((item) => ({
+                key: item.key,
+                icon: item.icon,
+                label: <Link href={item.key}>{item.label}</Link>,
+              })),
           }))}
         />
       </Layout.Sider>
@@ -106,21 +160,35 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             paddingInline: 24,
           }}
         >
-          {me ? (
-            <>
-              <Typography.Text type="secondary">{me.email}</Typography.Text>
-              <Tag color="purple">{me.role}</Tag>
-            </>
-          ) : null}
-          <a
-            onClick={() => {
-              setToken(null);
-              router.replace('/login');
+          {me ? <Tag color="purple">{me.role}</Tag> : null}
+          <Dropdown
+            trigger={['click']}
+            menu={{
+              items: [
+                {
+                  key: 'account',
+                  icon: <SafetyOutlined />,
+                  label: <Link href="/security">Your account</Link>,
+                },
+                { type: 'divider' as const, key: 'divider' },
+                {
+                  key: 'out',
+                  icon: <LogoutOutlined />,
+                  danger: true,
+                  label: 'Sign out',
+                  onClick: () => {
+                    setToken(null);
+                    router.replace('/login');
+                  },
+                },
+              ],
             }}
-            style={{ cursor: 'pointer' }}
           >
-            Sign out
-          </a>
+            <span style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Avatar size="small" icon={<UserOutlined />} />
+              <Typography.Text type="secondary">{me?.email ?? 'Account'}</Typography.Text>
+            </span>
+          </Dropdown>
         </Layout.Header>
         <Layout.Content style={{ padding: 24 }}>{children}</Layout.Content>
       </Layout>

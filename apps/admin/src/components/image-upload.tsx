@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Input, Space, Typography, Upload, message } from 'antd';
+import { App, Button, Input, Space, Typography, Upload } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import { ADMIN_API, getToken } from '@/lib/api';
 
@@ -20,6 +20,7 @@ export function ImageUpload({
   onChange?: (url: string) => void;
   height?: number;
 }) {
+  const { message } = App.useApp();
   const [busy, setBusy] = useState(false);
 
   async function upload(file: File) {
@@ -83,8 +84,8 @@ export function ImageUpload({
         </Upload>
       </Space.Compact>
       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-        PNG, JPEG, WebP or GIF, up to 3 MB. Wide artwork suits the carousel; square suits a
-        game tile.
+        PNG, JPEG, WebP or GIF, up to 3 MB. Wide artwork suits the carousel; square suits a game
+        tile.
       </Typography.Text>
     </Space>
   );

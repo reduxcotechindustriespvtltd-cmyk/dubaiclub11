@@ -262,7 +262,9 @@ export default function DashboardPage() {
                   align: 'right',
                   width: 120,
                   render: (_, row) => (
-                    <span style={{ color: Number(row.houseResult) >= 0 ? SERIES.players : SERIES.won }}>
+                    <span
+                      style={{ color: Number(row.houseResult) >= 0 ? SERIES.players : SERIES.won }}
+                    >
                       {coins(row.houseResult)}
                     </span>
                   ),
@@ -361,12 +363,13 @@ function HouseResult({ houseResult, staked }: { houseResult: string; staked: str
 
   return (
     <Space direction="vertical" size={4} style={{ width: '100%' }}>
-      <Typography.Title level={2} style={{ margin: 0, color: result >= 0 ? undefined : SERIES.won }}>
+      <Typography.Title
+        level={2}
+        style={{ margin: 0, color: result >= 0 ? undefined : SERIES.won }}
+      >
         {coins(houseResult)}
       </Typography.Title>
-      <Typography.Text type="secondary">
-        coins, over {coins(staked)} staked
-      </Typography.Text>
+      <Typography.Text type="secondary">coins, over {coins(staked)} staked</Typography.Text>
 
       <div style={{ marginTop: 12 }}>
         <Typography.Text style={{ fontSize: 24, fontWeight: 700 }}>
@@ -377,10 +380,13 @@ function HouseResult({ houseResult, staked }: { houseResult: string; staked: str
         </Typography.Text>
       </div>
 
-      <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 12, marginBottom: 0 }}>
-        Over a short window this swings a long way from the configured return — a single
-        large win moves it more than a week of ordinary play. Judge the edge against the
-        RTP simulation, not against a day.
+      <Typography.Paragraph
+        type="secondary"
+        style={{ fontSize: 12, marginTop: 12, marginBottom: 0 }}
+      >
+        Over a short window this swings a long way from the configured return — a single large win
+        moves it more than a week of ordinary play. Judge the edge against the RTP simulation, not
+        against a day.
       </Typography.Paragraph>
     </Space>
   );
@@ -408,9 +414,7 @@ function LedgerHealth({ check }: { check?: Dashboard['ledgerCheck'] }) {
       <Card styles={{ body: { padding: '12px 16px' } }} style={{ marginBottom: 16 }}>
         <Space>
           <CheckCircleFilled style={{ color: SERIES.players }} />
-          <Typography.Text>
-            Every cached balance agrees with its ledger.
-          </Typography.Text>
+          <Typography.Text>Every cached balance agrees with its ledger.</Typography.Text>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             Checked nightly; mismatches are reported, never silently corrected.
           </Typography.Text>

@@ -26,7 +26,9 @@ export function Sparkline({
     index * step,
     100 - ((value - min) / span) * 88 - 6,
   ]);
-  const line = points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)}`).join(' ');
+  const line = points
+    .map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)}`)
+    .join(' ');
   const area = `${line} L 100 100 L 0 100 Z`;
   const last = points[points.length - 1] as [number, number];
 

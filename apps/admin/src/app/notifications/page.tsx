@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Alert, Button, Card, Form, Input, Switch, Typography, message } from 'antd';
+import { App, Alert, Button, Card, Form, Input, Switch, Typography } from 'antd';
 import { adminApi } from '@/lib/api';
 
 interface SendResult {
@@ -12,14 +12,17 @@ interface SendResult {
 }
 
 export default function NotificationsPage() {
+  const { message } = App.useApp();
   const [result, setResult] = useState<SendResult | null>(null);
 
   async function send(values: { title: string; body: string; linkUrl?: string; push?: boolean }) {
     try {
-      setResult(await adminApi<SendResult>('/admin/notifications', {
-        method: 'POST',
-        body: JSON.stringify(values),
-      }));
+      setResult(
+        await adminApi<SendResult>('/admin/notifications', {
+          method: 'POST',
+          body: JSON.stringify(values),
+        }),
+      );
       message.success('Sent');
     } catch (cause) {
       message.error(cause instanceof Error ? cause.message : 'Could not send');

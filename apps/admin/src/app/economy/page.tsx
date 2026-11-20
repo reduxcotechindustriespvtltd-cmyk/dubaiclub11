@@ -1,7 +1,18 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Alert, Button, Card, Form, Input, InputNumber, Select, Table, Typography, message } from 'antd';
+import {
+  App,
+  Alert,
+  Button,
+  Card,
+  Form,
+  Input,
+  InputNumber,
+  Select,
+  Table,
+  Typography,
+} from 'antd';
 import { adminApi } from '@/lib/api';
 
 const KEYS = [
@@ -23,6 +34,7 @@ interface ConfigRow {
 }
 
 export default function EconomyPage() {
+  const { message } = App.useApp();
   const [key, setKey] = useState(KEYS[0]!.value);
   const [history, setHistory] = useState<ConfigRow[]>([]);
 

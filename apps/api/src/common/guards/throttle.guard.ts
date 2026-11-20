@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerGuard, ThrottlerException } from '@nestjs/throttler';
 import type { ExecutionContext } from '@nestjs/common';
 
 /**
@@ -33,5 +33,16 @@ export class AppThrottlerGuard extends ThrottlerGuard {
       this.log.warn('Rate limiting is disabled (THROTTLE_DISABLED=true)');
     }
     return true;
+  }
+
+  /**
+   * The default reads "ThrottlerException: Too Many Requests", which is a framework
+   * class name in front of somebody who was only trying to sign in. Say what happened
+   * and what to do instead.
+   */
+  protected throwThrottlingException(): Promise<void> {
+    throw new ThrottlerException(
+      'Too many attempts from this connection. Wait a few minutes and try again.',
+    );
   }
 }
