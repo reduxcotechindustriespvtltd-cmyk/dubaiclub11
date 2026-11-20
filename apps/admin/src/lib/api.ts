@@ -39,16 +39,21 @@ export async function adminApi<T>(path: string, init: RequestInit = {}): Promise
 
   const response = await fetch(`${ADMIN_API}${path}`, { ...init, headers });
 
-  if (response.status === 401) {
+  const text = await response.text();
+  const body: unknown = text ? JSON.parse(text) : null;
+
+  // A 401 from signing in means the credentials or the code were wrong, and the server
+  // says which. A 401 from anywhere else means the session has gone, and the only useful
+  // response is to send them back to sign in. Treating the two the same reported "Session
+  // expired" for a mistyped authenticator code, which sends an operator looking at the
+  // wrong thing entirely.
+  if (response.status === 401 && !path.startsWith('/admin/auth/')) {
     setToken(null);
     if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
       window.location.href = '/login';
     }
     throw new AdminApiError(401, 'Session expired');
   }
-
-  const text = await response.text();
-  const body: unknown = text ? JSON.parse(text) : null;
 
   if (!response.ok) {
     const message = (body as { message?: string | string[] })?.message ?? 'Request failed';

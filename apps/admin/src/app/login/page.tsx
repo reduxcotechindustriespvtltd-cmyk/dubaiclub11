@@ -44,6 +44,8 @@ export default function AdminLoginPage() {
       }
 
       if (result.status === 'TOTP_REQUIRED') {
+        // Anything that went wrong before this point was about the step just completed.
+        setError(null);
         setStage('TOTP');
         return;
       }
