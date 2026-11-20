@@ -90,6 +90,22 @@ that was just played. The page polls the player's own bets until the one it plac
 settled. An auto cash-out is settled server-side at the end of the round, and before this
 read-back existed a winning auto cash-out read as a loss until the player reloaded.
 
+**Supplier games are integrated, but no supplier is connected.** `apps/api/src/providers`
+holds the whole path: a `GameProvider` adapter interface, a session issued at launch, and
+the wallet callback a supplier calls for balance, bet, win and rollback. Coins move
+through the same `LedgerService.apply` as everything else, keyed by the supplier's own
+reference — which is what makes a retried call safe, since suppliers retry on any network
+hiccup. `DemoProvider` is a worked example and the one the tests drive; a real supplier is
+a file like it plus `PROVIDER_<NAME>_SECRET` and `PROVIDER_<NAME>_LAUNCH_URL` in the
+environment. With no credentials an adapter refuses to open its games rather than
+half-working, which is the state the repository ships in.
+
+A supplier decides its own results on its own servers, so those games are listed as
+`fairness: 'vendor'` and the game screen says plainly that the round cannot be checked
+with the player's GameZone seeds. Nothing in the catalogue claims otherwise, and the
+published-return field is only ever a supplier's own figure: for a game we run, the API
+answers from its maths and ignores the row.
+
 **The admin panel does not use Refine**, which the brief offered as an option. The admin
 endpoints are bespoke rather than CRUD resources — cursor pagination, versioned config
 history, a ledger-health view — so a Refine data provider would have been an adapter that
@@ -114,6 +130,11 @@ for that account.
 - [ ] Review the Terms and Privacy pages — the seeded copy is a placeholder and needs legal review
 - [ ] Decide the crash game's final name and artwork (currently "Skyward")
 - [ ] Point Uptime Kuma at the three public endpoints
+- [ ] Decide whether to connect a game supplier at all. The integration is built and
+      tested, but connecting a commercial supplier means a contract, their credentials,
+      and — for real-money catalogues — a gambling licence this product deliberately
+      does not need. A supplier offering a coins-only catalogue is the only kind that
+      fits the hard rules in CLAUDE.md.
 - [ ] Rehearse a restore and confirm the balance-mismatch count is zero
 
 ## Known gaps

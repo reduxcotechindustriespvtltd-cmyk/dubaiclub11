@@ -22,6 +22,12 @@ export interface CatalogueGame {
   popular: boolean;
   isMaintain: boolean;
   href: string | null;
+  /**
+   * Who decided the result. `gamezone` means our published algorithm, which the
+   * verification page can recompute. `vendor` means the supplier's own generator, which
+   * it cannot — and the game screen says so rather than implying otherwise.
+   */
+  fairness: 'gamezone' | 'vendor';
 }
 
 @Injectable()
@@ -63,7 +69,8 @@ export class CatalogueService {
         popular: entry.popular,
         // A vendor in maintenance takes its whole shelf down with it.
         isMaintain: entry.maintenance || (entry.vendor?.maintenance ?? false),
-        href: HREF[entry.slug] ?? null,
+        href: hrefFor(entry.slug, entry.vendor?.code ?? null),
+        fairness: OWN_GAME_SLUGS.has(entry.slug) ? 'gamezone' : 'vendor',
       };
     });
 
@@ -134,7 +141,17 @@ export class CatalogueService {
   }
 }
 
-/** Where each of our games lives on the site. Catalogue-only rows have no route. */
+/**
+ * Where a game opens. Ours have their own screens; a supplier's game opens in the frame
+ * that talks to that supplier, and a row with no supplier at all has nowhere to go.
+ */
+function hrefFor(slug: string, vendorCode: string | null): string | null {
+  const own = HREF[slug];
+  if (own) return own;
+  return vendorCode ? `/games/provider/${slug}` : null;
+}
+
+/** Where each of our games lives on the site. */
 const HREF: Record<string, string> = {
   'colour-30s': '/games/colour/30s',
   'colour-1m': '/games/colour/1m',

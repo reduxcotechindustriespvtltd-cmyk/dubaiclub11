@@ -15,6 +15,14 @@ export interface AppConfig {
   runScheduler: boolean;
   crashSalt: string;
   bcryptRounds: number;
+  /**
+   * Credentials for game suppliers. Absent by default: no supplier is connected until
+   * somebody signs one and puts its keys in the environment, and an adapter without
+   * credentials refuses to open its games rather than half-working.
+   */
+  providers: {
+    demo: { secret: string | undefined; launchUrl: string | undefined };
+  };
 }
 
 function required(name: string): string {
@@ -42,4 +50,10 @@ export default (): AppConfig => ({
   runScheduler: process.env.RUN_SCHEDULER === 'true',
   crashSalt: required('CRASH_PUBLIC_SALT'),
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS ?? 12),
+  providers: {
+    demo: {
+      secret: process.env.PROVIDER_DEMO_SECRET,
+      launchUrl: process.env.PROVIDER_DEMO_LAUNCH_URL,
+    },
+  },
 });

@@ -25,6 +25,19 @@ interface CatalogEntry {
   slug: string;
   name: string;
   category: string;
+  section: string;
+  vendorCode: string | null;
+  imgUrl: string | null;
+  href: string | null;
+  popular: boolean;
+  isMaintain: boolean;
+  fairness: 'gamezone' | 'vendor';
+}
+
+interface Catalogue {
+  games: CatalogEntry[];
+  popular: CatalogEntry[];
+  sections: Record<string, CatalogEntry[]>;
 }
 
 interface Announcement {
@@ -40,72 +53,38 @@ interface LeaderRow {
   coinsWon: string;
 }
 
-const HREF: Record<string, string> = {
-  'colour-30s': '/games/colour/30s',
-  'colour-1m': '/games/colour/1m',
-  'colour-3m': '/games/colour/3m',
-  'colour-5m': '/games/colour/5m',
-  skyward: '/games/crash',
-  dice: '/games/dice',
-  mines: '/games/mines',
-  limbo: '/games/limbo',
-  plinko: '/games/plinko',
-  keno: '/games/keno',
+/** What each section is called on screen; an unknown one shows its own name. */
+const SECTION_LABEL: Record<string, string> = {
+  lottery: 'Colour prediction',
+  crash: 'Crash',
+  originals: 'Originals',
+  slot: 'Slots',
+  video: 'Live',
+  chess: 'Card',
+  fish: 'Fishing',
+  sport: 'Sports',
 };
 
-/** Shown when the catalogue cannot be reached, so the lobby is never an empty screen. */
-const FALLBACK: CatalogEntry[] = [
-  { slug: 'colour-30s', name: 'Colour Prediction 30s', category: 'colour' },
-  { slug: 'colour-1m', name: 'Colour Prediction 1 min', category: 'colour' },
-  { slug: 'colour-3m', name: 'Colour Prediction 3 min', category: 'colour' },
-  { slug: 'colour-5m', name: 'Colour Prediction 5 min', category: 'colour' },
-  { slug: 'skyward', name: 'Skyward', category: 'crash' },
-  { slug: 'dice', name: 'Dice', category: 'originals' },
-  { slug: 'mines', name: 'Mines', category: 'originals' },
-  { slug: 'limbo', name: 'Limbo', category: 'originals' },
-  { slug: 'plinko', name: 'Plinko', category: 'originals' },
-  { slug: 'keno', name: 'Keno', category: 'originals' },
-];
+const SECTION_BLURB: Record<string, string> = {
+  lottery: 'Every round publishes its hash before betting opens, and its seed afterwards.',
+  crash: 'One published hash chain fixes every round before the first one is played.',
+  originals: 'Your own client seed, a hashed server seed and a nonce decide every result.',
+};
 
-const CATEGORIES = [
-  { key: 'all', label: 'Lobby' },
-  { key: 'colour', label: 'Colour' },
-  { key: 'crash', label: 'Crash' },
-  { key: 'originals', label: 'Originals' },
-];
-
-const SECTIONS = [
-  {
-    key: 'colour',
-    title: 'Colour prediction',
-    blurb: 'Every round publishes its hash before betting opens, and its seed afterwards.',
-    icon: <Ticket className="h-7 w-7 text-brand" />,
-  },
-  {
-    key: 'crash',
-    title: 'Crash',
-    blurb: 'One published hash chain fixes every round before the first one is played.',
-    icon: <Trophy className="h-7 w-7 text-brand" />,
-  },
-  {
-    key: 'originals',
-    title: 'Originals',
-    blurb: 'Your own client seed, a hashed server seed and a nonce decide every result.',
-    icon: <Star className="h-7 w-7 text-brand" />,
-  },
-];
+/** The order sections appear in. Anything unlisted follows, alphabetically. */
+const SECTION_ORDER = ['lottery', 'crash', 'originals', 'slot', 'video', 'chess', 'fish', 'sport'];
 
 export default function LobbyPage() {
   const { player, loading } = useAuth();
-  const [games, setGames] = useState<CatalogEntry[] | null>(null);
+  const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [leaders, setLeaders] = useState<LeaderRow[]>([]);
   const [category, setCategory] = useState('all');
 
   useEffect(() => {
-    void api<CatalogEntry[]>('/content/games')
-      .then((list) => setGames(list.length > 0 ? list : FALLBACK))
-      .catch(() => setGames(FALLBACK));
+    void api<Catalogue>('/content/catalogue')
+      .then(setCatalogue)
+      .catch(() => setCatalogue({ games: [], popular: [], sections: {} }));
     void api<Announcement[]>('/content/announcements')
       .then(setAnnouncements)
       .catch(() => setAnnouncements([]));
@@ -114,9 +93,13 @@ export default function LobbyPage() {
       .catch(() => setLeaders([]));
   }, []);
 
-  const catalogue = games ?? FALLBACK;
   const signedIn = Boolean(player);
-  const shown = SECTIONS.filter((section) => category === 'all' || section.key === category);
+  const sections = Object.keys(catalogue?.sections ?? {}).sort(
+    (a, b) =>
+      (SECTION_ORDER.indexOf(a) + 1 || 99) - (SECTION_ORDER.indexOf(b) + 1 || 99) ||
+      a.localeCompare(b),
+  );
+  const shown = sections.filter((section) => category === 'all' || section === category);
 
   return (
     <div className="space-y-4 bg-surface pb-4">
@@ -127,19 +110,18 @@ export default function LobbyPage() {
       <AnnouncementBar announcement={announcements[0]} />
       <Banner signedIn={signedIn} />
       <QuickTiles />
-      <CategoryStrip active={category} onChange={setCategory} />
+      <CategoryStrip sections={sections} active={category} onChange={setCategory} />
 
-      {category === 'all' ? (
-        <Recommended games={catalogue} signedIn={signedIn} />
+      {category === 'all' && (catalogue?.popular.length ?? 0) > 0 ? (
+        <Recommended games={catalogue?.popular ?? []} signedIn={signedIn} />
       ) : null}
 
       {shown.map((section) => (
         <GameSection
-          key={section.key}
-          title={section.title}
-          blurb={section.blurb}
-          icon={section.icon}
-          games={catalogue.filter((game) => game.category === section.key)}
+          key={section}
+          title={SECTION_LABEL[section] ?? section}
+          blurb={SECTION_BLURB[section]}
+          games={catalogue?.sections[section] ?? []}
           signedIn={signedIn}
         />
       ))}
@@ -256,15 +238,21 @@ function QuickTiles() {
 }
 
 function CategoryStrip({
+  sections,
   active,
   onChange,
 }: {
+  sections: string[];
   active: string;
   onChange: (key: string) => void;
 }) {
+  const tabs = [{ key: 'all', label: 'Lobby' }].concat(
+    sections.map((key) => ({ key, label: SECTION_LABEL[key] ?? key })),
+  );
+
   return (
     <div className="rail bg-surface-raised px-4 py-3">
-      {CATEGORIES.map((item) => (
+      {tabs.map((item) => (
         <button
           key={item.key}
           type="button"
@@ -303,10 +291,6 @@ function SectionBar({
 }
 
 function Recommended({ games, signedIn }: { games: CatalogEntry[]; signedIn: boolean }) {
-  const picks = ['skyward', 'colour-1m', 'mines']
-    .map((slug) => games.find((game) => game.slug === slug))
-    .filter(Boolean) as CatalogEntry[];
-
   return (
     <section>
       <div className="mb-3 flex items-center justify-between px-4">
@@ -324,9 +308,9 @@ function Recommended({ games, signedIn }: { games: CatalogEntry[]; signedIn: boo
         </div>
       </div>
       <div className="rail px-4">
-        {picks.map((game) => (
+        {games.map((game) => (
           <div key={game.slug} className="w-[46%] shrink-0">
-            <GameTile game={game} href={HREF[game.slug]} signedIn={signedIn} />
+            <GameTile game={game} signedIn={signedIn} />
           </div>
         ))}
       </div>
@@ -337,13 +321,11 @@ function Recommended({ games, signedIn }: { games: CatalogEntry[]; signedIn: boo
 function GameSection({
   title,
   blurb,
-  icon,
   games,
   signedIn,
 }: {
   title: string;
-  blurb: string;
-  icon: React.ReactNode;
+  blurb?: string;
   games: CatalogEntry[];
   signedIn: boolean;
 }) {
@@ -351,11 +333,11 @@ function GameSection({
 
   return (
     <section>
-      <SectionBar icon={icon} title={title} blurb={blurb} />
+      <SectionBar icon={<Ticket className="h-7 w-7 text-brand" />} title={title} blurb={blurb} />
       <ul className="grid grid-cols-2 gap-3 px-4">
         {games.map((game) => (
           <li key={game.slug}>
-            <GameTile game={game} href={HREF[game.slug]} signedIn={signedIn} />
+            <GameTile game={game} signedIn={signedIn} />
           </li>
         ))}
       </ul>
@@ -363,30 +345,36 @@ function GameSection({
   );
 }
 
-function GameTile({
-  game,
-  href,
-  signedIn,
-}: {
-  game: CatalogEntry;
-  href?: string;
-  signedIn: boolean;
-}) {
+function GameTile({ game, signedIn }: { game: CatalogEntry; signedIn: boolean }) {
+  const playable = Boolean(game.href) && !game.isMaintain;
   const tile = (
     <GameCover
       game={game.slug}
       className="flex h-36 flex-col justify-end rounded-xl p-3 transition-transform active:scale-[0.98]"
     >
+      {/* Artwork the admin set wins over the drawn cover. */}
+      {game.imgUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={game.imgUrl}
+          alt=""
+          className="absolute inset-0 -z-10 h-full w-full object-cover"
+        />
+      ) : null}
       <p className="text-[15px] font-bold leading-tight text-white drop-shadow-sm">{game.name}</p>
       <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-white/75">
-        {href ? gameTagline(game.slug) ?? 'Provably fair' : 'Coming soon'}
+        {game.isMaintain
+          ? 'Unavailable right now'
+          : game.fairness === 'vendor'
+            ? `Supplied by ${game.vendorCode ?? 'a partner'}`
+            : gameTagline(game.slug) ?? 'Provably fair'}
       </p>
     </GameCover>
   );
 
-  if (!href) return tile;
+  if (!playable) return tile;
   return (
-    <GameLink href={href} label={game.name} signedIn={signedIn}>
+    <GameLink href={game.href as string} label={game.name} signedIn={signedIn}>
       {tile}
     </GameLink>
   );

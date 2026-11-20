@@ -27,31 +27,31 @@ enum UserStatus {
 }
 
 model User {
-  id             String     @id @default(cuid())
-  username       String     @unique
-  email          String?    @unique
-  emailVerified  Boolean    @default(false)
-  passwordHash   String
-  displayName    String?
-  avatarUrl      String?
-  status         UserStatus @default(ACTIVE)
-  blockedReason  String?
-  blockedAt      DateTime?
+  id            String     @id @default(cuid())
+  username      String     @unique
+  email         String?    @unique
+  emailVerified Boolean    @default(false)
+  passwordHash  String
+  displayName   String?
+  avatarUrl     String?
+  status        UserStatus @default(ACTIVE)
+  blockedReason String?
+  blockedAt     DateTime?
 
   /// Cached sum of this user's ledger entries. Only ever written by the ledger service.
-  balance        BigInt     @default(0)
+  balance BigInt @default(0)
 
-  lastDailyClaim DateTime?
+  lastDailyClaim  DateTime?
   lastFaucetClaim DateTime?
 
-  referralCode   String     @unique
-  referredById   String?
-  referredBy     User?      @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
-  referrals      User[]     @relation("Referrals")
+  referralCode String  @unique
+  referredById String?
+  referredBy   User?   @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals    User[]  @relation("Referrals")
 
   /// Coarse signals used only to throttle faucet and referral abuse.
-  lastSeenIp         String?
-  deviceFingerprint  String?
+  lastSeenIp        String?
+  deviceFingerprint String?
 
   soundEnabled     Boolean @default(true)
   vibrationEnabled Boolean @default(true)
@@ -59,15 +59,16 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  ledgerEntries LedgerEntry[]
-  bets          Bet[]
-  crashBets     CrashBet[]
-  originalsBets OriginalsBet[]
-  seedPairs     SeedPair[]
-  missions      UserMission[]
-  notifications Notification[]
-  refreshTokens RefreshToken[]
-  ledgerChecks  LedgerCheck[]
+  ledgerEntries    LedgerEntry[]
+  bets             Bet[]
+  crashBets        CrashBet[]
+  originalsBets    OriginalsBet[]
+  providerSessions ProviderSession[]
+  seedPairs        SeedPair[]
+  missions         UserMission[]
+  notifications    Notification[]
+  refreshTokens    RefreshToken[]
+  ledgerChecks     LedgerCheck[]
 
   @@index([referredById])
   @@index([createdAt])
@@ -75,18 +76,18 @@ model User {
 }
 
 model RefreshToken {
-  id         String   @id @default(cuid())
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// SHA-256 of the token; the token itself is never stored.
-  tokenHash  String   @unique
-  expiresAt  DateTime
-  revokedAt  DateTime?
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  revokedAt    DateTime?
   /// Set when this token was rotated, so a replayed token can be detected.
   replacedById String?
-  userAgent  String?
-  ip         String?
-  createdAt  DateTime @default(now())
+  userAgent    String?
+  ip           String?
+  createdAt    DateTime  @default(now())
 
   @@index([userId])
   @@index([expiresAt])
@@ -98,14 +99,14 @@ enum OtpPurpose {
 }
 
 model EmailOtp {
-  id        String     @id @default(cuid())
-  email     String
-  purpose   OtpPurpose
-  codeHash  String
-  expiresAt DateTime
+  id         String     @id @default(cuid())
+  email      String
+  purpose    OtpPurpose
+  codeHash   String
+  expiresAt  DateTime
   consumedAt DateTime?
-  attempts  Int        @default(0)
-  createdAt DateTime   @default(now())
+  attempts   Int        @default(0)
+  createdAt  DateTime   @default(now())
 
   @@index([email, purpose])
   @@index([expiresAt])
@@ -153,13 +154,13 @@ model LedgerEntry {
 
 /// Result of the nightly balance == SUM(ledger) reconciliation.
 model LedgerCheck {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   userId        String
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   cachedBalance BigInt
   ledgerSum     BigInt
   resolvedAt    DateTime?
-  createdAt     DateTime @default(now())
+  createdAt     DateTime  @default(now())
 
   @@index([createdAt])
   @@index([resolvedAt])
@@ -200,9 +201,9 @@ model Round {
 
   /// Multipliers in force for this round, copied at open time so a later config change
   /// can never alter how an already-played round pays.
-  payouts   Json
+  payouts Json
 
-  betCount  Int    @default(0)
+  betCount    Int    @default(0)
   totalStaked BigInt @default(0)
   totalPaid   BigInt @default(0)
 
@@ -227,20 +228,20 @@ enum BetStatus {
 }
 
 model Bet {
-  id        String    @id @default(cuid())
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  roundId   String
-  round     Round     @relation(fields: [roundId], references: [id], onDelete: Cascade)
-  kind      BetKind
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roundId    String
+  round      Round     @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  kind       BetKind
   /// GREEN | RED | VIOLET | BIG | SMALL | 0-9
-  pick      String
-  amount    BigInt
-  payout    BigInt    @default(0)
+  pick       String
+  amount     BigInt
+  payout     BigInt    @default(0)
   multiplier Float?
-  status    BetStatus @default(PLACED)
-  createdAt DateTime  @default(now())
-  settledAt DateTime?
+  status     BetStatus @default(PLACED)
+  createdAt  DateTime  @default(now())
+  settledAt  DateTime?
 
   @@index([userId, createdAt])
   @@index([roundId, status])
@@ -285,20 +286,20 @@ model CrashRound {
 }
 
 model CrashBet {
-  id              String     @id @default(cuid())
-  userId          String
-  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  roundId         String
-  round           CrashRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
-  amount          BigInt
+  id            String     @id @default(cuid())
+  userId        String
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roundId       String
+  round         CrashRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  amount        BigInt
   /// Target set before the round starts; the server still stamps the actual cash-out.
-  autoCashOut     Float?
-  cashedOutAt     Float?
-  cashedOutAtMs   Int?
-  payout          BigInt     @default(0)
-  status          BetStatus  @default(PLACED)
-  createdAt       DateTime   @default(now())
-  settledAt       DateTime?
+  autoCashOut   Float?
+  cashedOutAt   Float?
+  cashedOutAtMs Int?
+  payout        BigInt     @default(0)
+  status        BetStatus  @default(PLACED)
+  createdAt     DateTime   @default(now())
+  settledAt     DateTime?
 
   @@unique([roundId, userId])
   @@index([userId, createdAt])
@@ -310,16 +311,16 @@ model CrashBet {
 /// CHECKPOINT_INTERVAL-th hash is kept. Any round's hash is recovered by hashing forward
 /// from the nearest checkpoint below it — at most a few hundred SHA-256 calls.
 model CrashChain {
-  id           String   @id @default(cuid())
+  id                 String    @id @default(cuid())
   /// SHA-256 of the first round that will be played; published before any round runs.
-  terminalHash String
-  salt         String
-  length       Int
-  checkpointInterval Int @default(1000)
+  terminalHash       String
+  salt               String
+  length             Int
+  checkpointInterval Int       @default(1000)
   /// Next index to play. Decrements; the chain is exhausted at -1.
-  cursor       Int
-  createdAt    DateTime @default(now())
-  retiredAt    DateTime?
+  cursor             Int
+  createdAt          DateTime  @default(now())
+  retiredAt          DateTime?
 
   checkpoints CrashChainCheckpoint[]
 }
@@ -396,15 +397,15 @@ model OriginalsBet {
 /// rows are never edited, so a round can always be replayed against the config it used.
 /// Nothing here is per-player or per-round: keys are global knobs only.
 model GameConfig {
-  id            String   @id @default(cuid())
+  id            String     @id @default(cuid())
   game          String
   key           String
   value         Json
-  effectiveFrom DateTime @default(now())
+  effectiveFrom DateTime   @default(now())
   changedById   String?
   changedBy     AdminUser? @relation(fields: [changedById], references: [id], onDelete: SetNull)
   note          String?
-  createdAt     DateTime @default(now())
+  createdAt     DateTime   @default(now())
 
   @@index([game, key, effectiveFrom])
 }
@@ -412,16 +413,16 @@ model GameConfig {
 /// A supplier of games. Our own games sit under the in-house vendor; the model exists
 /// so a catalogue can carry more than one supplier without a schema change.
 model GameVendor {
-  id           String  @id @default(cuid())
-  code         String  @unique
+  id           String   @id @default(cuid())
+  code         String   @unique
   name         String
   /// Which lobby section the vendor's games belong to: slot, video, chess, fish, sport…
   section      String
   logoUrl      String?
-  enabled      Boolean @default(true)
+  enabled      Boolean  @default(true)
   /// Taken off the board without being deleted; its games say so in the catalogue.
-  maintenance  Boolean @default(false)
-  displayOrder Int     @default(0)
+  maintenance  Boolean  @default(false)
+  displayOrder Int      @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -431,37 +432,80 @@ model GameVendor {
 }
 
 model GameCatalogEntry {
-  id           String  @id @default(cuid())
-  slug         String  @unique
+  id           String   @id @default(cuid())
+  slug         String   @unique
   name         String
   category     String
-  enabled      Boolean @default(true)
-  displayOrder Int     @default(0)
+  enabled      Boolean  @default(true)
+  displayOrder Int      @default(0)
   thumbnailUrl String?
-  minBet       BigInt  @default(10)
-  maxBet       BigInt  @default(10000)
+  minBet       BigInt   @default(10)
+  maxBet       BigInt   @default(10000)
   updatedAt    DateTime @updatedAt
 
   vendorId String?
   vendor   GameVendor? @relation(fields: [vendorId], references: [id], onDelete: SetNull)
 
   /// The supplier's own identifier for the game, when it has one.
-  gameCode String?
+  gameCode      String?
   /// Second artwork, used where a tile has a wide and a square crop.
   thumbnailUrl2 String?
   /// Lobby section. Falls back to `category` when it is not set.
-  section String?
+  section       String?
   /// Shown in the "recommended" rail.
-  popular Boolean @default(false)
+  popular       Boolean  @default(false)
   /// Taken off the board without being deleted.
-  maintenance Boolean @default(false)
+  maintenance   Boolean  @default(false)
   /// A published return figure for a game we do not run ourselves. For our own games the
   /// API ignores this and reports the figure the game actually uses, so a catalogue entry
   /// can never advertise a return the maths does not pay.
-  publishedRtp Decimal? @db.Decimal(5, 2)
+  publishedRtp  Decimal? @db.Decimal(5, 2)
 
   @@index([enabled, displayOrder])
   @@index([vendorId])
+}
+
+/// A player's session inside a supplier's game. The token is what the supplier quotes
+/// back on every wallet call, so a call can be tied to a player without the supplier
+/// ever learning our user ids.
+model ProviderSession {
+  id         String    @id @default(cuid())
+  token      String    @unique
+  userId     String
+  vendorCode String
+  gameCode   String
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  closedAt   DateTime?
+
+  user         User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions ProviderTransaction[]
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}
+
+/// Every coin movement a supplier asked for, keyed by their own reference.
+///
+/// The unique key is what makes a repeated call safe: suppliers retry, and a retried
+/// bet must not take the stake twice. A rollback finds the original by this reference.
+model ProviderTransaction {
+  id            String    @id @default(cuid())
+  sessionId     String
+  vendorCode    String
+  /// The supplier's identifier for this movement.
+  reference     String
+  kind          String
+  amount        BigInt
+  ledgerEntryId String?
+  roundRef      String?
+  rolledBackAt  DateTime?
+  createdAt     DateTime  @default(now())
+
+  session ProviderSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([vendorCode, reference])
+  @@index([sessionId, createdAt])
 }
 
 // ---------------------------------------------------------------------------
@@ -475,17 +519,17 @@ enum MissionCadence {
 }
 
 model Mission {
-  id          String         @id @default(cuid())
-  slug        String         @unique
-  title       String
-  description String
-  cadence     MissionCadence
+  id           String         @id @default(cuid())
+  slug         String         @unique
+  title        String
+  description  String
+  cadence      MissionCadence
   /// Rule the progress counter is evaluated against, e.g. { event: "BET", game: "colour", target: 10 }.
-  rule        Json
-  rewardCoins BigInt
-  enabled     Boolean        @default(true)
-  displayOrder Int           @default(0)
-  createdAt   DateTime       @default(now())
+  rule         Json
+  rewardCoins  BigInt
+  enabled      Boolean        @default(true)
+  displayOrder Int            @default(0)
+  createdAt    DateTime       @default(now())
 
   userMissions UserMission[]
 }
@@ -511,26 +555,26 @@ model UserMission {
 // ---------------------------------------------------------------------------
 
 model Banner {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   title        String
   imageUrl     String
   linkUrl      String?
-  enabled      Boolean  @default(true)
-  displayOrder Int      @default(0)
+  enabled      Boolean   @default(true)
+  displayOrder Int       @default(0)
   startsAt     DateTime?
   endsAt       DateTime?
-  updatedAt    DateTime @updatedAt
+  updatedAt    DateTime  @updatedAt
 }
 
 model Announcement {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   title     String
   body      String
-  enabled   Boolean  @default(true)
-  pinned    Boolean  @default(false)
+  enabled   Boolean   @default(true)
+  pinned    Boolean   @default(false)
   startsAt  DateTime?
   endsAt    DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 }
 
 model Page {
@@ -572,24 +616,24 @@ model Notification {
 }
 
 model PushToken {
-  id        String   @id @default(cuid())
-  userId    String
-  token     String   @unique
-  platform  String
-  createdAt DateTime @default(now())
+  id         String   @id @default(cuid())
+  userId     String
+  token      String   @unique
+  platform   String
+  createdAt  DateTime @default(now())
   lastSeenAt DateTime @default(now())
 
   @@index([userId])
 }
 
 model SupportTicket {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String?
   email     String?
   subject   String
   body      String
   handledAt DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
   @@index([handledAt, createdAt])
 }
@@ -606,17 +650,17 @@ enum AdminRole {
 }
 
 model AdminUser {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  passwordHash String
-  name         String
-  role         AdminRole @default(VIEWER)
+  id              String    @id @default(cuid())
+  email           String    @unique
+  passwordHash    String
+  name            String
+  role            AdminRole @default(VIEWER)
   /// TOTP secret. 2FA is mandatory: an admin cannot act until totpConfirmedAt is set.
-  totpSecret   String?
+  totpSecret      String?
   totpConfirmedAt DateTime?
-  disabledAt   DateTime?
-  lastLoginAt  DateTime?
-  createdAt    DateTime  @default(now())
+  disabledAt      DateTime?
+  lastLoginAt     DateTime?
+  createdAt       DateTime  @default(now())
 
   auditLogs   AuditLog[]
   gameConfigs GameConfig[]
@@ -624,7 +668,7 @@ model AdminUser {
 
 /// Append-only record of every admin write.
 model AuditLog {
-  id         String    @id @default(cuid())
+  id         String     @id @default(cuid())
   adminId    String?
   admin      AdminUser? @relation(fields: [adminId], references: [id], onDelete: SetNull)
   action     String
@@ -635,7 +679,7 @@ model AuditLog {
   reason     String?
   ip         String?
   userAgent  String?
-  createdAt  DateTime  @default(now())
+  createdAt  DateTime   @default(now())
 
   @@index([adminId, createdAt])
   @@index([entityType, entityId])
