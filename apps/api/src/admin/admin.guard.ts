@@ -41,7 +41,7 @@ export class AdminGuard implements CanActivate {
     const header = request.headers.authorization;
     if (!header?.startsWith('Bearer ')) throw new UnauthorizedException('Sign in to continue');
 
-    let payload: { sub: string; role: AdminRole; enrolmentOnly?: boolean };
+    let payload: { sub: string; role: AdminRole; enrolmentOnly?: boolean; iat?: number };
     try {
       payload = await this.jwt.verifyAsync(header.slice(7), {
         secret: this.config.getOrThrow<string>('adminJwtSecret'),
@@ -52,10 +52,33 @@ export class AdminGuard implements CanActivate {
 
     const admin = await this.prisma.adminUser.findUnique({
       where: { id: payload.sub },
-      select: { id: true, email: true, role: true, disabledAt: true, totpConfirmedAt: true },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        disabledAt: true,
+        totpConfirmedAt: true,
+        sessionsValidFrom: true,
+      },
     });
     if (!admin) throw new UnauthorizedException('Sign in to continue');
     if (admin.disabledAt) throw new ForbiddenException('That admin account is disabled');
+
+    // A token is only as current as the account it was cut for. Changing a password,
+    // changing a role, or signing out everywhere moves this line forward, and every
+    // token issued before it stops working — which is the only way to end an admin
+    // session before its eight hours are up.
+    //
+    // Both sides are compared in whole seconds because `iat` has no better resolution.
+    // Rounding the cutoff down rather than up matters: a token minted in the same
+    // second as the cutoff is kept, so signing in immediately after a password change
+    // works. The cost is that revocation takes effect from the following second, which
+    // is no help to a token stolen minutes or hours ago.
+    const issuedAt = payload.iat ?? 0;
+    const validFrom = Math.floor(admin.sessionsValidFrom.getTime() / 1000);
+    if (issuedAt < validFrom) {
+      throw new UnauthorizedException('That session has been ended, please sign in again');
+    }
 
     const allowEnrolment = this.reflector.getAllAndOverride<boolean>(ALLOW_ENROLMENT_KEY, [
       context.getHandler(),

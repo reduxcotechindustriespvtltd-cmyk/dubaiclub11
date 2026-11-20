@@ -16,6 +16,7 @@ import { Throttle } from '@nestjs/throttler';
 import { AdminRole } from '@prisma/client';
 import { AdminAuthService } from './admin-auth.service';
 import { AdminService } from './admin.service';
+import { AdminTeamService } from './admin-team.service';
 import { CatalogueAdminService } from './catalogue-admin.service';
 import { AuditService, type AuditContext } from './audit.service';
 import { ContentService } from '../content/content.service';
@@ -25,10 +26,15 @@ import { AdminGuard, AllowDuringEnrolment, RequireRole, type AdminRequest } from
 import {
   AdjustCoinsDto,
   AdminLoginDto,
+  AdminReasonDto,
   AnnouncementDto,
   BannerDto,
   BlockUserDto,
   CatalogueGameDto,
+  ChangeAdminPasswordDto,
+  InviteAdminDto,
+  SetAdminDisabledDto,
+  SetAdminRoleDto,
   PageDto,
   PushCampaignDto,
   SetConfigDto,
@@ -107,6 +113,7 @@ export class AdminController {
     private readonly content: ContentService,
     private readonly notifications: NotificationsService,
     private readonly referrals: ReferralsService,
+    private readonly team: AdminTeamService,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -413,5 +420,73 @@ export class AdminController {
     @Query('cursor') cursor?: string,
   ) {
     return this.audit.list({ entityType, entityId, action, adminId, cursor });
+  }
+
+  // --- Team ---------------------------------------------------------------
+  //
+  // Owner-only, because these routes decide who else can do anything. The service
+  // keeps the last active owner from being disabled or demoted, so this cannot be
+  // used to lock the whole organisation out.
+
+  @Get('team')
+  @RequireRole(AdminRole.OWNER)
+  teamList() {
+    return this.team.list();
+  }
+
+  @Post('team')
+  @RequireRole(AdminRole.OWNER)
+  invite(@Req() req: AdminRequest, @Body() dto: InviteAdminDto) {
+    return this.team.invite(dto, contextOf(req));
+  }
+
+  @Patch('team/:id/role')
+  @RequireRole(AdminRole.OWNER)
+  setRole(@Req() req: AdminRequest, @Param('id') id: string, @Body() dto: SetAdminRoleDto) {
+    return this.team.setRole(id, AdminRole[dto.role], dto.reason, contextOf(req));
+  }
+
+  @Patch('team/:id/disabled')
+  @RequireRole(AdminRole.OWNER)
+  setDisabled(
+    @Req() req: AdminRequest,
+    @Param('id') id: string,
+    @Body() dto: SetAdminDisabledDto,
+  ) {
+    return this.team.setDisabled(id, dto.disabled, dto.reason, contextOf(req));
+  }
+
+  @Post('team/:id/revoke-sessions')
+  @RequireRole(AdminRole.OWNER)
+  @HttpCode(200)
+  revokeSessions(@Req() req: AdminRequest, @Param('id') id: string, @Body() dto: AdminReasonDto) {
+    return this.team.revokeSessions(id, dto.reason, contextOf(req));
+  }
+
+  @Post('team/:id/reset-totp')
+  @RequireRole(AdminRole.OWNER)
+  @HttpCode(200)
+  resetTotp(@Req() req: AdminRequest, @Param('id') id: string, @Body() dto: AdminReasonDto) {
+    return this.team.resetTotp(id, dto.reason, contextOf(req));
+  }
+
+  // --- Your own account ---------------------------------------------------
+
+  /** Any signed-in admin, whatever their role: this only touches themselves. */
+  @Post('me/password')
+  @HttpCode(200)
+  changePassword(@Req() req: AdminRequest, @Body() dto: ChangeAdminPasswordDto) {
+    return this.team.changeOwnPassword(
+      req.admin.id,
+      dto.currentPassword,
+      dto.newPassword,
+      contextOf(req),
+    );
+  }
+
+  @Post('me/revoke-sessions')
+  @HttpCode(200)
+  revokeOwnSessions(@Req() req: AdminRequest) {
+    return this.team.revokeSessions(req.admin.id, 'Signed out of every session', contextOf(req));
   }
 }

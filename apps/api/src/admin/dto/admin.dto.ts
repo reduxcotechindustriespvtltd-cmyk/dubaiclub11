@@ -334,3 +334,59 @@ export class ReorderGamesDto {
   @IsString({ each: true })
   slugs!: string[];
 }
+
+export class InviteAdminDto {
+  @IsEmail()
+  email!: string;
+
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  name!: string;
+
+  /**
+   * OWNER is deliberately invitable. Somebody has to be able to hand over, and a
+   * rule against it only pushes the job into the database.
+   */
+  @IsIn(['VIEWER', 'SUPPORT', 'OPERATOR', 'OWNER'])
+  role!: 'VIEWER' | 'SUPPORT' | 'OPERATOR' | 'OWNER';
+}
+
+export class SetAdminRoleDto {
+  @IsIn(['VIEWER', 'SUPPORT', 'OPERATOR', 'OWNER'])
+  role!: 'VIEWER' | 'SUPPORT' | 'OPERATOR' | 'OWNER';
+
+  @IsString()
+  @MinLength(5)
+  @MaxLength(500)
+  reason!: string;
+}
+
+/** Every team action that is not a creation has to say why. */
+export class AdminReasonDto {
+  @IsString()
+  @MinLength(5)
+  @MaxLength(500)
+  reason!: string;
+}
+
+export class SetAdminDisabledDto extends AdminReasonDto {
+  @IsBoolean()
+  disabled!: boolean;
+}
+
+export class ChangeAdminPasswordDto {
+  @IsString()
+  @MaxLength(128)
+  currentPassword!: string;
+
+  /**
+   * Long rather than fiddly. A 12-character minimum with no composition rules beats
+   * eight characters that must contain a symbol, and these accounts carry a second
+   * factor regardless.
+   */
+  @IsString()
+  @MinLength(12)
+  @MaxLength(128)
+  newPassword!: string;
+}

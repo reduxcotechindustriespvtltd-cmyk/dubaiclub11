@@ -5,6 +5,8 @@ import * as bcrypt from 'bcrypt';
 import { authenticator } from 'otplib';
 import { AdminAuthService } from '../src/admin/admin-auth.service';
 import { AdminService } from '../src/admin/admin.service';
+import { AdminTeamService } from '../src/admin/admin-team.service';
+import { AdminGuard } from '../src/admin/admin.guard';
 import { AuditService } from '../src/admin/audit.service';
 import { EconomyService } from '../src/common/economy.service';
 import { GameConfigService } from '../src/games/game-config.service';
@@ -27,6 +29,8 @@ describe('admin', () => {
   let auth: AdminAuthService;
   let admin: AdminService;
   let audit: AuditService;
+  let team: AdminTeamService;
+  let jwt: JwtService;
 
   async function makeAdmin(email: string, confirmed: boolean) {
     const secret = authenticator.generateSecret();
@@ -53,7 +57,9 @@ describe('admin', () => {
     const service = prisma as unknown as PrismaService;
     const ledger = new LedgerService(service);
     audit = new AuditService(service);
-    auth = new AdminAuthService(service, new JwtService({}), config, audit);
+    jwt = new JwtService({});
+    auth = new AdminAuthService(service, jwt, config, audit);
+    team = new AdminTeamService(service, audit, config);
     admin = new AdminService(
       service,
       ledger,
@@ -308,6 +314,270 @@ describe('admin', () => {
       expect(detail.balance).toBe('777');
       expect(detail.ledgerSum).toBe('500');
       expect(detail.balanceMatchesLedger).toBe(false);
+    });
+  });
+
+  describe('locking out guessers', () => {
+    it('locks the account after repeated misses and says how long for', async () => {
+      await makeAdmin('guessed@test.local', true);
+
+      // Five wrong codes. The per-IP throttle sits in front of this in production;
+      // the lock is what survives the attacker changing address.
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        await auth.login('guessed@test.local', 'correct-horse', '000000').catch(() => undefined);
+      }
+
+      await expect(
+        auth.login('guessed@test.local', 'correct-horse', '000000'),
+      ).rejects.toThrow(/Too many failed sign-ins.*15 minutes/);
+    });
+
+    it('refuses the right code too while the lock holds', async () => {
+      const account = await makeAdmin('locked@test.local', true);
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        await auth.login('locked@test.local', 'correct-horse', '000000').catch(() => undefined);
+      }
+
+      const valid = authenticator.generate(account.totpSecret as string);
+      await expect(auth.login('locked@test.local', 'correct-horse', valid)).rejects.toThrow(
+        /Too many failed sign-ins/,
+      );
+    });
+
+    it('lets the account back in once the lock has passed', async () => {
+      const account = await makeAdmin('released@test.local', true);
+      await prisma.adminUser.update({
+        where: { id: account.id },
+        data: { lockedUntil: new Date(Date.now() - 1000), failedAttempts: 0 },
+      });
+
+      const valid = authenticator.generate(account.totpSecret as string);
+      expect((await auth.login('released@test.local', 'correct-horse', valid)).status).toBe('OK');
+    });
+
+    it('does not leak the lock to somebody without the password', async () => {
+      await makeAdmin('quiet@test.local', true);
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        await auth.login('quiet@test.local', 'correct-horse', '000000').catch(() => undefined);
+      }
+
+      const message = await auth
+        .login('quiet@test.local', 'wrong-password', '000000')
+        .catch((error: Error) => error.message);
+      expect(message).toBe('Email, password or code is incorrect');
+    });
+
+    it('writes the lock to the audit log', async () => {
+      const account = await makeAdmin('audited-lock@test.local', true);
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        await auth.login('audited-lock@test.local', 'correct-horse', '000000').catch(() => undefined);
+      }
+
+      const locked = await audit.list({ adminId: account.id, action: 'admin.login.locked' });
+      expect(locked).toHaveLength(1);
+    });
+
+    it('records a wrong password, not only a wrong code', async () => {
+      const account = await makeAdmin('sprayed@test.local', true);
+      await auth.login('sprayed@test.local', 'not-the-password', undefined).catch(() => undefined);
+
+      const entries = await audit.list({ adminId: account.id, action: 'admin.login.failed' });
+      expect(entries).toHaveLength(1);
+      expect(entries[0]?.reason).toBe('Incorrect password');
+    });
+  });
+
+  describe('two-factor codes', () => {
+    it('refuses a code that has already been used', async () => {
+      const account = await makeAdmin('replay@test.local', true);
+      const code = authenticator.generate(account.totpSecret as string);
+
+      expect((await auth.login('replay@test.local', 'correct-horse', code)).status).toBe('OK');
+
+      // Same six digits, still inside their window, and now worthless.
+      await expect(auth.login('replay@test.local', 'correct-horse', code)).rejects.toThrow(
+        /incorrect/,
+      );
+    });
+
+    it('counts a replayed code as a failed attempt', async () => {
+      const account = await makeAdmin('replay-count@test.local', true);
+      const code = authenticator.generate(account.totpSecret as string);
+      await auth.login('replay-count@test.local', 'correct-horse', code);
+      await auth.login('replay-count@test.local', 'correct-horse', code).catch(() => undefined);
+
+      const after = await prisma.adminUser.findUniqueOrThrow({ where: { id: account.id } });
+      expect(after.failedAttempts).toBe(1);
+    });
+  });
+
+  describe('ending sessions', () => {
+    /** The guard, driven directly: it is where a revoked token is turned away. */
+    async function guardAccepts(token: string): Promise<boolean> {
+      const guard = new AdminGuard(jwt, config, prisma as unknown as PrismaService, {
+        getAllAndOverride: () => undefined,
+      } as never);
+      const request = { headers: { authorization: `Bearer ${token}` } };
+      const context = {
+        switchToHttp: () => ({ getRequest: () => request }),
+        getHandler: () => undefined,
+        getClass: () => undefined,
+      } as never;
+      return guard.canActivate(context).then(
+        () => true,
+        () => false,
+      );
+    }
+
+    it('turns away a token issued before the account was signed out', async () => {
+      const account = await makeAdmin('revoked@test.local', true);
+      const code = authenticator.generate(account.totpSecret as string);
+      const signedIn = await auth.login('revoked@test.local', 'correct-horse', code);
+      const token = (signedIn as { accessToken: string }).accessToken;
+
+      expect(await guardAccepts(token)).toBe(true);
+
+      // A second in the future, because `iat` has only second resolution and a
+      // revocation in the same second as the sign-in would otherwise be a no-op.
+      await prisma.adminUser.update({
+        where: { id: account.id },
+        data: { sessionsValidFrom: new Date(Date.now() + 1000) },
+      });
+
+      expect(await guardAccepts(token)).toBe(false);
+    });
+  });
+
+  describe('the team', () => {
+    const owner = { adminId: null as string | null, ip: '127.0.0.1' };
+
+    it('invites an admin and returns a password exactly once', async () => {
+      const result = await team.invite(
+        { email: 'New.Person@test.local', name: 'New Person', role: 'SUPPORT' },
+        owner,
+      );
+
+      expect(result.admin.email).toBe('new.person@test.local');
+      expect(result.temporaryPassword).toHaveLength(24);
+      expect(result.admin.totpConfirmedAt).toBeNull();
+
+      const stored = await prisma.adminUser.findUniqueOrThrow({ where: { id: result.admin.id } });
+      expect(stored.passwordHash).not.toContain(result.temporaryPassword);
+      expect(await bcrypt.compare(result.temporaryPassword, stored.passwordHash)).toBe(true);
+    });
+
+    it('refuses a duplicate email', async () => {
+      await team.invite({ email: 'twice@test.local', name: 'Twice', role: 'VIEWER' }, owner);
+      await expect(
+        team.invite({ email: 'twice@test.local', name: 'Twice', role: 'VIEWER' }, owner),
+      ).rejects.toThrow(/already exists/);
+    });
+
+    it('will not disable the last active owner', async () => {
+      await prisma.adminUser.deleteMany({ where: { role: 'OWNER' } });
+      const last = await makeAdmin('last-owner@test.local', true);
+
+      await expect(
+        team.setDisabled(last.id, true, 'Tidying up', { adminId: null, ip: '::1' }),
+      ).rejects.toThrow(/last active owner/);
+    });
+
+    it('will not demote the last active owner either', async () => {
+      await prisma.adminUser.deleteMany({ where: { role: 'OWNER' } });
+      const last = await makeAdmin('sole-owner@test.local', true);
+
+      await expect(
+        team.setRole(last.id, 'VIEWER', 'Tidying up', { adminId: null, ip: '::1' }),
+      ).rejects.toThrow(/last active owner/);
+    });
+
+    it('allows the demotion once a second owner exists', async () => {
+      await prisma.adminUser.deleteMany({ where: { role: 'OWNER' } });
+      const first = await makeAdmin('owner-one@test.local', true);
+      await makeAdmin('owner-two@test.local', true);
+
+      const updated = await team.setRole(first.id, 'VIEWER', 'Handing over', {
+        adminId: null,
+        ip: '::1',
+      });
+      expect(updated.role).toBe('VIEWER');
+    });
+
+    it('stops an owner disabling or demoting themselves', async () => {
+      await prisma.adminUser.deleteMany({ where: { role: 'OWNER' } });
+      const self = await makeAdmin('self@test.local', true);
+      await makeAdmin('spare-owner@test.local', true);
+      const asSelf = { adminId: self.id, ip: '::1' };
+
+      await expect(team.setDisabled(self.id, true, 'Oops', asSelf)).rejects.toThrow(
+        /cannot disable your own account/,
+      );
+      await expect(team.setRole(self.id, 'VIEWER', 'Oops', asSelf)).rejects.toThrow(
+        /cannot change your own role/,
+      );
+    });
+
+    it('ends the account\'s sessions when its role changes', async () => {
+      await prisma.adminUser.deleteMany({ where: { role: 'OWNER' } });
+      const target = await makeAdmin('demoted@test.local', true);
+      await makeAdmin('other-owner@test.local', true);
+      const before = target.sessionsValidFrom;
+
+      await team.setRole(target.id, 'SUPPORT', 'Role change', { adminId: null, ip: '::1' });
+
+      const after = await prisma.adminUser.findUniqueOrThrow({ where: { id: target.id } });
+      expect(after.sessionsValidFrom.getTime()).toBeGreaterThan(before.getTime());
+    });
+
+    it('clears the second factor so a lost phone can be replaced', async () => {
+      const account = await makeAdmin('lost-phone@test.local', true);
+      await team.resetTotp(account.id, 'Lost their phone', { adminId: null, ip: '::1' });
+
+      const after = await prisma.adminUser.findUniqueOrThrow({ where: { id: account.id } });
+      expect(after.totpSecret).toBeNull();
+      expect(after.totpConfirmedAt).toBeNull();
+      expect(after.sessionsValidFrom.getTime()).toBeGreaterThan(
+        account.sessionsValidFrom.getTime(),
+      );
+
+      // And the account is back to enrolling, not signed out for good.
+      expect((await auth.login('lost-phone@test.local', 'correct-horse', undefined)).status).toBe(
+        'ENROLMENT_REQUIRED',
+      );
+    });
+
+    it('changes a password only with the current one, and signs the admin out', async () => {
+      const account = await makeAdmin('rotating@test.local', true);
+      const asSelf = { adminId: account.id, ip: '::1' };
+
+      await expect(
+        team.changeOwnPassword(account.id, 'wrong', 'a-much-longer-password', asSelf),
+      ).rejects.toThrow(/not your current password/);
+
+      await expect(
+        team.changeOwnPassword(account.id, 'correct-horse', 'correct-horse', asSelf),
+      ).rejects.toThrow(/must be different/);
+
+      await team.changeOwnPassword(account.id, 'correct-horse', 'a-much-longer-password', asSelf);
+
+      const after = await prisma.adminUser.findUniqueOrThrow({ where: { id: account.id } });
+      expect(await bcrypt.compare('a-much-longer-password', after.passwordHash)).toBe(true);
+      expect(after.sessionsValidFrom.getTime()).toBeGreaterThan(
+        account.sessionsValidFrom.getTime(),
+      );
+    });
+
+    it('writes every team change to the audit log', async () => {
+      const account = await makeAdmin('watched-team@test.local', true);
+      await team.revokeSessions(account.id, 'Laptop was stolen', { adminId: null, ip: '::1' });
+
+      const entries = await audit.list({
+        entityType: 'AdminUser',
+        entityId: account.id,
+        action: 'admin.team.sessions.revoked',
+      });
+      expect(entries).toHaveLength(1);
+      expect(entries[0]?.reason).toBe('Laptop was stolen');
     });
   });
 });

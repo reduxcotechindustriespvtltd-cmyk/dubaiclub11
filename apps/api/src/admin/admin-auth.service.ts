@@ -18,6 +18,18 @@ export interface AdminContext {
 
 const CREDENTIALS_MESSAGE = 'Email, password or code is incorrect';
 
+/** Consecutive failures of either factor before the account stops answering. */
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCK_MINUTES = 15;
+
+/**
+ * How many 30-second steps either side of now a code may come from. One step covers
+ * an authenticator whose clock has drifted, which is common enough to matter; it is
+ * safe to allow only because a step is accepted once (see `verifyTotp`).
+ */
+authenticator.options = { window: 1 };
+const STEP_SECONDS = 30;
+
 /**
  * Admin sign-in. Two-factor is mandatory, not optional: an account without a confirmed
  * TOTP secret can complete enrolment and nothing else, and `AdminGuard` refuses every
@@ -46,8 +58,22 @@ export class AdminAuthService {
     const hash =
       admin?.passwordHash ?? '$2b$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidin';
     const passwordOk = await bcrypt.compare(password, hash);
-    if (!admin || !passwordOk) throw new UnauthorizedException(CREDENTIALS_MESSAGE);
+    if (!admin || !passwordOk) {
+      // Recorded even though the response is identical either way: a password spray
+      // across several accounts is invisible unless the misses are written down.
+      if (admin) await this.recordFailure(admin, 'Incorrect password', context);
+      throw new UnauthorizedException(CREDENTIALS_MESSAGE);
+    }
     if (admin.disabledAt) throw new ForbiddenException('That admin account is disabled');
+
+    // Checked after the password rather than before it, so somebody who does not have
+    // the password cannot learn which accounts are locked, or lock one deliberately.
+    const lockedFor = this.lockedMinutes(admin);
+    if (lockedFor > 0) {
+      throw new ForbiddenException(
+        `Too many failed sign-ins. Try again in ${lockedFor} minute${lockedFor === 1 ? '' : 's'}.`,
+      );
+    }
 
     // Enrolment: the account exists but has never confirmed a second factor.
     if (!admin.totpConfirmedAt) {
@@ -58,22 +84,21 @@ export class AdminAuthService {
     }
 
     if (!totpCode) return { status: 'TOTP_REQUIRED' as const };
-    if (!this.checkTotp(admin.totpSecret, totpCode)) {
-      await this.audit.record({
-        adminId: admin.id,
-        action: 'admin.login.failed',
-        entityType: 'AdminUser',
-        entityId: admin.id,
-        reason: 'Incorrect two-factor code',
-        ip: context.ip,
-        userAgent: context.userAgent,
-      });
+
+    const step = this.verifyTotp(admin.totpSecret, admin.lastTotpStep, totpCode);
+    if (step === null) {
+      await this.recordFailure(admin, 'Incorrect or reused two-factor code', context);
       throw new UnauthorizedException(CREDENTIALS_MESSAGE);
     }
 
     await this.prisma.adminUser.update({
       where: { id: admin.id },
-      data: { lastLoginAt: new Date() },
+      data: {
+        lastLoginAt: new Date(),
+        lastTotpStep: step,
+        failedAttempts: 0,
+        lockedUntil: null,
+      },
     });
     await this.audit.record({
       adminId: admin.id,
@@ -108,13 +133,13 @@ export class AdminAuthService {
   async confirmEnrolment(adminId: string, code: string, context: AdminContext = {}) {
     const admin = await this.prisma.adminUser.findUniqueOrThrow({ where: { id: adminId } });
     if (admin.totpConfirmedAt) throw new ForbiddenException('Two-factor is already set up');
-    if (!this.checkTotp(admin.totpSecret, code)) {
-      throw new UnauthorizedException('That code is not valid');
-    }
+
+    const step = this.verifyTotp(admin.totpSecret, admin.lastTotpStep, code);
+    if (step === null) throw new UnauthorizedException('That code is not valid');
 
     const confirmed = await this.prisma.adminUser.update({
       where: { id: adminId },
-      data: { totpConfirmedAt: new Date(), lastLoginAt: new Date() },
+      data: { totpConfirmedAt: new Date(), lastLoginAt: new Date(), lastTotpStep: step },
     });
     await this.audit.record({
       adminId,
@@ -136,13 +161,69 @@ export class AdminAuthService {
     };
   }
 
-  private checkTotp(secret: string | null, code: string): boolean {
-    if (!secret) return false;
+  /**
+   * Returns the 30-second step the code belongs to, or null if it is wrong, malformed,
+   * or has already been used.
+   *
+   * Accepting a code only once is what makes the drift window safe. Without it, a code
+   * read over somebody's shoulder, or left in a proxy log, stays usable for as long as
+   * the window lasts.
+   */
+  private verifyTotp(secret: string | null, lastStep: number | null, code: string): number | null {
+    if (!secret) return null;
+
+    let delta: number | null;
     try {
-      return authenticator.check(code, secret);
+      delta = authenticator.checkDelta(code, secret);
     } catch {
-      return false;
+      return null;
     }
+    if (delta === null) return null;
+
+    const step = Math.floor(Date.now() / 1000 / STEP_SECONDS) + delta;
+    if (lastStep !== null && step <= lastStep) return null;
+    return step;
+  }
+
+  /** Minutes remaining on a lock, or 0 when the account is not locked. */
+  private lockedMinutes(admin: AdminUser): number {
+    if (!admin.lockedUntil) return 0;
+    const remaining = admin.lockedUntil.getTime() - Date.now();
+    return remaining > 0 ? Math.ceil(remaining / 60_000) : 0;
+  }
+
+  /**
+   * Counts a miss and locks the account once they pile up.
+   *
+   * The per-IP throttle in front of this route already slows a single attacker down;
+   * this is what stops the same guessing spread across many addresses, which the
+   * throttle cannot see.
+   */
+  private async recordFailure(
+    admin: AdminUser,
+    reason: string,
+    context: AdminContext,
+  ): Promise<void> {
+    const attempts = admin.failedAttempts + 1;
+    const locking = attempts >= MAX_FAILED_ATTEMPTS;
+
+    await this.prisma.adminUser.update({
+      where: { id: admin.id },
+      data: {
+        failedAttempts: locking ? 0 : attempts,
+        lockedUntil: locking ? new Date(Date.now() + LOCK_MINUTES * 60_000) : admin.lockedUntil,
+      },
+    });
+
+    await this.audit.record({
+      adminId: admin.id,
+      action: locking ? 'admin.login.locked' : 'admin.login.failed',
+      entityType: 'AdminUser',
+      entityId: admin.id,
+      reason: locking ? `${reason} — locked for ${LOCK_MINUTES} minutes` : reason,
+      ip: context.ip,
+      userAgent: context.userAgent,
+    });
   }
 
   private sign(admin: AdminUser, expiresIn: string, enrolmentOnly: boolean): Promise<string> {

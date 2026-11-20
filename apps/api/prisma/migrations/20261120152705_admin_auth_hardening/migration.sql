@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "AdminUser" ADD COLUMN     "failedAttempts" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "lastTotpStep" INTEGER,
+ADD COLUMN     "lockedUntil" TIMESTAMP(3),
+ADD COLUMN     "sessionsValidFrom" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;

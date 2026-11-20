@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AdminAuthController, AdminController } from './admin.controller';
 import { AdminAuthService } from './admin-auth.service';
 import { AdminService } from './admin.service';
+import { AdminTeamService } from './admin-team.service';
 import { CatalogueAdminService } from './catalogue-admin.service';
 import { AuditService } from './audit.service';
 import { AdminGuard } from './admin.guard';
@@ -18,6 +19,7 @@ import { GameConfigService } from '../games/game-config.service';
   providers: [
     AdminAuthService,
     AdminService,
+    AdminTeamService,
     CatalogueAdminService,
     AuditService,
     AdminGuard,

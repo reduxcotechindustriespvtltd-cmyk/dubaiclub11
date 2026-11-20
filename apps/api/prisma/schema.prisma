@@ -681,8 +681,19 @@ model AdminUser {
   /// TOTP secret. 2FA is mandatory: an admin cannot act until totpConfirmedAt is set.
   totpSecret      String?
   totpConfirmedAt DateTime?
+  /// The last TOTP step this account signed in with. A code is accepted once: the
+  /// window exists for clock drift, not for a second use of the same six digits.
+  lastTotpStep    Int?
   disabledAt      DateTime?
   lastLoginAt     DateTime?
+  /// Consecutive failed sign-ins, of either factor. Cleared by a success.
+  failedAttempts  Int       @default(0)
+  /// Set once failedAttempts crosses the threshold; sign-in is refused until it passes.
+  lockedUntil     DateTime?
+  /// Tokens issued before this moment are refused. Moving it forward signs the
+  /// account out everywhere, which is the only way to end a session before its
+  /// eight hours are up.
+  sessionsValidFrom DateTime @default(now())
   createdAt       DateTime  @default(now())
 
   auditLogs   AuditLog[]
