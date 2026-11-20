@@ -7,13 +7,13 @@ export function ThemeToggle() {
   const [light, setLight] = useState(false);
 
   useEffect(() => {
-    setLight(document.documentElement.classList.contains('light'));
+    setLight(!document.documentElement.classList.contains('dark'));
   }, []);
 
   function toggle() {
     const next = !light;
     setLight(next);
-    document.documentElement.classList.toggle('light', next);
+    document.documentElement.classList.toggle('dark', !next);
     try {
       localStorage.setItem('gz-theme', next ? 'light' : 'dark');
     } catch {

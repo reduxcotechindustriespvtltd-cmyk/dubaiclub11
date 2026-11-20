@@ -2,54 +2,85 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  ColourIcon,
-  HomeIcon,
-  MissionsIcon,
-  ProfileIcon,
-  RanksIcon,
-  WalletIcon,
-} from './icons';
+import { Coins, House, Target, Trophy, UserRound } from 'lucide-react';
 
-const ITEMS = [
-  { href: '/', label: 'Lobby', Icon: HomeIcon },
-  { href: '/games/colour/1m', label: 'Colour', Icon: ColourIcon },
-  { href: '/missions', label: 'Missions', Icon: MissionsIcon },
-  { href: '/leaderboard', label: 'Ranks', Icon: RanksIcon },
-  { href: '/wallet', label: 'Wallet', Icon: WalletIcon },
-  { href: '/profile', label: 'Profile', Icon: ProfileIcon },
+/** The auth screens bring their own header and have no use for the site's chrome. */
+const BARE_ROUTES = ['/login', '/register'];
+
+const LEFT = [
+  { href: '/', label: 'Home', Icon: House },
+  { href: '/missions', label: 'Activity', Icon: Target },
+];
+
+const RIGHT = [
+  { href: '/leaderboard', label: 'Ranks', Icon: Trophy },
+  { href: '/profile', label: 'Account', Icon: UserRound },
 ];
 
 export function BottomNav() {
   const pathname = usePathname();
 
+  if (BARE_ROUTES.includes(pathname)) return null;
+
+  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+
   return (
-    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface-raised/92 backdrop-blur-xl">
-      <ul className="mx-auto flex max-w-screen-sm">
-        {ITEMS.map((item) => {
-          const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
-          return (
-            <li key={item.href} className="flex-1">
-              <Link
-                href={item.href}
-                aria-current={active ? 'page' : undefined}
-                className={`flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold tracking-wide transition-colors ${
-                  active ? 'text-game-violet' : 'text-ink-muted'
-                }`}
-              >
-                <span
-                  className={`grid h-7 w-11 place-items-center rounded-full transition-colors ${
-                    active ? 'bg-game-violet/15' : ''
-                  }`}
-                >
-                  <item.Icon className="h-[19px] w-[19px]" />
-                </span>
-                {item.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 bg-surface-raised shadow-[0_-1px_0_rgb(var(--line))]">
+      <div className="mx-auto flex max-w-screen-sm items-end">
+        {LEFT.map((item) => (
+          <Tab key={item.href} {...item} active={isActive(item.href)} />
+        ))}
+
+        {/* The raised middle button: the one place coins are given away. */}
+        <div className="relative flex-1">
+          <Link
+            href="/wallet"
+            className="absolute -top-7 left-1/2 flex w-[5.5rem] -translate-x-1/2 flex-col items-center"
+          >
+            <span
+              className="grid h-14 w-14 place-items-center rounded-full text-white shadow-[0_6px_16px_rgba(232,90,80,0.45)]"
+              style={{
+                backgroundImage:
+                  'linear-gradient(140deg, rgb(var(--brand-from)), rgb(var(--brand-to)))',
+              }}
+            >
+              <Coins className="h-7 w-7" />
+            </span>
+            <span className="mt-1 whitespace-nowrap text-[11px] font-bold text-brand">
+              Free coins
+            </span>
+          </Link>
+        </div>
+
+        {RIGHT.map((item) => (
+          <Tab key={item.href} {...item} active={isActive(item.href)} />
+        ))}
+      </div>
     </nav>
+  );
+}
+
+function Tab({
+  href,
+  label,
+  Icon,
+  active,
+}: {
+  href: string;
+  label: string;
+  Icon: typeof House;
+  active: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? 'page' : undefined}
+      className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-semibold transition-colors ${
+        active ? 'text-brand' : 'text-ink-muted'
+      }`}
+    >
+      <Icon className="h-[22px] w-[22px]" />
+      {label}
+    </Link>
   );
 }

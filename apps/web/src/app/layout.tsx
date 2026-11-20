@@ -22,14 +22,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0b0e14',
+  themeColor: '#e85a50',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
 };
 
 /** Applies the saved theme before first paint so the page never flashes the wrong one. */
-const themeScript = `try{var t=localStorage.getItem('gz-theme');if(t==='light')document.documentElement.classList.add('light')}catch(e){}`;
+const themeScript = `try{var t=localStorage.getItem('gz-theme');if(t==='dark')document.documentElement.classList.add('dark')}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -42,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <AuthSheetProvider>
             <div className="mx-auto flex min-h-dvh w-full max-w-screen-sm flex-col">
               <SiteHeader />
-              <main className="flex-1 pb-20">{children}</main>
+              <main className="flex-1">{children}</main>
               <SiteFooter />
             </div>
             <BottomNav />

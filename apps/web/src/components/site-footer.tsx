@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { COIN_NOTICE } from '@gamezone/shared';
 
 const LINKS = [
@@ -9,7 +12,15 @@ const LINKS = [
   { href: '/help', label: 'Help' },
 ];
 
+
+/** The auth screens bring their own header and have no use for the site's chrome. */
+const BARE_ROUTES = ['/login', '/register'];
+
 export function SiteFooter() {
+  const pathname = usePathname();
+
+  if (BARE_ROUTES.includes(pathname)) return null;
+
   return (
     <footer className="mt-8 border-t border-line px-4 py-6 text-xs text-ink-muted">
       {/* Required notice. It appears here, on the signup screen and in the Terms. */}

@@ -1,49 +1,71 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { formatCoins } from '@/lib/format';
 import { BrandMark, CoinIcon } from './icons';
 import { SoundToggle } from './sound-toggle';
 import { ThemeToggle } from './theme-toggle';
 
+/** The auth screens bring their own header and have no use for the site's chrome. */
+const BARE_ROUTES = ['/login', '/register'];
+
 export function SiteHeader() {
   const { player, loading } = useAuth();
+  const pathname = usePathname();
+
+  if (BARE_ROUTES.includes(pathname)) return null;
 
   return (
-    <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface/85 px-4 py-3 backdrop-blur-md">
+    <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-surface-raised px-4 py-2.5 shadow-[0_1px_0_rgb(var(--line))]">
       <Link href="/" className="flex items-center gap-2">
         <BrandMark className="h-8 w-8" />
-        <span className="text-lg font-extrabold tracking-tight">
-          Game<span className="text-game-violet">Zone</span>
-        </span>
+        <span className="text-[18px] font-extrabold tracking-tight text-brand">GameZone</span>
       </Link>
 
-      <div className="flex items-center gap-2">
-        <SoundToggle />
-        <ThemeToggle />
+      <div className="flex items-center gap-1.5">
         {loading ? (
           <div className="skeleton h-9 w-28 rounded-full" />
         ) : player ? (
-          <Link
-            href="/wallet"
-            data-testid="balance"
-            className="flex items-center gap-1.5 rounded-full border border-line bg-surface-raised py-1.5 pl-3 pr-1.5 text-sm font-bold tabular"
-          >
-            <CoinIcon className="h-[17px] w-[17px] text-game-gold" />
-            {formatCoins(player.balance)}
-            <span
-              aria-hidden
-              className="grid h-6 w-6 place-items-center rounded-full bg-game-violet text-white"
+          <>
+            <SoundToggle />
+            <Link
+              href="/wallet"
+              data-testid="balance"
+              className="flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-soft py-1.5 pl-3 pr-1.5 text-sm font-bold tabular text-brand"
             >
-              +
-            </span>
-          </Link>
+              <CoinIcon className="h-[17px] w-[17px]" />
+              {formatCoins(player.balance)}
+              <span
+                aria-hidden
+                className="grid h-6 w-6 place-items-center rounded-full bg-brand text-white"
+              >
+                +
+              </span>
+            </Link>
+          </>
         ) : (
-          <Link href="/login" className="btn-primary px-4 py-1.5 text-sm">
-            Sign in
-          </Link>
+          <>
+            <Link
+              href="/login"
+              className="whitespace-nowrap rounded-md border border-line px-3.5 py-2 text-sm font-bold text-ink"
+            >
+              Log in
+            </Link>
+            <Link
+              href="/register"
+              className="whitespace-nowrap rounded-md px-3.5 py-2 text-sm font-bold text-white"
+              style={{
+                backgroundImage:
+                  'linear-gradient(100deg, rgb(var(--brand-from)), rgb(var(--brand-to)))',
+              }}
+            >
+              Register
+            </Link>
+          </>
         )}
+        <ThemeToggle />
       </div>
     </header>
   );

@@ -3,14 +3,23 @@
 import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Gift,
+  Mail,
+  Megaphone,
+  Star,
+  Target,
+  Ticket,
+  Trophy,
+} from 'lucide-react';
 import { COIN_NOTICE } from '@gamezone/shared';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
-import { useCountdown } from '@/lib/use-colour-round';
-import { formatCountdown } from '@/lib/format';
+import { formatCoins } from '@/lib/format';
 import { GameCover, gameTagline } from '@/components/game-cover';
 import { useAuthSheet } from '@/components/auth-sheet';
-import { SectionHeading } from '@/components/ui';
 
 interface CatalogEntry {
   slug: string;
@@ -24,14 +33,12 @@ interface Announcement {
   body: string;
 }
 
-const CATEGORY_LABEL: Record<string, string> = {
-  colour: 'Colour prediction',
-  crash: 'Crash',
-  originals: 'Originals',
-};
-
-/** The order categories appear in, whatever order the catalogue returns them. */
-const CATEGORY_ORDER = ['colour', 'crash', 'originals'];
+interface LeaderRow {
+  rank: number;
+  username: string;
+  displayName: string | null;
+  coinsWon: string;
+}
 
 const HREF: Record<string, string> = {
   'colour-30s': '/games/colour/30s',
@@ -60,10 +67,40 @@ const FALLBACK: CatalogEntry[] = [
   { slug: 'keno', name: 'Keno', category: 'originals' },
 ];
 
+const CATEGORIES = [
+  { key: 'all', label: 'Lobby' },
+  { key: 'colour', label: 'Colour' },
+  { key: 'crash', label: 'Crash' },
+  { key: 'originals', label: 'Originals' },
+];
+
+const SECTIONS = [
+  {
+    key: 'colour',
+    title: 'Colour prediction',
+    blurb: 'Every round publishes its hash before betting opens, and its seed afterwards.',
+    icon: <Ticket className="h-7 w-7 text-brand" />,
+  },
+  {
+    key: 'crash',
+    title: 'Crash',
+    blurb: 'One published hash chain fixes every round before the first one is played.',
+    icon: <Trophy className="h-7 w-7 text-brand" />,
+  },
+  {
+    key: 'originals',
+    title: 'Originals',
+    blurb: 'Your own client seed, a hashed server seed and a nonce decide every result.',
+    icon: <Star className="h-7 w-7 text-brand" />,
+  },
+];
+
 export default function LobbyPage() {
   const { player, loading } = useAuth();
   const [games, setGames] = useState<CatalogEntry[] | null>(null);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [leaders, setLeaders] = useState<LeaderRow[]>([]);
+  const [category, setCategory] = useState('all');
 
   useEffect(() => {
     void api<CatalogEntry[]>('/content/games')
@@ -72,75 +109,44 @@ export default function LobbyPage() {
     void api<Announcement[]>('/content/announcements')
       .then(setAnnouncements)
       .catch(() => setAnnouncements([]));
+    void api<LeaderRow[]>('/leaderboard/daily?take=10')
+      .then(setLeaders)
+      .catch(() => setLeaders([]));
   }, []);
 
   const catalogue = games ?? FALLBACK;
-  const byCategory = catalogue.reduce<Record<string, CatalogEntry[]>>((acc, game) => {
-    (acc[game.category] ??= []).push(game);
-    return acc;
-  }, {});
-  // Skyward leads when it is in the catalogue; otherwise whatever the first playable game is.
-  const featured =
-    catalogue.find((game) => game.slug === 'skyward' && HREF[game.slug]) ??
-    catalogue.find((game) => HREF[game.slug]);
-
-  const categories = Object.keys(byCategory).sort(
-    (a, b) =>
-      (CATEGORY_ORDER.indexOf(a) + 1 || 99) - (CATEGORY_ORDER.indexOf(b) + 1 || 99),
-  );
+  const signedIn = Boolean(player);
+  const shown = SECTIONS.filter((section) => category === 'all' || section.key === category);
 
   return (
-    <div className="space-y-6 px-4 py-4">
-      {/* Reading the URL opts a page out of prerendering unless it sits behind a
-          boundary, and the lobby is worth prerendering. */}
+    <div className="space-y-4 bg-surface pb-4">
       <Suspense fallback={null}>
-        <GateHandoff signedIn={Boolean(player)} loading={loading} />
+        <GateHandoff signedIn={signedIn} loading={loading} />
       </Suspense>
 
-      {player ? null : <SignUpHero />}
+      <AnnouncementBar announcement={announcements[0]} />
+      <Banner signedIn={signedIn} />
+      <QuickTiles />
+      <CategoryStrip active={category} onChange={setCategory} />
 
-      {announcements.length > 0 ? (
-        <section className="card flex items-start gap-3 p-4">
-          <span aria-hidden className="text-lg">
-            📣
-          </span>
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold">{announcements[0]?.title}</h2>
-            <p className="mt-0.5 text-sm text-ink-muted">{announcements[0]?.body}</p>
-          </div>
-        </section>
+      {category === 'all' ? (
+        <Recommended games={catalogue} signedIn={signedIn} />
       ) : null}
 
-      {featured ? (
-        <FeaturedGame
-          game={featured}
-          href={HREF[featured.slug] as string}
-          signedIn={Boolean(player)}
+      {shown.map((section) => (
+        <GameSection
+          key={section.key}
+          title={section.title}
+          blurb={section.blurb}
+          icon={section.icon}
+          games={catalogue.filter((game) => game.category === section.key)}
+          signedIn={signedIn}
         />
-      ) : null}
+      ))}
 
-      <LiveNow />
-
-      {games === null ? (
-        <div className="grid grid-cols-2 gap-3">
-          {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="skeleton h-32" />
-          ))}
-        </div>
-      ) : (
-        categories.map((category) => (
-          <section key={category}>
-            <SectionHeading title={CATEGORY_LABEL[category] ?? category} />
-            <ul className="grid grid-cols-2 gap-3">
-              {byCategory[category]?.map((game) => (
-                <li key={game.slug}>
-                  <GameTile game={game} href={HREF[game.slug]} signedIn={Boolean(player)} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
-      )}
+      <Winners leaders={leaders} />
+      <Podium leaders={leaders} />
+      <Blurb />
     </div>
   );
 }
@@ -164,6 +170,183 @@ function GateHandoff({ signedIn, loading }: { signedIn: boolean; loading: boolea
   return null;
 }
 
+function AnnouncementBar({ announcement }: { announcement?: Announcement }) {
+  return (
+    <div className="flex items-center gap-3 bg-surface-raised px-4 py-2.5 text-sm">
+      <Megaphone className="h-5 w-5 shrink-0 text-ink-muted" />
+      <p className="min-w-0 flex-1 truncate text-ink-muted">
+        {announcement
+          ? `${announcement.title} — ${announcement.body}`
+          : 'Coins are free here: a signup bonus, a daily reward, missions and referrals.'}
+      </p>
+      <Link href="/help" aria-label="Help" className="relative shrink-0">
+        <Mail className="h-5 w-5 text-ink-muted" />
+      </Link>
+    </div>
+  );
+}
+
+/** Our own promotion, stating what the economy actually pays. */
+function Banner({ signedIn }: { signedIn: boolean }) {
+  return (
+    <div className="px-4">
+      <Link
+        href={signedIn ? '/wallet' : '/register'}
+        className="relative block overflow-hidden rounded-xl p-5 text-white"
+        style={{
+          backgroundImage:
+            'linear-gradient(110deg, rgb(var(--brand-from)), rgb(var(--brand-to)) 60%, #f7b267)',
+        }}
+      >
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/80">
+          Free to play
+        </p>
+        <p className="mt-1 text-2xl font-extrabold leading-tight drop-shadow">
+          1,000 coins to start
+        </p>
+        <p className="mt-1 text-sm text-white/90">
+          Then 200 more every day, plus missions and referrals.
+        </p>
+        <span className="mt-3 inline-block rounded-full bg-white px-4 py-2 text-sm font-bold text-brand">
+          {signedIn ? 'Collect your coins' : 'Create an account'}
+        </span>
+        <Gift aria-hidden className="absolute -right-3 -top-3 h-28 w-28 text-white/15" />
+      </Link>
+    </div>
+  );
+}
+
+function QuickTiles() {
+  return (
+    <div className="grid grid-cols-2 gap-3 px-4">
+      <Link
+        href="/wallet"
+        className="flex items-center gap-2.5 rounded-xl px-4 py-3.5 text-[15px] font-bold text-white"
+        style={{ backgroundImage: 'linear-gradient(100deg, #f0845c, #f5a65c)' }}
+      >
+        <Gift className="h-7 w-7" />
+        Daily reward
+      </Link>
+      <Link
+        href="/missions"
+        className="flex items-center gap-2.5 rounded-xl px-4 py-3.5 text-[15px] font-bold text-white"
+        style={{ backgroundImage: 'linear-gradient(100deg, #a855f7, #d946ef)' }}
+      >
+        <Target className="h-7 w-7" />
+        Missions
+      </Link>
+    </div>
+  );
+}
+
+function CategoryStrip({
+  active,
+  onChange,
+}: {
+  active: string;
+  onChange: (key: string) => void;
+}) {
+  return (
+    <div className="rail bg-surface-raised px-4 py-3">
+      {CATEGORIES.map((item) => (
+        <button
+          key={item.key}
+          type="button"
+          onClick={() => onChange(item.key)}
+          className={`shrink-0 rounded-lg px-4 py-2.5 text-[15px] font-bold transition-colors ${
+            active === item.key
+              ? 'bg-surface text-brand shadow-[0_1px_4px_rgba(16,24,40,0.12)]'
+              : 'text-ink-muted'
+          }`}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function SectionBar({
+  icon,
+  title,
+  blurb,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  blurb?: string;
+}) {
+  return (
+    <div className="mb-3 flex items-start gap-2.5 px-4">
+      <span className="mt-0.5 shrink-0">{icon}</span>
+      <div className="min-w-0">
+        <h2 className="text-[17px] font-extrabold">{title}</h2>
+        {blurb ? <p className="text-[13px] leading-snug text-ink-muted">{blurb}</p> : null}
+      </div>
+    </div>
+  );
+}
+
+function Recommended({ games, signedIn }: { games: CatalogEntry[]; signedIn: boolean }) {
+  const picks = ['skyward', 'colour-1m', 'mines']
+    .map((slug) => games.find((game) => game.slug === slug))
+    .filter(Boolean) as CatalogEntry[];
+
+  return (
+    <section>
+      <div className="mb-3 flex items-center justify-between px-4">
+        <h2 className="flex items-center gap-2 text-[17px] font-extrabold">
+          <Star className="h-6 w-6 fill-[#f5b301] text-[#f5b301]" />
+          Recommended games
+        </h2>
+        <div className="flex gap-1.5">
+          <span className="grid h-8 w-8 place-items-center rounded-md border border-line text-ink-muted">
+            <ChevronLeft className="h-4 w-4" />
+          </span>
+          <span className="grid h-8 w-8 place-items-center rounded-md border border-line text-ink-muted">
+            <ChevronRight className="h-4 w-4" />
+          </span>
+        </div>
+      </div>
+      <div className="rail px-4">
+        {picks.map((game) => (
+          <div key={game.slug} className="w-[46%] shrink-0">
+            <GameTile game={game} href={HREF[game.slug]} signedIn={signedIn} />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function GameSection({
+  title,
+  blurb,
+  icon,
+  games,
+  signedIn,
+}: {
+  title: string;
+  blurb: string;
+  icon: React.ReactNode;
+  games: CatalogEntry[];
+  signedIn: boolean;
+}) {
+  if (games.length === 0) return null;
+
+  return (
+    <section>
+      <SectionBar icon={icon} title={title} blurb={blurb} />
+      <ul className="grid grid-cols-2 gap-3 px-4">
+        {games.map((game) => (
+          <li key={game.slug}>
+            <GameTile game={game} href={HREF[game.slug]} signedIn={signedIn} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function GameTile({
   game,
   href,
@@ -176,43 +359,19 @@ function GameTile({
   const tile = (
     <GameCover
       game={game.slug}
-      className="flex h-44 flex-col justify-end rounded-xl border border-white/10 p-3.5 shadow-card transition-transform active:scale-[0.98]"
+      className="flex h-36 flex-col justify-end rounded-xl p-3 transition-transform active:scale-[0.98]"
     >
       <p className="text-[15px] font-bold leading-tight text-white drop-shadow-sm">{game.name}</p>
-      <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-white/70">
+      <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-white/75">
         {href ? gameTagline(game.slug) ?? 'Provably fair' : 'Coming soon'}
       </p>
     </GameCover>
   );
 
   if (!href) return tile;
-  return <GameLink href={href} label={game.name} signedIn={signedIn}>{tile}</GameLink>;
-}
-
-/** The one game given the full width, so the lobby opens on something to look at. */
-function FeaturedGame({
-  game,
-  href,
-  signedIn,
-}: {
-  game: CatalogEntry;
-  href: string;
-  signedIn: boolean;
-}) {
   return (
     <GameLink href={href} label={game.name} signedIn={signedIn}>
-      <GameCover
-        game={game.slug}
-        variant="banner"
-        className="flex h-56 flex-col justify-end rounded-xl border border-white/10 p-5 shadow-card transition-transform active:scale-[0.99]"
-      >
-        <span className="mb-2 w-fit rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-white backdrop-blur">
-          Featured
-        </span>
-        <p className="text-2xl font-extrabold leading-tight text-white drop-shadow">{game.name}</p>
-        <p className="mt-1 text-sm text-white/80">{gameTagline(game.slug) ?? 'Provably fair'}</p>
-        <span className="btn mt-3 w-fit bg-white px-5 py-2.5 text-slate-900">Play now</span>
-      </GameCover>
+      {tile}
     </GameLink>
   );
 }
@@ -254,140 +413,111 @@ function GameLink({
   );
 }
 
-function SignUpHero() {
+/** Real wins from the daily leaderboard. An empty board says so rather than inventing rows. */
+function Winners({ leaders }: { leaders: LeaderRow[] }) {
   return (
-    <section className="relative isolate overflow-hidden rounded-xl border border-white/10 p-5 text-white shadow-card">
-      <svg
-        viewBox="0 0 320 200"
-        preserveAspectRatio="xMidYMid slice"
-        aria-hidden
-        className="absolute inset-0 -z-10 h-full w-full"
-      >
-        <defs>
-          <linearGradient id="hero-wash" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#7c3aed" />
-            <stop offset="55%" stopColor="#4f46e5" />
-            <stop offset="100%" stopColor="#0f766e" />
-          </linearGradient>
-          <radialGradient id="hero-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#fff" stopOpacity="0.4" />
-            <stop offset="100%" stopColor="#fff" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <rect width="320" height="200" fill="url(#hero-wash)" />
-        <circle cx="268" cy="36" r="92" fill="url(#hero-glow)" />
-
-        {/* A small pile of coins: what a new account is actually given. */}
-        {[
-          { cx: 262, cy: 150, r: 26 },
-          { cx: 294, cy: 118, r: 21 },
-          { cx: 236, cy: 104, r: 17 },
-        ].map((coin) => (
-          <g key={coin.cx}>
-            <circle cx={coin.cx} cy={coin.cy + 3} r={coin.r} fill="#000" fillOpacity="0.2" />
-            <circle cx={coin.cx} cy={coin.cy} r={coin.r} fill="#f0b90b" />
-            <circle cx={coin.cx} cy={coin.cy} r={coin.r * 0.68} fill="#fcd34d" />
-            <text
-              x={coin.cx}
-              y={coin.cy + coin.r * 0.33}
-              textAnchor="middle"
-              fontSize={coin.r * 0.9}
-              fontWeight="800"
-              fill="#78350f"
-              fontFamily="system-ui, sans-serif"
+    <section>
+      <SectionBar icon={<Trophy className="h-7 w-7 text-brand" />} title="Winning information" />
+      <div className="mx-4 overflow-hidden rounded-xl bg-surface-raised">
+        <div className="grid grid-cols-[1fr_1fr_auto] gap-3 border-b border-line px-4 py-3 text-sm font-bold">
+          <span>Player</span>
+          <span>Window</span>
+          <span className="text-right">Coins won</span>
+        </div>
+        {leaders.length === 0 ? (
+          <p className="px-4 py-5 text-center text-sm text-ink-muted">
+            No wins recorded yet today.
+          </p>
+        ) : (
+          leaders.slice(0, 8).map((row) => (
+            <div
+              key={row.username}
+              className="grid grid-cols-[1fr_1fr_auto] gap-3 border-b border-line px-4 py-3 text-sm last:border-0"
             >
-              G
-            </text>
-          </g>
-        ))}
-      </svg>
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/45 via-black/10 to-transparent" />
-
-      <h1 className="max-w-[72%] text-[26px] font-extrabold leading-[1.1] tracking-tight drop-shadow">
-        Play for free.
-        <br />
-        Win coins.
-      </h1>
-      <p className="mt-2 max-w-[78%] text-[13px] leading-snug text-white/85">{COIN_NOTICE}</p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Link href="/register" className="btn bg-white px-5 py-2.5 text-slate-900">
-          Claim 1,000 free coins
-        </Link>
-        <Link
-          href="/login"
-          className="btn border border-white/25 bg-white/10 px-5 py-2.5 text-white backdrop-blur"
-        >
-          Sign in
-        </Link>
+              <span className="truncate text-ink-muted">{row.displayName ?? row.username}</span>
+              <span className="text-ink-muted">Today</span>
+              <span className="text-right font-bold tabular text-brand">
+                {formatCoins(row.coinsWon)}
+              </span>
+            </div>
+          ))
+        )}
       </div>
     </section>
   );
 }
 
-/**
- * A strip of what is actually happening right now: the next colour round and the last
- * crash multipliers. It makes the lobby feel live without a second socket connection.
- */
-function LiveNow() {
-  const [locksAt, setLocksAt] = useState<string | undefined>();
-  const [crashes, setCrashes] = useState<number[]>([]);
-  const remaining = useCountdown(locksAt);
+function Podium({ leaders }: { leaders: LeaderRow[] }) {
+  if (leaders.length === 0) return null;
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      const [round, history] = await Promise.all([
-        api<{ locksAt: string } | null>('/games/colour/1m/current').catch(() => null),
-        api<Array<{ crashPoint: number | null }>>('/games/crash/history?take=8').catch(() => []),
-      ]);
-      if (cancelled) return;
-      setLocksAt(round?.locksAt);
-      setCrashes(history.map((entry) => entry.crashPoint ?? 0).filter(Boolean));
-    }
-
-    void load();
-    const timer = setInterval(load, 15_000);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-  }, []);
-
-  if (!locksAt && crashes.length === 0) return null;
+  const [first, second, third] = leaders;
+  const steps = [
+    { row: second, place: 2, height: 'h-20', tint: 'from-[#f9a826]/25' },
+    { row: first, place: 1, height: 'h-28', tint: 'from-brand/25' },
+    { row: third, place: 3, height: 'h-16', tint: 'from-[#f7c873]/25' },
+  ].filter((step) => step.row);
 
   return (
     <section>
-      <SectionHeading title="Live now" />
-      <div className="grid grid-cols-2 gap-3">
-        {locksAt ? (
-          <Link href="/games/colour/1m" className="card flex flex-col justify-between p-3">
-            <p className="text-xs font-semibold text-ink-muted">Colour 1 min</p>
-            <p className="text-2xl font-extrabold tabular">{formatCountdown(remaining)}</p>
-            <p className="text-[11px] text-ink-muted">until betting closes</p>
-          </Link>
-        ) : null}
-        {crashes.length > 0 ? (
-          <Link href="/games/crash" className="card flex flex-col justify-between p-3">
-            <p className="text-xs font-semibold text-ink-muted">Skyward</p>
-            <div className="my-1 flex flex-wrap gap-1">
-              {crashes.slice(0, 4).map((value, index) => (
-                <span
-                  key={index}
-                  className={`rounded px-1.5 py-0.5 text-[11px] font-bold tabular ${
-                    value >= 2
-                      ? 'bg-game-green/15 text-game-green'
-                      : 'bg-game-red/15 text-game-red'
-                  }`}
-                >
-                  {value.toFixed(2)}×
-                </span>
-              ))}
+      <SectionBar icon={<Trophy className="h-7 w-7 text-brand" />} title="Today's top players" />
+      <div className="mx-4 rounded-xl bg-surface-raised p-4">
+        <div className="flex items-end gap-2">
+          {steps.map((step) => (
+            <div key={step.place} className="flex-1 text-center">
+              <span className="mx-auto mb-1.5 grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-lg font-extrabold text-brand">
+                {(step.row?.displayName ?? step.row?.username ?? '?').slice(0, 1).toUpperCase()}
+              </span>
+              <div
+                className={`rounded-t-xl bg-gradient-to-b ${step.tint} to-transparent px-2 pt-2 ${step.height}`}
+              >
+                <p className="text-2xl font-extrabold text-brand">{step.place}</p>
+                <p className="truncate text-[11px] font-semibold">
+                  {step.row?.displayName ?? step.row?.username}
+                </p>
+                <p className="text-[11px] font-bold tabular text-brand">
+                  {formatCoins(step.row?.coinsWon ?? '0')}
+                </p>
+              </div>
             </div>
-            <p className="text-[11px] text-ink-muted">recent rounds</p>
-          </Link>
-        ) : null}
+          ))}
+        </div>
+
+        <ul className="mt-2">
+          {leaders.slice(3, 10).map((row) => (
+            <li
+              key={row.username}
+              className="flex items-center gap-3 border-t border-line py-2.5 text-sm"
+            >
+              <span className="w-5 text-ink-muted">{row.rank}</span>
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-surface-sunken text-xs font-bold">
+                {(row.displayName ?? row.username).slice(0, 1).toUpperCase()}
+              </span>
+              <span className="min-w-0 flex-1 truncate">{row.displayName ?? row.username}</span>
+              <span className="font-bold tabular text-brand">{formatCoins(row.coinsWon)}</span>
+            </li>
+          ))}
+        </ul>
       </div>
+    </section>
+  );
+}
+
+function Blurb() {
+  return (
+    <section className="mx-4 rounded-xl bg-surface-raised p-4 text-[13px] leading-relaxed text-ink-muted">
+      <span className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-full border-2 border-brand text-sm font-extrabold text-brand">
+        +18
+      </span>
+      <ul className="space-y-2">
+        <li>
+          GameZone runs colour prediction, a crash game and five originals. Every result comes
+          from a published algorithm you can recompute yourself on the verification page.
+        </li>
+        <li>{COIN_NOTICE}</li>
+        <li className="font-semibold text-brand">
+          You must be 18 or older to play. Play for fun, not as a way to earn.
+        </li>
+      </ul>
     </section>
   );
 }

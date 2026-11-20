@@ -11,6 +11,8 @@ export async function register(page: Page, username = uniqueUsername()): Promise
   await page.goto('/register');
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password', { exact: true }).fill('supersecret1');
+  // The signup form asks for the password twice, as the design calls for.
+  await page.getByLabel('Confirm password').fill('supersecret1');
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page).toHaveURL('/');

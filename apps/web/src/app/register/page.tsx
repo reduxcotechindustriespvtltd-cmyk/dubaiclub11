@@ -3,17 +3,19 @@
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { Lock, Ticket, UserRound } from 'lucide-react';
 import { COIN_NOTICE } from '@gamezone/shared';
 import { useAuth } from '@/lib/auth-context';
+import { AuthScreen } from '@/components/auth-screen';
 import { Field } from '@/components/field';
 
 function RegisterForm() {
   const router = useRouter();
-  const next = useSearchParams().get('next');
   const { signUp } = useAuth();
+  const next = useSearchParams().get('next');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [email, setEmail] = useState('');
+  const [confirm, setConfirm] = useState('');
   const [referralCode, setReferralCode] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,13 +27,16 @@ function RegisterForm() {
       setError('Please confirm you are 18 or older and accept the Terms');
       return;
     }
+    if (password !== confirm) {
+      setError('Those passwords do not match');
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       await signUp({
         username,
         password,
-        email: email || undefined,
         referralCode: referralCode || undefined,
       });
       router.push(next?.startsWith('/') ? next : '/');
@@ -43,59 +48,88 @@ function RegisterForm() {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 px-4 py-6">
-      <h1 className="text-xl font-bold">Create an account</h1>
+    <AuthScreen title="Register" subtitle="Create an account with a username and password">
+      <form onSubmit={submit}>
+        {/* The single tab this form has, kept so it matches the two-tab sign-in screen. */}
+        <div className="mb-6 flex border-b border-line">
+          <span className="tab tab-on">
+            <UserRound className="h-6 w-6" />
+            Register your account
+          </span>
+        </div>
 
-      {/* Required notice, shown before the player can sign up. */}
-      <p className="card p-3 text-sm text-ink-muted">{COIN_NOTICE}</p>
+        <div className="space-y-5">
+          <Field
+            label="Username"
+            value={username}
+            onChange={setUsername}
+            autoComplete="username"
+            placeholder="Choose a username"
+            icon={<UserRound className="h-5 w-5" />}
+            maxLength={20}
+          />
+          <Field
+            label="Password"
+            value={password}
+            onChange={setPassword}
+            type="password"
+            autoComplete="new-password"
+            placeholder="Set password"
+            icon={<Lock className="h-5 w-5" />}
+          />
+          <Field
+            label="Confirm password"
+            value={confirm}
+            onChange={setConfirm}
+            type="password"
+            autoComplete="new-password"
+            placeholder="Confirm password"
+            icon={<Lock className="h-5 w-5" />}
+          />
+          <Field
+            label="Invite code"
+            value={referralCode}
+            onChange={setReferralCode}
+            placeholder="Optional"
+            icon={<Ticket className="h-5 w-5" />}
+            maxLength={32}
+          />
+        </div>
 
-      <Field label="Username" value={username} onChange={setUsername} autoComplete="username" />
-      <Field
-        label="Password"
-        value={password}
-        onChange={setPassword}
-        type="password"
-        autoComplete="new-password"
-      />
-      <Field label="Email (optional)" value={email} onChange={setEmail} autoComplete="email" />
-      <Field label="Referral code (optional)" value={referralCode} onChange={setReferralCode} />
+        {/* Required notice, shown before the player can sign up. */}
+        <p className="mt-5 rounded-lg bg-brand-soft px-3.5 py-3 text-[13px] leading-snug text-ink-muted">
+          {COIN_NOTICE}
+        </p>
 
-      <label className="flex items-start gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={confirmed}
-          onChange={(event) => setConfirmed(event.target.checked)}
-          className="mt-0.5"
-        />
-        <span className="text-ink-muted">
-          I am 18 or older and I accept the{' '}
-          <Link href="/help/terms" className="underline underline-offset-2">
-            Terms
-          </Link>
-          .
-        </span>
-      </label>
+        <label className="mt-4 flex items-start gap-2.5 text-sm">
+          <input
+            type="checkbox"
+            checked={confirmed}
+            onChange={(event) => setConfirmed(event.target.checked)}
+            className="mt-0.5 h-5 w-5 shrink-0 accent-brand"
+          />
+          <span className="text-ink-muted">
+            I am 18 or older and I have read and agree to the{' '}
+            <Link href="/help/terms" className="font-semibold text-brand">
+              【Privacy Agreement】
+            </Link>
+          </span>
+        </label>
 
-      {error ? <p className="text-sm text-game-red">{error}</p> : null}
+        {error ? <p className="mt-4 text-sm font-semibold text-brand">{error}</p> : null}
 
-      <button
-        type="submit"
-        disabled={busy}
-        className="w-full btn-primary py-3 font-semibold text-white disabled:opacity-50"
-      >
-        {busy ? 'Creating…' : 'Create account'}
-      </button>
+        <button type="submit" disabled={busy} className="btn-primary mt-6 w-full py-4">
+          {busy ? 'Creating…' : 'Create account'}
+        </button>
 
-      <p className="text-center text-sm text-ink-muted">
-        Already have an account?{' '}
         <Link
           href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'}
-          className="underline underline-offset-2"
+          className="btn-secondary mt-3 w-full py-4"
         >
-          Sign in
+          I have an account <span className="font-extrabold">Login</span>
         </Link>
-      </p>
-    </form>
+      </form>
+    </AuthScreen>
   );
 }
 
