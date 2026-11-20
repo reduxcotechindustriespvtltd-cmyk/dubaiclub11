@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { isBareRoute } from '@/lib/chrome';
+import { hidesSiteHeader } from '@/lib/chrome';
 import { useAuth } from '@/lib/auth-context';
 import { formatCoins } from '@/lib/format';
 import { BrandMark, CoinIcon } from './icons';
@@ -17,7 +17,7 @@ export function SiteHeader() {
   const { player, loading } = useAuth();
   const pathname = usePathname();
 
-  if (isBareRoute(pathname)) return null;
+  if (hidesSiteHeader(pathname)) return null;
 
   return (
     <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-surface-raised px-4 py-2.5 shadow-[0_1px_0_rgb(var(--line))]">

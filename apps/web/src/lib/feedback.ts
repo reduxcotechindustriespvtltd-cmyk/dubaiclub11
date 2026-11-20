@@ -153,3 +153,37 @@ export function play(cue: Cue): void {
       break;
   }
 }
+
+/**
+ * The wheel: a run of ticks that crowd together at the start and spread out as it
+ * settles, which is what a real wheel sounds like slowing down. Scheduled in one go
+ * rather than driven by a timer, so the rhythm does not stutter when the main thread is
+ * busy drawing the spin.
+ */
+export function playSpin(durationMs = 4_000): void {
+  if (typeof window !== 'undefined' && navigator.vibrate) {
+    try {
+      navigator.vibrate([10, 60, 10, 90, 10, 130, 10, 200, 14]);
+    } catch {
+      // Unsupported or blocked; nothing is lost.
+    }
+  }
+
+  if (muted) return;
+  const ctx = audio();
+  if (!ctx) return;
+
+  const seconds = durationMs / 1000;
+  const ticks = 38;
+  for (let index = 0; index < ticks; index += 1) {
+    // Ease out: the gaps grow as the wheel loses speed.
+    const progress = index / ticks;
+    const at = (1 - (1 - progress) ** 2.4) * seconds;
+    note(1_400 - progress * 450, {
+      at,
+      length: 0.035,
+      gain: 0.03 * (1 - progress * 0.55),
+      type: 'square',
+    });
+  }
+}

@@ -15,6 +15,17 @@ test.describe('the invite wheel', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
   });
 
+  test('shows what the wheel pays before anyone signs in', async ({ page }) => {
+    await page.goto('/wheel');
+    await page.getByRole('button', { name: /continue browsing/i }).click();
+
+    // The prizes are what the wheel advertises; a blank wheel gives nobody a reason to
+    // want a spin, so they load without an account.
+    await expect(page.getByText('5,000', { exact: true })).toBeVisible();
+    await expect(page.getByText(/averages [\d,]+ coins/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Log in to spin' })).toBeEnabled();
+  });
+
   test('offers no spins until somebody has been invited', async ({ page }) => {
     await register(page);
     await page.goto('/wheel');
@@ -66,6 +77,32 @@ test.describe('the invite wheel', () => {
       ((await page.getByTestId('wallet-balance').innerText()) ?? '0').replace(/[^\d]/g, ''),
     );
     expect(after).toBeGreaterThan(before);
+  });
+
+  test('the question mark explains the rules', async ({ page }) => {
+    await page.goto('/wheel');
+    // The sheet covers the page when signed out; dismiss it to reach the header.
+    await page.getByRole('button', { name: /continue browsing/i }).click();
+
+    await page.getByRole('button', { name: 'Rules' }).click();
+    const rules = page.getByRole('dialog', { name: 'Rules' });
+
+    await expect(rules).toBeVisible();
+    await expect(rules.getByText(/invite code gives you one spin/)).toBeVisible();
+    // Each rule has to be one this platform actually enforces.
+    await expect(rules.getByText(/no monetary value/)).toBeVisible();
+
+    await rules.getByRole('button', { name: 'OK' }).click();
+    await expect(rules).toHaveCount(0);
+  });
+
+  test('tapping the wheel itself asks a signed-out visitor to sign in', async ({ page }) => {
+    await page.goto('/wheel');
+    await page.getByRole('button', { name: /continue browsing/i }).click();
+
+    await page.getByRole('button', { name: /Spin the wheel/ }).click();
+
+    await expect(page.getByRole('dialog', { name: 'Sign in to play' })).toBeVisible();
   });
 
   test('never offers a way to take a prize out as money', async ({ page }) => {

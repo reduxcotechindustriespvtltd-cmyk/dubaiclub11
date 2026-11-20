@@ -3,6 +3,7 @@ import { Throttle } from '@nestjs/throttler';
 import { COIN_NOTICE } from '@gamezone/shared';
 import { ContentService } from './content.service';
 import { CatalogueService } from './catalogue.service';
+import { WheelService } from '../wheel/wheel.service';
 import { EconomyService } from '../common/economy.service';
 import { SupportTicketDto } from './dto/support.dto';
 import { Public } from '../common/decorators/public.decorator';
@@ -14,6 +15,7 @@ export class ContentController {
   constructor(
     private readonly content: ContentService,
     private readonly catalogue: CatalogueService,
+    private readonly wheel: WheelService,
     private readonly economy: EconomyService,
   ) {}
 
@@ -69,6 +71,32 @@ export class ContentController {
       faucetBelowBalance: faucetBelowBalance.toString(),
       referral: referral.toString(),
       referredSignup: referredSignup.toString(),
+    };
+  }
+
+  /**
+   * The wheel's prizes. Public, because they are what the wheel advertises: a visitor
+   * who cannot see what is on it has no reason to want a spin, and the figures are
+   * published policy rather than anybody's private data.
+   */
+  @Public()
+  @Get('wheel')
+  async wheel_() {
+    const segments = await this.wheel.segments();
+    return {
+      segments: segments.map((segment) => ({
+        coins: segment.coins,
+        label: segment.label ?? String(segment.coins),
+      })),
+      averagePrize: Math.round(
+        segments.reduce(
+          (sum, segment) =>
+            sum +
+            (segment.weight / segments.reduce((total, one) => total + one.weight, 0)) *
+              segment.coins,
+          0,
+        ),
+      ),
     };
   }
 

@@ -145,8 +145,10 @@ body {
   }
 
   /* Text inputs, so a field looks like somewhere to type rather than a label. */
+  /* A field needs an edge of its own: white on the page's grey reads as a field, but the
+     same fill on a white card disappears, which is where half of these actually sit. */
   .field {
-    @apply w-full rounded-lg border border-transparent bg-surface-raised px-4 py-3.5 text-[15px]
+    @apply w-full rounded-lg border border-line bg-surface-raised px-4 py-3.5 text-[15px]
            text-ink shadow-[0_1px_2px_rgba(16,24,40,0.04)] outline-none transition-colors
            placeholder:text-ink-muted/80 focus:border-brand;
   }

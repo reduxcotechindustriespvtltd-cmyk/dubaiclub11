@@ -12,11 +12,15 @@ export function WheelArt({
   segments,
   rotation,
   spinning,
+  spinsAvailable,
+  onSpin,
   size = 310,
 }: {
   segments: Array<{ coins: number; label: string }>;
   rotation: number;
   spinning: boolean;
+  spinsAvailable: number;
+  onSpin?: () => void;
   size?: number;
 }) {
   const count = Math.max(segments.length, 1);
@@ -81,6 +85,11 @@ export function WheelArt({
               <stop offset="60%" stopColor="#fff4c2" />
               <stop offset="100%" stopColor="#f6d365" />
             </radialGradient>
+            <linearGradient id="coin-face" x1="0.2" y1="0" x2="0.8" y2="1">
+              <stop offset="0%" stopColor="#ffe9a0" />
+              <stop offset="45%" stopColor="#f6c026" />
+              <stop offset="100%" stopColor="#d99407" />
+            </linearGradient>
           </defs>
 
           <circle cx="100" cy="100" r="99" fill="url(#gold-rim)" />
@@ -105,7 +114,10 @@ export function WheelArt({
           {segments.map((segment, index) => {
             const from = index * slice - 90;
             const mid = from + slice / 2;
-            const label = polar(100, 100, 50, mid);
+            // The amount sits out near the rim with the coins below it: a prize wheel is
+            // read value first, then what it pays in.
+            const label = polar(100, 100, 57, mid);
+            const coins = polar(100, 100, 38, mid);
             return (
               <g key={index}>
                 <path
@@ -117,14 +129,18 @@ export function WheelArt({
                   y={label.y}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fontSize="13"
+                  fontSize="10.5"
                   fontWeight="800"
-                  fill="#c0271f"
-                  fontFamily="system-ui, sans-serif"
+                  letterSpacing="-0.2"
+                  fill="#b3201a"
+                  fontFamily="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
                   transform={`rotate(${mid + 90} ${label.x} ${label.y})`}
                 >
                   {segment.label}
                 </text>
+                <g transform={`translate(${coins.x} ${coins.y}) rotate(${mid + 90})`}>
+                  <CoinStack tall={segment.coins >= 1000} />
+                </g>
               </g>
             );
           })}
@@ -133,33 +149,50 @@ export function WheelArt({
           <ellipse cx="100" cy="62" rx="58" ry="26" fill="#ffffff" opacity="0.18" />
         </svg>
 
-        {/* Neither the hub nor the pointer turns with the wheel. */}
-        <svg viewBox="0 0 200 200" aria-hidden className="absolute inset-0 h-full w-full">
-          <circle cx="100" cy="100" r="25" fill="url(#gold-rim)" />
-          <circle cx="100" cy="100" r="20" fill="url(#red-band)" />
-          <text
-            x="100"
-            y="98"
-            textAnchor="middle"
-            fontSize="15"
-            fontWeight="800"
-            fill="#ffe9a8"
-            fontFamily="system-ui, sans-serif"
-          >
-            SPIN
-          </text>
-          <text
-            x="100"
-            y="110"
-            textAnchor="middle"
-            fontSize="7"
-            fontWeight="700"
-            fill="#ffd166"
-            fontFamily="system-ui, sans-serif"
-          >
-            TO WIN
-          </text>
-        </svg>
+        {/* Neither the hub nor the pointer turns with the wheel. The hub is the button:
+            pressing the middle of a wheel is what everybody tries first. */}
+        <button
+          type="button"
+          onClick={onSpin}
+          disabled={spinning}
+          aria-label={
+            spinning
+              ? 'Spinning'
+              : spinsAvailable > 0
+                ? `Spin the wheel, ${spinsAvailable} left`
+                : 'Spin the wheel'
+          }
+          className="absolute left-1/2 top-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full transition-transform active:scale-95 disabled:active:scale-100"
+          style={{ width: size * 0.26, height: size * 0.26 }}
+        >
+          <svg viewBox="0 0 100 100" aria-hidden className="h-full w-full">
+            <circle cx="50" cy="50" r="49" fill="url(#gold-rim)" />
+            <circle cx="50" cy="50" r="40" fill="url(#red-band)" />
+            <circle cx="50" cy="50" r="40" fill="none" stroke="#ffe9a8" strokeWidth="2" opacity="0.5" />
+            <text
+              x="50"
+              y="49"
+              textAnchor="middle"
+              fontSize="30"
+              fontWeight="800"
+              fill="#ffe9a8"
+              fontFamily="system-ui, sans-serif"
+            >
+              X{spinsAvailable}
+            </text>
+            <text
+              x="50"
+              y="66"
+              textAnchor="middle"
+              fontSize="11"
+              fontWeight="700"
+              fill="#ffd166"
+              fontFamily="system-ui, sans-serif"
+            >
+              FREE SPIN
+            </text>
+          </svg>
+        </button>
 
         <svg
           viewBox="0 0 40 46"
@@ -174,6 +207,27 @@ export function WheelArt({
         </svg>
       </div>
     </div>
+  );
+}
+
+/**
+ * The little pile of coins under each amount. A bigger prize gets a taller stack, so the
+ * wheel reads at a glance without anybody comparing the numbers — and it says coins,
+ * which is what the prize actually is.
+ */
+function CoinStack({ tall }: { tall: boolean }) {
+  const rows = tall ? [2.6, 0, -2.6] : [1.4, -1.4];
+  const top = rows[rows.length - 1] as number;
+  return (
+    <g>
+      {rows.map((offset, index) => (
+        <g key={index}>
+          <ellipse cx="0" cy={offset} rx="6.2" ry="2.6" fill="#b8790a" />
+          <ellipse cx="0" cy={offset - 0.9} rx="6.2" ry="2.6" fill="url(#coin-face)" />
+        </g>
+      ))}
+      <ellipse cx="-1.8" cy={top - 1.5} rx="2" ry="0.8" fill="#fff6d0" opacity="0.85" />
+    </g>
   );
 }
 

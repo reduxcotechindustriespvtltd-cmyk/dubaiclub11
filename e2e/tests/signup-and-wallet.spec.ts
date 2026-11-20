@@ -28,15 +28,16 @@ test.describe('signing up and the wallet', () => {
     await register(page);
     await page.goto('/wallet');
 
-    const claim = page.getByRole('button', { name: 'Claim' }).first();
+    // The reward is claimed from its tile on the wallet screen.
+    const claim = page.getByRole('button', { name: 'Daily reward' });
     await claim.click();
     await expect(page.getByText('+200 coins')).toBeVisible();
     await expect(page.getByTestId('wallet-balance')).toHaveText('1,200');
 
     // The second claim is prevented in the UI rather than refused by the server: the
-    // button disables and shows when it will be ready again.
+    // tile disables and the panel says when it will be ready again.
     await expect(claim).toBeDisabled();
-    await expect(page.getByText(/Ready in \d+h \d{2}m/)).toBeVisible();
+    await expect(page.getByText(/Daily reward: ready in \d+h \d{2}m/)).toBeVisible();
   });
 
   test('offers no way to deposit or withdraw', async ({ page }) => {

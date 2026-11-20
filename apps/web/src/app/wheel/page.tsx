@@ -3,14 +3,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, CircleHelp, ScrollText } from 'lucide-react';
+import { ChevronLeft, CircleHelp, ScrollText, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
-import { play } from '@/lib/feedback';
+import { play, playSpin } from '@/lib/feedback';
 import { formatCoins, formatTime } from '@/lib/format';
 import { useAuthSheet } from '@/components/auth-sheet';
 import { WheelArt } from '@/components/wheel-art';
 import { WinBurst } from '@/components/win-burst';
+
+/** What the wheel pays, which anybody may see — it is what the wheel advertises. */
+interface WheelPrizes {
+  segments: Array<{ coins: number; label: string }>;
+  averagePrize: number;
+}
 
 interface WheelState {
   segments: Array<{ coins: number; label: string }>;
@@ -38,14 +44,23 @@ export default function WheelPage() {
   const router = useRouter();
   const { player, loading, setBalance } = useAuth();
   const { openLogin } = useAuthSheet();
+  const [prizes, setPrizes] = useState<WheelPrizes | null>(null);
   const [state, setState] = useState<WheelState | null>(null);
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [won, setWon] = useState<SpinResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   const load = useCallback(async () => {
     setState(await api<WheelState>('/wheel').catch(() => null));
+  }, []);
+
+  // The prizes load for everyone; the spins and the record need an account.
+  useEffect(() => {
+    void api<WheelPrizes>('/content/wheel')
+      .then(setPrizes)
+      .catch(() => setPrizes(null));
   }, []);
 
   useEffect(() => {
@@ -57,17 +72,26 @@ export default function WheelPage() {
   }, [loading, player, openLogin]);
 
   async function spin() {
-    if (!state || spinning || state.spinsAvailable < 1) return;
+    if (!player) {
+      openLogin('/wheel', 'the invite wheel', 'area');
+      return;
+    }
+    if (!state || spinning) return;
+    if (state.spinsAvailable < 1) {
+      setError('No spins left. Invite a friend and you get another one when they join.');
+      return;
+    }
+
     setSpinning(true);
     setError(null);
     setWon(null);
-    play('bet');
+    playSpin();
 
     try {
       const result = await api<SpinResult>('/wheel/spin', { method: 'POST' });
 
       // The server already decided; this only turns the wheel to where it landed.
-      const slice = 360 / state.segments.length;
+      const slice = 360 / segments.length;
       const target = 360 * FLOURISH_TURNS - (result.segmentIndex * slice + slice / 2);
       setRotation((current) => current + (target - (current % 360)));
 
@@ -85,11 +109,17 @@ export default function WheelPage() {
   }
 
   const spins = state?.spinsAvailable ?? 0;
+  // A signed-in player's wheel and the published one are the same wheel; prefer
+  // whichever has arrived so the face is never blank while the other loads.
+  const segments = state?.segments ?? prizes?.segments ?? [];
+  const averagePrize = state?.averagePrize ?? prizes?.averagePrize ?? 0;
 
   return (
     <div
       className="bare min-h-dvh text-white"
-      style={{ backgroundImage: 'linear-gradient(180deg, #e8574e 0%, #d8443c 55%, #b93a33 100%)' }}
+      style={{
+        backgroundImage: 'linear-gradient(180deg, #8b5cf6 0%, #6d28d9 52%, #4c1d95 100%)',
+      }}
     >
       <div className="flex items-center justify-between px-2 py-3">
         <button
@@ -102,9 +132,14 @@ export default function WheelPage() {
         </button>
         <h1 className="text-lg font-bold">Invite Wheel</h1>
         <div className="flex">
-          <Link href="/help/fairness" aria-label="How this is decided" className="grid h-9 w-9 place-items-center">
+          <button
+            type="button"
+            onClick={() => setRulesOpen(true)}
+            aria-label="Rules"
+            className="grid h-9 w-9 place-items-center"
+          >
             <CircleHelp className="h-5 w-5" />
-          </Link>
+          </button>
           <a href="#record" aria-label="Your spins" className="grid h-9 w-9 place-items-center">
             <ScrollText className="h-5 w-5" />
           </a>
@@ -120,9 +155,11 @@ export default function WheelPage() {
 
         <div className="mt-6">
           <WheelArt
-            segments={state?.segments ?? []}
+            segments={segments}
             rotation={rotation}
             spinning={spinning}
+            spinsAvailable={spins}
+            onSpin={() => void spin()}
             size={300}
           />
         </div>
@@ -130,10 +167,16 @@ export default function WheelPage() {
         <button
           type="button"
           onClick={() => void spin()}
-          disabled={spinning || spins < 1}
-          className="btn mx-auto mt-7 w-full max-w-[20rem] bg-white py-4 text-[#c0392f] disabled:bg-white/50 disabled:text-[#c0392f]/60"
+          disabled={spinning || (Boolean(player) && spins < 1)}
+          className="btn mx-auto mt-7 w-full max-w-[20rem] bg-white py-4 text-[#6d28d9] disabled:bg-white/50 disabled:text-[#6d28d9]/60"
         >
-          {spinning ? 'Spinning…' : spins > 0 ? `Spin (${spins} left)` : 'No spins left'}
+          {spinning
+            ? 'Spinning…'
+            : !player
+              ? 'Log in to spin'
+              : spins > 0
+                ? `Spin (${spins} left)`
+                : 'No spins left'}
         </button>
 
         <Link
@@ -153,7 +196,7 @@ export default function WheelPage() {
 
         <p className="mt-4 text-[13px] leading-snug text-white/75">
           One spin for every friend who joins with your code. A spin averages{' '}
-          {formatCoins(String(state?.averagePrize ?? 0))} coins, and where it stops comes from your own
+          {formatCoins(String(averagePrize))} coins, and where it stops comes from your own
           seeds —{' '}
           <Link href="/profile/seeds" className="font-semibold underline">
             check it yourself
@@ -186,6 +229,74 @@ export default function WheelPage() {
       </section>
 
       <WinBurst token={won && BigInt(won.coins) > 0n ? won.spinId : null} big />
+      {rulesOpen ? <Rules onClose={() => setRulesOpen(false)} /> : null}
+    </div>
+  );
+}
+
+/**
+ * What the wheel actually does, in the order a player asks it.
+ *
+ * Every line here is a rule this platform really enforces. The screen this is modelled
+ * on talks about deposits, withdrawals and a cumulative amount to cash out; none of that
+ * exists here, and writing it down anyway would be a promise the ledger cannot keep.
+ */
+const RULES = [
+  'Every friend who creates an account with your invite code gives you one spin. There is no other way to get one, and no way to buy one.',
+  'Where the wheel stops is decided by the same published algorithm as every other game here, from your own seed pair. Rotate your seeds on the fairness screen and you can recompute any spin yourself.',
+  'The prize is coins, credited to your balance the moment the wheel stops. Nothing is held back and there is nothing to claim afterwards.',
+  'Coins are virtual. They have no monetary value and cannot be purchased, withdrawn or exchanged for money or prizes — the wheel included.',
+  'Spins do not expire and are not reset. A spin you have earned stays until you take it.',
+];
+
+function Rules({ onClose }: { onClose: () => void }) {
+  return (
+    <div
+      className="fixed inset-0 z-50 grid place-items-center px-5"
+      role="dialog"
+      aria-modal
+      aria-label="Rules"
+    >
+      <button
+        type="button"
+        aria-label="Close"
+        onClick={onClose}
+        className="absolute inset-0 bg-black/55 backdrop-blur-sm"
+      />
+
+      <div className="relative w-full max-w-sm overflow-hidden rounded-2xl bg-surface-raised text-ink shadow-2xl">
+        <div
+          className="relative py-3.5 text-center text-lg font-bold text-white"
+          style={{
+            backgroundImage: 'linear-gradient(100deg, rgb(var(--brand-from)), rgb(var(--brand-to)))',
+          }}
+        >
+          Rules
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center text-white/90"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <ol className="max-h-[52vh] space-y-4 overflow-y-auto px-5 py-5 text-[15px] leading-relaxed">
+          {RULES.map((rule, index) => (
+            <li key={rule} className="flex gap-2">
+              <span className="font-bold text-brand">{index + 1}.</span>
+              <span className="text-ink-muted">{rule}</span>
+            </li>
+          ))}
+        </ol>
+
+        <div className="border-t border-line p-4">
+          <button type="button" onClick={onClose} className="btn-primary w-full py-3.5">
+            OK
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

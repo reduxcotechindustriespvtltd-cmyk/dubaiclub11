@@ -40,7 +40,7 @@ export function BottomNav() {
             aria-label="Invite wheel"
             className="absolute inset-x-0 -top-5 flex flex-col items-center"
           >
-            <WheelBadge className="h-12 w-12 drop-shadow-[0_6px_14px_rgba(220,38,38,0.45)]" />
+            <WheelBadge className="h-14 w-14" />
             <span className="mt-1 whitespace-nowrap text-[10px] font-bold text-[#dc2626]">
               Invite wheel
             </span>

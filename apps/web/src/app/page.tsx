@@ -119,6 +119,7 @@ export default function LobbyPage() {
       ) : (
         <HouseBanner signedIn={signedIn} />
       )}
+      {player ? <WalletStrip balance={player.balance} /> : null}
       <QuickTiles />
       <CategoryStrip sections={sections} active={category} onChange={setCategory} />
 
@@ -195,6 +196,24 @@ function AnnouncementBar({ announcement }: { announcement?: Announcement }) {
 }
 
 /** Shown when no banner has been uploaded: our own promotion, in words we can stand behind. */
+/** The balance and the two routes to more coins, for somebody already signed in. */
+function WalletStrip({ balance }: { balance: string }) {
+  return (
+    <section className="mx-4 flex items-center gap-2.5 rounded-xl bg-surface-raised p-4">
+      <div className="min-w-0 flex-1">
+        <p className="label-muted">Wallet balance</p>
+        <p className="truncate text-2xl font-extrabold tabular">{formatCoins(balance)}</p>
+      </div>
+      <Link href="/wallet" className="btn-secondary shrink-0 px-4 py-2.5 text-sm">
+        Free coins
+      </Link>
+      <Link href="/wheel" className="btn-primary shrink-0 px-4 py-2.5 text-sm">
+        Spin
+      </Link>
+    </section>
+  );
+}
+
 function HouseBanner({ signedIn }: { signedIn: boolean }) {
   return (
     <div className="px-4">
