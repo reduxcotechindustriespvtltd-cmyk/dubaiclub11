@@ -1,4 +1,5 @@
 import { Type } from 'class-transformer';
+import { registerDecorator, type ValidationOptions } from 'class-validator';
 import {
   ArrayMaxSize,
   IsArray,
@@ -7,7 +8,6 @@ import {
   IsIn,
   IsInt,
   IsNumber,
-  IsObject,
   IsOptional,
   IsString,
   Length,
@@ -88,6 +88,26 @@ export class UpdateGameDto {
   maxBet?: string;
 }
 
+/**
+ * A JSON object or array.
+ *
+ * `@IsObject()` was here, and it refuses arrays — class-validator treats an array as
+ * not-an-object. That made the one setting which is a list, the invite wheel's
+ * segments, impossible to save through this route even though the service reads it
+ * back as an array and the documentation calls it configurable.
+ */
+function IsJsonValue(options?: ValidationOptions) {
+  return function register(target: object, propertyName: string): void {
+    registerDecorator({
+      name: 'isJsonValue',
+      target: target.constructor,
+      propertyName,
+      options: { message: `${propertyName} must be a JSON object or array`, ...options },
+      validator: { validate: (value: unknown) => typeof value === 'object' && value !== null },
+    });
+  };
+}
+
 export class SetConfigDto {
   @IsString()
   @MaxLength(40)
@@ -97,8 +117,8 @@ export class SetConfigDto {
   @MaxLength(40)
   key!: string;
 
-  @IsObject()
-  value!: Record<string, unknown>;
+  @IsJsonValue()
+  value!: Record<string, unknown> | unknown[];
 
   @IsOptional()
   @IsString()

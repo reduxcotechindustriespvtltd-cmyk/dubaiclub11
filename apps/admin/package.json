@@ -12,6 +12,7 @@
   "dependencies": {
     "@ant-design/icons": "^5.5.2",
     "@ant-design/nextjs-registry": "^1.0.2",
+    "@gamezone/game-math": "workspace:*",
     "antd": "^5.22.3",
     "dayjs": "^1.11.23",
     "next": "^14.2.18",

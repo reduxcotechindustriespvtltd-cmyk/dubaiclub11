@@ -14,6 +14,7 @@ import {
   DollarOutlined,
   FileTextOutlined,
   LogoutOutlined,
+  PercentageOutlined,
   PlayCircleOutlined,
   SafetyOutlined,
   SettingOutlined,
@@ -53,6 +54,7 @@ const GROUPS: Array<{
     items: [
       { key: '/games', icon: <PlayCircleOutlined />, label: 'Games' },
       { key: '/catalogue', icon: <AppstoreOutlined />, label: 'Catalogue' },
+      { key: '/payouts', icon: <PercentageOutlined />, label: 'Payouts' },
       { key: '/rounds', icon: <DatabaseOutlined />, label: 'Rounds' },
       { key: '/economy', icon: <DollarOutlined />, label: 'Economy' },
     ],

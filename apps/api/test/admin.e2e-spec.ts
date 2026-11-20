@@ -1,3 +1,5 @@
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaClient } from '@prisma/client';
@@ -8,6 +10,7 @@ import { AdminService } from '../src/admin/admin.service';
 import { AdminTeamService } from '../src/admin/admin-team.service';
 import { AdminGuard } from '../src/admin/admin.guard';
 import { AuditService } from '../src/admin/audit.service';
+import { SetConfigDto } from '../src/admin/dto/admin.dto';
 import { EconomyService } from '../src/common/economy.service';
 import { GameConfigService } from '../src/games/game-config.service';
 import { LedgerService } from '../src/wallet/ledger.service';
@@ -578,6 +581,56 @@ describe('admin', () => {
       });
       expect(entries).toHaveLength(1);
       expect(entries[0]?.reason).toBe('Laptop was stolen');
+    });
+  });
+
+  describe('game settings', () => {
+    async function errorsFor(value: unknown): Promise<string[]> {
+      const dto = plainToInstance(SetConfigDto, { game: 'wheel', key: 'segments', value });
+      const problems = await validate(dto);
+      return problems.flatMap((problem) => Object.keys(problem.constraints ?? {}));
+    }
+
+    it('accepts a list, which is what the invite wheel is', async () => {
+      // @IsObject() lived here and refuses arrays, so the one setting that is a list
+      // could not be saved through the admin route at all.
+      expect(await errorsFor([{ coins: 50, weight: 30 }])).toEqual([]);
+    });
+
+    it('still accepts an object, which every other setting is', async () => {
+      expect(await errorsFor({ colour: 2, violet: 4.5 })).toEqual([]);
+    });
+
+    it('refuses something that is neither', async () => {
+      expect(await errorsFor('2')).toContain('isJsonValue');
+      expect(await errorsFor(7)).toContain('isJsonValue');
+      expect(await errorsFor(null)).toContain('isJsonValue');
+    });
+
+    it('reads a saved wheel back as a wheel', async () => {
+      const segments = [
+        { coins: 10, weight: 1, label: '10' },
+        { coins: 20, weight: 1, label: '20' },
+      ];
+      await admin.setConfig(
+        { game: 'wheel', key: 'segments', value: segments, note: 'Test wheel' },
+        { adminId: null, ip: '::1' },
+      );
+
+      const config = new GameConfigService(prisma as unknown as PrismaService);
+      expect(await config.wheelSegments()).toEqual(segments);
+    });
+
+    it('falls back to the default rather than running a broken wheel', async () => {
+      await admin.setConfig(
+        { game: 'wheel', key: 'segments', value: [{ coins: -5, weight: 0 }], note: 'Broken' },
+        { adminId: null, ip: '::1' },
+      );
+
+      const config = new GameConfigService(prisma as unknown as PrismaService);
+      const wheel = await config.wheelSegments();
+      expect(wheel.length).toBeGreaterThan(1);
+      expect(wheel.every((segment) => segment.coins >= 0 && segment.weight > 0)).toBe(true);
     });
   });
 });
