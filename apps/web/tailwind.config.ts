@@ -17,6 +17,11 @@ export default {
           DEFAULT: 'rgb(var(--brand) / <alpha-value>)',
           soft: 'rgb(var(--brand-soft) / <alpha-value>)',
         },
+        // An accent, not a text colour — see the note in globals.css.
+        gold: {
+          DEFAULT: 'rgb(var(--gold) / <alpha-value>)',
+          ink: 'rgb(var(--gold-ink) / <alpha-value>)',
+        },
         surface: {
           DEFAULT: 'rgb(var(--surface) / <alpha-value>)',
           raised: 'rgb(var(--surface-raised) / <alpha-value>)',

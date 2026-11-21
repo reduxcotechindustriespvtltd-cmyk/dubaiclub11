@@ -2,7 +2,29 @@
 
 import { formatCoins } from '@/lib/format';
 
-const CHIPS = [10n, 50n, 100n, 500n, 1_000n];
+/**
+ * The stakes the brief asks to be offered, from 200 up, with the small ones kept.
+ * Dropping those would leave a player who has just taken the 50-coin top-up with no
+ * chip they can afford, and the minimum bet is 10.
+ *
+ * These are only presets. The row hides any chip outside the configured limits rather
+ * than offering a bet the server will refuse, and the limits are set per game in the
+ * admin panel.
+ */
+const CHIPS = [
+  10n,
+  50n,
+  100n,
+  200n,
+  300n,
+  400n,
+  500n,
+  1_000n,
+  1_500n,
+  2_000n,
+  5_000n,
+  10_000n,
+];
 
 /** Shared stake picker. Every limit it enforces is re-checked on the server. */
 export function BetAmount({
@@ -30,7 +52,7 @@ export function BetAmount({
       </div>
 
       <div className="rail mb-2">
-        {CHIPS.map((chip) => (
+        {CHIPS.filter((chip) => chip >= min && chip <= max).map((chip) => (
           <button
             key={chip.toString()}
             type="button"

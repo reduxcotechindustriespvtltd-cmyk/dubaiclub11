@@ -257,7 +257,7 @@ function Shortcuts() {
         href="#referrals"
         icon={<Users className="h-7 w-7" />}
         label={'Invite\nfriends'}
-        tone="from-[#a78bfa] to-[#7c3aed]"
+        tone="from-[#c084fc] to-[#9333ea]"
       />
     </div>
   );
@@ -358,7 +358,7 @@ function ReferralCard({
         <div
           className="p-5 text-white"
           style={{
-            backgroundImage: 'linear-gradient(160deg, #8b5cf6 0%, #7c3aed 45%, #5b21b6 100%)',
+            backgroundImage: 'linear-gradient(160deg, #a855f7 0%, #9333ea 45%, #6b21a8 100%)',
           }}
         >
           <p className="text-lg font-extrabold">

@@ -199,7 +199,7 @@ export default function AccountPage() {
             <IconTile
               icon={<Wallet className="h-7 w-7" />}
               label="Wallet"
-              tone="from-[#a78bfa] to-[#7c3aed]"
+              tone="from-[#c084fc] to-[#9333ea]"
               href="/wallet"
             />
             <IconTile
@@ -242,7 +242,7 @@ export default function AccountPage() {
         </section>
 
         <section className="grid grid-cols-2 gap-3">
-          <Card2 icon={<Dices className="h-6 w-6 text-[#7c3aed]" />} title="Game history" sub={`${rounds} rounds`} href="#play" />
+          <Card2 icon={<Dices className="h-6 w-6 text-[#9333ea]" />} title="Game history" sub={`${rounds} rounds`} href="#play" />
           <Card2 icon={<History className="h-6 w-6 text-[#059669]" />} title="Coin history" sub="Every movement" href="/wallet#history" />
           <Card2 icon={<ShieldCheck className="h-6 w-6 text-[#2563eb]" />} title="Seeds" sub="Check any result" href="/profile/seeds" />
           <Card2 icon={<Trophy className="h-6 w-6 text-[#d97706]" />} title="Leaderboard" sub="Where you rank" href="/leaderboard" />

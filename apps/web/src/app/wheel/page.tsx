@@ -121,7 +121,7 @@ export default function WheelPage() {
     <div
       className="bare min-h-dvh text-white"
       style={{
-        backgroundImage: 'linear-gradient(180deg, #8b5cf6 0%, #6d28d9 52%, #4c1d95 100%)',
+        backgroundImage: 'linear-gradient(180deg, #a855f7 0%, #7e22ce 52%, #581c87 100%)',
       }}
     >
       <div className="flex items-center justify-between px-2 py-3">
@@ -171,7 +171,7 @@ export default function WheelPage() {
           type="button"
           onClick={() => void spin()}
           disabled={spinning || (Boolean(player) && spins < 1)}
-          className="btn mx-auto mt-7 w-full max-w-[20rem] bg-white py-4 text-[#6d28d9] disabled:bg-white/50 disabled:text-[#6d28d9]/60"
+          className="btn mx-auto mt-7 w-full max-w-[20rem] bg-white py-4 text-[#7e22ce] disabled:bg-white/50 disabled:text-[#7e22ce]/60"
         >
           {spinning
             ? 'Spinning…'

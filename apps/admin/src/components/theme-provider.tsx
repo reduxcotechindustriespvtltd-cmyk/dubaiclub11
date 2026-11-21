@@ -16,7 +16,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     <ConfigProvider
       theme={{
         algorithm: theme.darkAlgorithm,
-        token: { colorPrimary: '#8b5cf6', borderRadius: 8 },
+        token: { colorPrimary: '#9333ea', colorWarning: '#e6aa28', borderRadius: 8 },
       }}
     >
       <App component={false}>{children}</App>

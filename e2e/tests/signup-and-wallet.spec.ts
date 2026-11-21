@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { readBalance, register, uniqueUsername } from './helpers';
+import { formatCoins, readBalance, register, rewards, uniqueUsername } from './helpers';
 
 test.describe('signing up and the wallet', () => {
   test('shows the coin notice before anyone can sign up', async ({ page }) => {
@@ -25,14 +25,20 @@ test.describe('signing up and the wallet', () => {
   });
 
   test('pays the daily reward once and then refuses', async ({ page }) => {
+    // Read what the reward is rather than assuming: both figures are configurable from
+    // the admin panel, and hardcoding them made this spec fail whenever somebody used
+    // that panel for its intended purpose.
+    const economy = await rewards();
+    const expected = BigInt(economy.signup) + BigInt(economy.daily);
+
     await register(page);
     await page.goto('/wallet');
 
     // The reward is claimed from its tile on the wallet screen.
     const claim = page.getByRole('button', { name: 'Daily reward' });
     await claim.click();
-    await expect(page.getByText('+200 coins')).toBeVisible();
-    await expect(page.getByTestId('wallet-balance')).toHaveText('1,200');
+    await expect(page.getByText(`+${formatCoins(economy.daily)} coins`)).toBeVisible();
+    await expect(page.getByTestId('wallet-balance')).toHaveText(formatCoins(expected));
 
     // The second claim is prevented in the UI rather than refused by the server: the
     // tile disables and the panel says when it will be ready again.

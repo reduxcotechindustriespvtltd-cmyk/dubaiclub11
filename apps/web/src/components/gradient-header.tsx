@@ -6,7 +6,25 @@ import { ChevronLeft } from 'lucide-react';
 /**
  * The brand-gradient header these screens share: a back arrow, a title, an optional
  * action, and whatever the screen puts underneath.
+ *
+ * The background is the reference artwork rebuilt in CSS rather than shipped as an
+ * image: vertical panels of lighter purple with thin gold seams between them. Doing it
+ * in gradients keeps it sharp at any width, costs nothing to download, and means the
+ * header can keep growing with its contents.
+ *
+ * The panel overlays are deliberately faint. White text sits on this, and lightening
+ * the purple any further takes the small labels below the contrast they need.
  */
+const HEADER_BACKGROUND = [
+  // Gold seams, at the panel edges.
+  'linear-gradient(104deg, transparent 17.4%, rgba(226,166,58,0.65) 18.3%, rgba(255,222,140,0.95) 18.8%, rgba(226,166,58,0.6) 19.3%, transparent 20.2%)',
+  'linear-gradient(104deg, transparent 51.4%, rgba(222,160,52,0.5) 52.2%, rgba(255,218,130,0.8) 52.7%, transparent 53.6%)',
+  'linear-gradient(104deg, transparent 80.6%, rgba(226,166,58,0.55) 81.4%, rgba(255,222,140,0.85) 81.9%, transparent 82.9%)',
+  // The panels themselves, as bands of light.
+  'linear-gradient(104deg, rgba(255,255,255,0.14) 0 12%, rgba(255,255,255,0) 12% 26%, rgba(255,255,255,0.1) 26% 40%, rgba(255,255,255,0) 40% 58%, rgba(255,255,255,0.13) 58% 69%, rgba(255,255,255,0) 69% 86%, rgba(255,255,255,0.09) 86% 100%)',
+  // The purple underneath.
+  'linear-gradient(168deg, #a855f7 0%, #9333ea 42%, #6b21a8 100%)',
+].join(', ');
 export function GradientHeader({
   title,
   action,
@@ -30,9 +48,7 @@ export function GradientHeader({
   return (
     <header
       className="px-4 pb-7 pt-3 text-white"
-      style={{
-        backgroundImage: 'linear-gradient(160deg, #8b5cf6 0%, #7c3aed 45%, #5b21b6 100%)',
-      }}
+      style={{ backgroundImage: HEADER_BACKGROUND }}
     >
       <div className="flex items-center justify-between gap-2">
         {showBack ? (

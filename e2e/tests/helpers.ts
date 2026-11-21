@@ -26,3 +26,29 @@ export async function readBalance(page: Page): Promise<number> {
   const text = (await chip.textContent()) ?? '0';
   return Number(text.replace(/[^\d]/g, ''));
 }
+
+export interface Rewards {
+  signup: string;
+  daily: string;
+  faucet: string;
+  faucetBelowBalance: string;
+  referral: string;
+  referredSignup: string;
+}
+
+/**
+ * What the economy pays right now, read from the public endpoint.
+ *
+ * These figures are admin-configurable, so a spec that hardcodes 200 fails the moment
+ * somebody changes the daily reward — which is a feature working, not a regression.
+ */
+export async function rewards(): Promise<Rewards> {
+  const response = await fetch(`${API}/content/rewards`);
+  if (!response.ok) throw new Error(`rewards endpoint returned ${response.status}`);
+  return (await response.json()) as Rewards;
+}
+
+/** 1234 -> "1,234", matching how the UI prints coins. */
+export function formatCoins(value: bigint | number | string): string {
+  return Number(value).toLocaleString('en-US');
+}

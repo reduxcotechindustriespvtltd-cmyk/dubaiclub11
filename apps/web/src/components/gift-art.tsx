@@ -13,12 +13,12 @@ export function GiftArt({ className = 'h-36 w-36' }: { className?: string }) {
           <stop offset="100%" stopColor="#ffd6a5" />
         </linearGradient>
         <linearGradient id="gift-body" x1="0" y1="0" x2="0.4" y2="1">
-          <stop offset="0%" stopColor="#8b5cf6" />
-          <stop offset="100%" stopColor="#6d28d9" />
+          <stop offset="0%" stopColor="#a855f7" />
+          <stop offset="100%" stopColor="#7e22ce" />
         </linearGradient>
         <linearGradient id="gift-lid" x1="0" y1="0" x2="0.3" y2="1">
-          <stop offset="0%" stopColor="#a78bfa" />
-          <stop offset="100%" stopColor="#8b5cf6" />
+          <stop offset="0%" stopColor="#c084fc" />
+          <stop offset="100%" stopColor="#a855f7" />
         </linearGradient>
         <linearGradient id="gift-ribbon" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stopColor="#fdf4ff" />

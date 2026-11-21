@@ -3,13 +3,13 @@
 @tailwind utilities;
 
 /*
- * Dark is the default. Light is opt-in via the `light` class on <html>, set before paint
+ * Light is the default. Dark is opt-in via the `dark` class on <html>, set before paint
  * by the inline script in layout.tsx so the page never flashes the wrong theme.
- */
-/*
- * Light is the default now, on a coral accent. Dark is opt-in via the `dark` class on
- * <html>, set before paint by the inline script in layout.tsx so the page never flashes
- * the wrong theme.
+ *
+ * The accent is light purple with gold. Gold is an accent and not a text colour: on a
+ * white card #e6aa28 sits around 2:1 against the background, nowhere near readable, so
+ * it fills shapes, draws seams and marks a win, and `--gold-ink` is the darkened version
+ * for the rare case where a word has to be gold.
  */
 :root {
   --surface: 243 244 248;
@@ -18,11 +18,13 @@
   --ink: 45 49 60;
   --ink-muted: 142 148 162;
   --line: 230 232 239;
-  --brand: 124 58 237;
-  --brand-soft: 242 236 254;
+  --brand: 147 51 234;
+  --brand-soft: 245 237 255;
   /* The header and primary buttons run this gradient. */
-  --brand-from: 109 40 217;
-  --brand-to: 167 110 247;
+  --brand-from: 147 51 234;
+  --brand-to: 180 112 250;
+  --gold: 230 170 40;
+  --gold-ink: 161 98 7;
 }
 
 html.dark {
@@ -32,10 +34,12 @@ html.dark {
   --ink: 237 242 247;
   --ink-muted: 148 163 184;
   --line: 46 55 72;
-  --brand: 139 92 246;
-  --brand-soft: 46 20 94;
-  --brand-from: 91 33 182;
-  --brand-to: 149 96 243;
+  --brand: 167 110 247;
+  --brand-soft: 54 26 104;
+  --brand-from: 126 34 206;
+  --brand-to: 192 132 252;
+  --gold: 240 190 90;
+  --gold-ink: 250 204 21;
 }
 
 body {

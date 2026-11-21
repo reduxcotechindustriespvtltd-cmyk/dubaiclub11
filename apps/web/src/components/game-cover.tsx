@@ -39,14 +39,14 @@ const glow = (id: string, cx: number, cy: number, r: number, colour: string, opa
 
 const COLOUR_DISCS = [
   { cx: 96, cy: 104, r: 34, fill: '#16c784', label: '7' },
-  { cx: 168, cy: 78, r: 26, fill: '#8b5cf6', label: '5' },
+  { cx: 168, cy: 78, r: 26, fill: '#a855f7', label: '5' },
   { cx: 228, cy: 116, r: 30, fill: '#ea3943', label: '2' },
 ];
 
 /** The colour game: the three outcomes as weighted discs, orbiting the committed round. */
 const colourScene = (id: string) => (
   <>
-    {glow(id, 150, 90, 130, '#a78bfa', 0.5)}
+    {glow(id, 150, 90, 130, '#c084fc', 0.5)}
 
     {/* The orbit the result is drawn from, dashed to read as "still turning". */}
     <circle
@@ -114,8 +114,8 @@ const colourCover = (label: string): Cover['scene'] => (id) => (
 
 const COVERS: Record<GameKey, Cover> = {
   'colour-30s': { wash: ['#1d1b4b', '#0f766e'], tagline: 'Thirty-second rounds', scene: colourCover('30s') },
-  'colour-1m': { wash: ['#2e1065', '#7c3aed'], tagline: 'One-minute rounds', scene: colourCover('1 min') },
-  'colour-3m': { wash: ['#172554', '#4c1d95'], tagline: 'Three-minute rounds', scene: colourCover('3 min') },
+  'colour-1m': { wash: ['#3b0764', '#9333ea'], tagline: 'One-minute rounds', scene: colourCover('1 min') },
+  'colour-3m': { wash: ['#172554', '#581c87'], tagline: 'Three-minute rounds', scene: colourCover('3 min') },
   'colour-5m': { wash: ['#312e81', '#9d174d'], tagline: 'Five-minute rounds', scene: colourCover('5 min') },
 
   skyward: {
@@ -260,7 +260,7 @@ const COVERS: Record<GameKey, Cover> = {
   },
 
   limbo: {
-    wash: ['#4a044e', '#6d28d9'],
+    wash: ['#4a044e', '#7e22ce'],
     tagline: 'How high will the draw go?',
     scene: (id) => (
       <>

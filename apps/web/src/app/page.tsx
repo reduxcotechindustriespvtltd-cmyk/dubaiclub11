@@ -113,6 +113,7 @@ export default function LobbyPage() {
         <GateHandoff signedIn={signedIn} loading={loading} />
       </Suspense>
 
+      <Tagline />
       <AnnouncementBar announcement={announcements[0]} />
       {banners.length > 0 ? (
         <BannerCarousel banners={banners} />
@@ -214,6 +215,27 @@ function WalletStrip({ balance }: { balance: string }) {
   );
 }
 
+/**
+ * The brand line.
+ *
+ * Gold on a pale ground has to be darkened so far to stay readable that it stops
+ * looking like gold and starts looking like brown. On deep purple it can keep its own
+ * colour and still clear the contrast it needs at this size, which is why the strip is
+ * purple rather than lilac.
+ */
+function Tagline() {
+  return (
+    <p
+      className="py-2 text-center text-[13px] font-bold tracking-[0.16em] text-[#f7dd9a]"
+      style={{
+        backgroundImage: 'linear-gradient(100deg, #7e22ce, #9333ea 55%, #7e22ce)',
+      }}
+    >
+      TODAY LUCK WITH YOU
+    </p>
+  );
+}
+
 function HouseBanner({ signedIn }: { signedIn: boolean }) {
   return (
     <div className="px-4">
@@ -222,7 +244,7 @@ function HouseBanner({ signedIn }: { signedIn: boolean }) {
         className="relative block overflow-hidden rounded-xl p-5 text-white"
         style={{
           backgroundImage:
-            'linear-gradient(110deg, rgb(var(--brand-from)), rgb(var(--brand-to)) 60%, #f7b267)',
+            'linear-gradient(110deg, rgb(var(--brand-from)), rgb(var(--brand-to)) 58%, rgb(var(--gold)))',
         }}
       >
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/80">
@@ -249,7 +271,7 @@ function QuickTiles() {
       <Link
         href="/wallet"
         className="flex items-center gap-2.5 rounded-xl px-4 py-3.5 text-[15px] font-bold text-white"
-        style={{ backgroundImage: 'linear-gradient(100deg, #f0845c, #f5a65c)' }}
+        style={{ backgroundImage: 'linear-gradient(100deg, #b8860f, #e0a92e)' }}
       >
         <Gift className="h-7 w-7" />
         Daily reward

@@ -150,7 +150,7 @@ export default function WalletPage() {
             <IconTile
               icon={<Target className="h-7 w-7" />}
               label={'Missions'}
-              tone="from-[#a78bfa] to-[#7c3aed]"
+              tone="from-[#c084fc] to-[#9333ea]"
               href="/missions"
             />
             <IconTile
