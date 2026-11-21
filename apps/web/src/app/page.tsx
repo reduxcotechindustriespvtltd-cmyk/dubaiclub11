@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ChevronLeft,
   ChevronRight,
+  Disc3,
   Gift,
   Mail,
   Megaphone,
@@ -269,19 +270,19 @@ function QuickTiles() {
   return (
     <div className="grid grid-cols-2 gap-3 px-4">
       <Link
-        href="/wallet"
-        className="flex items-center gap-2.5 rounded-xl px-4 py-3.5 text-[15px] font-bold text-white"
+        href="/wheel"
+        className="flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-3.5 text-[14px] font-bold text-white"
         style={{ backgroundImage: 'linear-gradient(100deg, #b8860f, #e0a92e)' }}
       >
-        <Gift className="h-7 w-7" />
-        Daily reward
+        <Disc3 className="h-6 w-6 shrink-0" />
+        Spin &amp; Reward
       </Link>
       <Link
         href="/missions"
-        className="flex items-center gap-2.5 rounded-xl px-4 py-3.5 text-[15px] font-bold text-white"
+        className="flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-3.5 text-[14px] font-bold text-white"
         style={{ backgroundImage: 'linear-gradient(100deg, #a855f7, #d946ef)' }}
       >
-        <Target className="h-7 w-7" />
+        <Target className="h-6 w-6 shrink-0" />
         Missions
       </Link>
     </div>
