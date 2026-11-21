@@ -81,7 +81,7 @@ export default function AdminLoginPage() {
 
   return (
     <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', padding: 16 }}>
-      <Card style={{ width: 420 }} title="GameZone Admin">
+      <Card style={{ width: 420 }} title="Dubai Club Admin">
         {error ? <Alert type="error" message={error} style={{ marginBottom: 16 }} /> : null}
 
         {stage === 'CREDENTIALS' ? (

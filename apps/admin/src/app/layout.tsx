@@ -4,7 +4,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { AdminShell } from '@/components/admin-shell';
 
 export const metadata: Metadata = {
-  title: 'GameZone Admin',
+  title: 'Dubai Club Admin',
   robots: { index: false, follow: false },
 };
 

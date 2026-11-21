@@ -120,7 +120,7 @@ export default function ProviderGamePage() {
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
           <span>
             {game.vendorCode ?? 'The supplier'} runs this game and decides its results on
-            their own servers, so it cannot be checked with your GameZone seeds. Your coins
+            their own servers, so it cannot be checked with your Dubai Club seeds. Your coins
             still move through the same ledger as everything else, and are still coins —{' '}
             <Link href="/help/fairness" className="font-semibold text-brand">
               how our own games prove their results

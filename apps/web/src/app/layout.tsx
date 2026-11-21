@@ -8,10 +8,10 @@ import { BottomNav } from '@/components/bottom-nav';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'GameZone — free-to-play coin games',
+  title: 'Dubai Club — free-to-play coin games',
   description: COIN_NOTICE,
   manifest: '/manifest.webmanifest',
-  applicationName: 'GameZone',
+  applicationName: 'Dubai Club',
   icons: {
     icon: [
       { url: '/icons/favicon-32.png', sizes: '32x32', type: 'image/png' },

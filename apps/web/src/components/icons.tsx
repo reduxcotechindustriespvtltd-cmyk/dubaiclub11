@@ -47,7 +47,7 @@ export function BrandMark({ className = 'h-7 w-7' }: { className?: string }) {
         fill="#fff"
         fontFamily="system-ui, sans-serif"
       >
-        G
+        D
       </text>
     </svg>
   );

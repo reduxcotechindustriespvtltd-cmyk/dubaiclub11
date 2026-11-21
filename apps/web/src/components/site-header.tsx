@@ -24,7 +24,7 @@ export function SiteHeader() {
       <Link href="/" className="flex min-w-0 items-center gap-2">
         <BrandMark className="h-8 w-8 shrink-0" />
         <span className="truncate text-[18px] font-extrabold tracking-tight text-brand">
-          GameZone
+          Dubai Club
         </span>
       </Link>
 

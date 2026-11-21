@@ -36,7 +36,7 @@ function wireBackButton(): void {
       return;
     }
 
-    if (window.confirm('Leave GameZone?')) void App.exitApp();
+    if (window.confirm('Leave Dubai Club?')) void App.exitApp();
   });
 }
 

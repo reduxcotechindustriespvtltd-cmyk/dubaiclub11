@@ -1,4 +1,4 @@
-# GameZone Android shell
+# Dubai Club Android shell
 
 A Capacitor 6 WebView wrapper around the deployed site. There is no app-specific UI beyond
 the splash screen and the bundled offline page — everything else is the website, so a web
@@ -104,7 +104,7 @@ sticky.
 | Check | Expected |
 | --- | --- |
 | Back button mid-app | Steps back through WebView history |
-| Back button on the lobby | Asks "Leave GameZone?" before exiting |
+| Back button on the lobby | Asks "Leave Dubai Club?" before exiting |
 | Airplane mode | Bundled offline page with a working Retry |
 | Airplane mode off | Returns to the page the player was on |
 | Force quit and relaunch | Still signed in |

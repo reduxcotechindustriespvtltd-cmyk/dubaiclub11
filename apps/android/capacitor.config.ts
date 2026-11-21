@@ -9,8 +9,10 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * signed in between launches.
  */
 const config: CapacitorConfig = {
-  appId: 'com.gamezone.app',
-  appName: 'GameZone',
+  // The Play Store identity. It can never be changed once a build is published, and
+  // nothing has been yet, so this is the only free moment to set it.
+  appId: 'com.dubaiclub.app',
+  appName: 'Dubai Club',
   webDir: 'public',
   server: {
     url: process.env.CAP_SERVER_URL ?? 'https://gamezone.example.com',

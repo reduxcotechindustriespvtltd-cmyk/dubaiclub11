@@ -24,7 +24,7 @@ const PAGES = [
   {
     slug: 'terms',
     title: 'Terms of Use',
-    body: `${COIN_NOTICE}\n\nGameZone is a free-to-play social gaming platform. You must be 18 or older to play.`,
+    body: `${COIN_NOTICE}\n\nDubai Club is a free-to-play social gaming platform. You must be 18 or older to play.`,
   },
   {
     slug: 'privacy',
@@ -117,10 +117,10 @@ async function main(): Promise<void> {
   // schema change; this one is what the lobby ships with.
   const house = await prisma.gameVendor.upsert({
     where: { code: 'GAMEZONE' },
-    update: { name: 'GameZone Originals', section: 'originals', displayOrder: 0 },
+    update: { name: 'Dubai Club Originals', section: 'originals', displayOrder: 0 },
     create: {
       code: 'GAMEZONE',
-      name: 'GameZone Originals',
+      name: 'Dubai Club Originals',
       section: 'originals',
       displayOrder: 0,
     },

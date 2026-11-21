@@ -126,7 +126,7 @@ export class AdminAuthService {
 
     return {
       secret,
-      otpauthUrl: authenticator.keyuri(admin.email, 'GameZone Admin', secret),
+      otpauthUrl: authenticator.keyuri(admin.email, 'Dubai Club Admin', secret),
     };
   }
 
