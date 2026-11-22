@@ -27,8 +27,13 @@ COPY --from=build /app ./
 COPY --from=build /repo/apps/api/dist ./dist
 COPY --from=build /repo/apps/api/prisma ./prisma
 
-# Never run as root; the container only needs to read its own files.
-RUN addgroup -S app && adduser -S app -G app && chown -R app:app /app
+# Never run as root; the container only needs to read its own files, plus the one
+# directory it writes: uploaded artwork. That directory is created here so the named
+# volume mounted over it inherits the right owner — a volume over a missing directory
+# is created root-owned, and the API could not write a single file.
+RUN addgroup -S app && adduser -S app -G app \
+ && mkdir -p /app/uploads \
+ && chown -R app:app /app
 USER app
 
 EXPOSE 4000

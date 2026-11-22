@@ -47,6 +47,12 @@ services:
       # Exactly one process drives the round clocks. If this service is ever scaled,
       # the extra replicas must set RUN_SCHEDULER=false.
       RUN_SCHEDULER: 'true'
+      # Artwork an operator uploads is the only state the API keeps outside Postgres.
+      # Without the volume below it lives in the container's writable layer and every
+      # redeploy silently empties the lobby of its images.
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - uploads:/app/uploads
     depends_on:
       postgres: { condition: service_healthy }
       valkey: { condition: service_healthy }
@@ -97,6 +103,8 @@ services:
     volumes:
       - ./scripts:/scripts:ro
       - backups:/backups
+      # Read-only: this container backs the artwork up, it must never alter it.
+      - uploads:/uploads:ro
     entrypoint: ['/bin/sh', '/scripts/backup-loop.sh']
     depends_on:
       postgres: { condition: service_healthy }
@@ -105,6 +113,7 @@ services:
 volumes:
   postgres-data:
   valkey-data:
+  uploads:
   caddy-data:
   caddy-config:
   backups:

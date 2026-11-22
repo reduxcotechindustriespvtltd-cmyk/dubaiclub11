@@ -1,11 +1,14 @@
 #!/bin/sh
-# One PostgreSQL backup. Custom format so a single table can be restored without the rest.
+# One backup: the database, plus the uploaded artwork that lives beside it on disk.
+# Custom format so a single table can be restored without the rest.
 set -eu
 
 BACKUP_DIR="${BACKUP_DIR:-/backups}"
+UPLOAD_DIR="${BACKUP_UPLOAD_DIR:-/uploads}"
 RETAIN_DAYS="${BACKUP_RETAIN_DAYS:-14}"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 TARGET="${BACKUP_DIR}/gamezone-${STAMP}.dump"
+UPLOADS_TARGET="${BACKUP_DIR}/gamezone-uploads-${STAMP}.tar.gz"
 
 mkdir -p "$BACKUP_DIR"
 
@@ -28,5 +31,21 @@ fi
 SIZE="$(du -h "$TARGET" | cut -f1)"
 echo "[backup] ok ${TARGET} (${SIZE})"
 
-echo "[backup] pruning dumps older than ${RETAIN_DAYS} days"
+# The database stores artwork as a path; the bytes are on the volume. A dump restored
+# without them gives every game a broken image, so the two are taken together.
+if [ -d "$UPLOAD_DIR" ]; then
+  echo "[backup] archiving uploads to ${UPLOADS_TARGET}"
+  tar -czf "$UPLOADS_TARGET" -C "$UPLOAD_DIR" .
+  if ! tar -tzf "$UPLOADS_TARGET" > /dev/null 2>&1; then
+    echo "[backup] FAILED: ${UPLOADS_TARGET} is not readable by tar" >&2
+    rm -f "$UPLOADS_TARGET"
+    exit 1
+  fi
+  echo "[backup] ok ${UPLOADS_TARGET} ($(du -h "$UPLOADS_TARGET" | cut -f1))"
+else
+  echo "[backup] no uploads directory at ${UPLOAD_DIR}; skipping artwork" >&2
+fi
+
+echo "[backup] pruning backups older than ${RETAIN_DAYS} days"
 find "$BACKUP_DIR" -name 'gamezone-*.dump' -mtime "+${RETAIN_DAYS}" -delete
+find "$BACKUP_DIR" -name 'gamezone-uploads-*.tar.gz' -mtime "+${RETAIN_DAYS}" -delete
