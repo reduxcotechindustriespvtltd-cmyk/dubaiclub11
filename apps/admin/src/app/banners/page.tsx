@@ -16,7 +16,7 @@ import {
   Table,
   Typography,
 } from 'antd';
-import { adminApi } from '@/lib/api';
+import { adminApi, assetUrl } from '@/lib/api';
 import { ImageUpload } from '@/components/image-upload';
 
 interface Banner {
@@ -108,7 +108,7 @@ export default function BannersPage() {
               render: (_, row: Banner) => (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={row.imageUrl}
+                  src={assetUrl(row.imageUrl)}
                   alt=""
                   style={{ width: 160, height: 56, objectFit: 'cover', borderRadius: 6 }}
                 />

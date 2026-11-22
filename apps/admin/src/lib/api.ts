@@ -3,6 +3,18 @@
 export const ADMIN_API =
   process.env.NEXT_PUBLIC_ADMIN_API_URL ?? 'http://localhost:4000/api';
 
+/**
+ * Artwork is stored as a path like `/uploads/x.png`, never as an absolute URL. The API
+ * answers on a different origin on a laptop, on staging and in production, and an origin
+ * written into a row follows that row into all three — a banner uploaded here would then
+ * point every player's browser at the uploader's own machine. Resolve it only for display.
+ */
+export function assetUrl(url: string | null | undefined): string | undefined {
+  if (!url) return undefined;
+  if (!url.startsWith('/')) return url;
+  return `${ADMIN_API.replace(/\/api\/?$/, '')}${url}`;
+}
+
 const TOKEN_KEY = 'gz-admin-token';
 
 /**

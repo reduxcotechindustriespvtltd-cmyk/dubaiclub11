@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { App, Button, Input, Space, Typography, Upload } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
-import { ADMIN_API, getToken } from '@/lib/api';
+import { ADMIN_API, assetUrl, getToken } from '@/lib/api';
 
 /**
  * Picks an image: upload one, or paste a URL if the artwork is hosted elsewhere.
@@ -37,8 +37,9 @@ export function ImageUpload({
       const payload = (await response.json()) as { url?: string; message?: string };
       if (!response.ok || !payload.url) throw new Error(payload.message ?? 'Upload failed');
 
-      // Stored as an absolute URL so the player site can load it from the API host.
-      onChange?.(new URL(payload.url, ADMIN_API.replace(/\/api$/, '')).toString());
+      // Stored exactly as the API returned it: a path, so the row stays valid on every
+      // origin the API is ever served from. `assetUrl` resolves it for the preview below.
+      onChange?.(payload.url);
       message.success('Uploaded');
     } catch (cause) {
       message.error(cause instanceof Error ? cause.message : 'Could not upload that');
@@ -52,7 +53,7 @@ export function ImageUpload({
       {value ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={value}
+          src={assetUrl(value)}
           alt=""
           style={{
             height,
