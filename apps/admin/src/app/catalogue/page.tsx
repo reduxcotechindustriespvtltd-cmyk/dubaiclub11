@@ -22,7 +22,17 @@ import {
 import { adminApi } from '@/lib/api';
 import { ImageUpload } from '@/components/image-upload';
 
-const SECTIONS = ['lottery', 'crash', 'originals', 'slot', 'video', 'chess', 'fish', 'sport'];
+const SECTIONS = [
+  'lottery',
+  'crash',
+  'originals',
+  'slot',
+  'video',
+  'table',
+  'chess',
+  'fish',
+  'sport',
+];
 
 /** Games the server runs; their return comes from their maths and cannot be typed in. */
 const OWN_GAMES = new Set([
@@ -36,6 +46,13 @@ const OWN_GAMES = new Set([
   'limbo',
   'plinko',
   'keno',
+  'tower',
+  'fortune',
+  'roulette',
+  'andar-bahar',
+  'dragon-tiger',
+  'lucky7',
+  'desert-gold',
 ]);
 
 interface Vendor {

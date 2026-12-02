@@ -15,6 +15,13 @@ const TINT: Record<string, string> = {
   keno: 'from-teal-400/12 to-emerald-700/10',
   skyward: 'from-orange-500/12 to-rose-700/10',
   colour: 'from-violet-500/12 to-indigo-700/10',
+  tower: 'from-amber-500/12 to-purple-700/10',
+  fortune: 'from-yellow-400/12 to-purple-700/10',
+  roulette: 'from-emerald-500/12 to-indigo-700/10',
+  'andar-bahar': 'from-purple-500/12 to-emerald-700/10',
+  'dragon-tiger': 'from-red-500/12 to-amber-600/10',
+  lucky7: 'from-blue-500/12 to-purple-700/10',
+  'desert-gold': 'from-amber-400/14 to-orange-700/10',
 };
 
 export function GameBoard({

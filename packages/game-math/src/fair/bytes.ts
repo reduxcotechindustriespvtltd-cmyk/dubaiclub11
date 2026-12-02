@@ -85,3 +85,25 @@ export function shuffledIndexes(
   }
   return order;
 }
+
+/**
+ * An integer in [0, size) with no modulo bias.
+ *
+ * Four bytes are read as a 32-bit value and rejected when they fall in the short tail
+ * that would make some outcomes likelier than others, so every pocket of a roulette
+ * wheel or stop on a reel is exactly as likely as every other. Rejection is drawn from
+ * the same stream, so the result stays reproducible from the seeds alone.
+ */
+export function unbiasedInt(stream: Generator<number, never, unknown>, size: number): number {
+  if (!Number.isInteger(size) || size < 1 || size > 2 ** 24) {
+    throw new RangeError(`unbiasedInt size must be an integer 1-${2 ** 24}`);
+  }
+  const limit = 2 ** 32 - (2 ** 32 % size);
+  for (;;) {
+    let value = 0;
+    for (let i = 0; i < 4; i += 1) {
+      value = value * 256 + (stream.next().value as number);
+    }
+    if (value < limit) return value % size;
+  }
+}

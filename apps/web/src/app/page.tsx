@@ -63,6 +63,7 @@ const SECTION_LABEL: Record<string, string> = {
   originals: 'Originals',
   slot: 'Slots',
   video: 'Live',
+  table: 'Table',
   chess: 'Card',
   fish: 'Fishing',
   sport: 'Sports',
@@ -72,10 +73,23 @@ const SECTION_BLURB: Record<string, string> = {
   lottery: 'Every round publishes its hash before betting opens, and its seed afterwards.',
   crash: 'One published hash chain fixes every round before the first one is played.',
   originals: 'Your own client seed, a hashed server seed and a nonce decide every result.',
+  slot: 'The reels are drawn from your seeds, and the paytable is published in full.',
+  table: 'A wheel and a shoe, dealt from your seeds — every spin and deal can be rechecked.',
+  chess: 'Cards dealt from a deck your own seeds shuffled, before the hand was dealt.',
 };
 
 /** The order sections appear in. Anything unlisted follows, alphabetically. */
-const SECTION_ORDER = ['lottery', 'crash', 'originals', 'slot', 'video', 'chess', 'fish', 'sport'];
+const SECTION_ORDER = [
+  'lottery',
+  'crash',
+  'originals',
+  'slot',
+  'table',
+  'chess',
+  'video',
+  'fish',
+  'sport',
+];
 
 export default function LobbyPage() {
   const { player, loading } = useAuth();
@@ -402,17 +416,10 @@ function GameTile({ game, signedIn }: { game: CatalogEntry; signedIn: boolean })
   const tile = (
     <GameCover
       game={game.slug}
+      // Artwork the admin set wins over the drawn cover.
+      image={assetUrl(game.imgUrl)}
       className="flex h-36 flex-col justify-end rounded-xl p-3 transition-transform active:scale-[0.98]"
     >
-      {/* Artwork the admin set wins over the drawn cover. */}
-      {game.imgUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={assetUrl(game.imgUrl)}
-          alt=""
-          className="absolute inset-0 -z-10 h-full w-full object-cover"
-        />
-      ) : null}
       <p className="text-[15px] font-bold leading-tight text-white drop-shadow-sm">{game.name}</p>
       <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-white/75">
         {game.isMaintain

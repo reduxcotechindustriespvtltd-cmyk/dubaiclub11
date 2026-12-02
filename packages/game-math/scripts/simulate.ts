@@ -21,6 +21,29 @@ import { limboPayout, limboResult } from '../src/games/limbo.js';
 import { minePositions, minesPayout } from '../src/games/mines.js';
 import { plinkoBucket, plinkoPath, plinkoPayout, plinkoRtp } from '../src/games/plinko.js';
 import { kenoDraw, kenoPayout, kenoRtp } from '../src/games/keno.js';
+import {
+  TOWER_DIFFICULTIES,
+  towerClimb,
+  towerLayout,
+  towerPayout,
+  towerRtp,
+  towerShape,
+} from '../src/games/tower.js';
+import { fortunePayout, fortuneRtp, fortuneSpin } from '../src/games/fortune.js';
+import { andarBaharDeal, andarBaharPayout, andarBaharRtp } from '../src/games/andar-bahar.js';
+import {
+  dragonTigerDeal,
+  dragonTigerPayout,
+  dragonTigerRtp,
+} from '../src/games/dragon-tiger.js';
+import {
+  ROULETTE_RTP,
+  roulettePayout,
+  rouletteSpin,
+  type RouletteBet,
+} from '../src/games/roulette.js';
+import { lucky7Payout, lucky7Roll, lucky7Rtp } from '../src/games/lucky7.js';
+import { slotLineWins, slotPayout, slotRtp, slotSpin } from '../src/games/slot.js';
 import type { ColourPick } from '../src/types.js';
 
 const TOLERANCE = 0.005;
@@ -204,6 +227,104 @@ function simulateKeno(): void {
   }
 }
 
+/**
+ * Dragon Tower, played the way a player plays it: the same path is chosen every round,
+ * because the tower is fixed before a tile is touched and cannot react to the choice.
+ */
+function simulateTower(): void {
+  const serverSeed = randomSeed();
+  for (const difficulty of TOWER_DIFFICULTIES) {
+    const { rows } = towerShape(difficulty);
+    for (const level of [1, rows]) {
+      const sample = track('tower', `${difficulty.toLowerCase()} ${level}`, towerRtp(difficulty, level));
+      const path = Array.from({ length: level }, () => 0);
+      for (let nonce = 0; nonce < ROUNDS; nonce += 1) {
+        const layout = towerLayout({ serverSeed, clientSeed: 'sim', nonce }, difficulty);
+        sample.add(towerPayout(STAKE, difficulty, towerClimb(layout, path, difficulty)));
+      }
+    }
+  }
+}
+
+function simulateFortune(): void {
+  const cases: Array<['LOW' | 'MEDIUM' | 'HIGH', number]> = [
+    ['LOW', 10],
+    ['MEDIUM', 30],
+    ['HIGH', 50],
+  ];
+  const serverSeed = randomSeed();
+  for (const [risk, segments] of cases) {
+    const sample = track('wheel', `${risk.toLowerCase()} ${segments}`, fortuneRtp(segments, risk));
+    for (let nonce = 0; nonce < ROUNDS; nonce += 1) {
+      const segment = fortuneSpin({ serverSeed, clientSeed: 'sim', nonce }, segments);
+      sample.add(fortunePayout(STAKE, segment, segments, risk));
+    }
+  }
+}
+
+function simulateAndarBahar(): void {
+  const sides = ['ANDAR', 'BAHAR'] as const;
+  const samples = sides.map((side) => track('andar', side.toLowerCase(), andarBaharRtp(side)));
+  const serverSeed = randomSeed();
+  for (let nonce = 0; nonce < ROUNDS; nonce += 1) {
+    const { winner } = andarBaharDeal({ serverSeed, clientSeed: 'sim', nonce });
+    sides.forEach((side, index) => {
+      (samples[index] as Sample).add(andarBaharPayout(STAKE, side, winner));
+    });
+  }
+}
+
+function simulateDragonTiger(): void {
+  const picks = ['DRAGON', 'TIGER', 'TIE'] as const;
+  const samples = picks.map((pick) => track('dragon', pick.toLowerCase(), dragonTigerRtp(pick)));
+  const serverSeed = randomSeed();
+  for (let nonce = 0; nonce < ROUNDS; nonce += 1) {
+    const { winner } = dragonTigerDeal({ serverSeed, clientSeed: 'sim', nonce });
+    picks.forEach((pick, index) => {
+      (samples[index] as Sample).add(dragonTigerPayout(STAKE, pick, winner));
+    });
+  }
+}
+
+function simulateRoulette(): void {
+  const bets: RouletteBet[] = [
+    { type: 'STRAIGHT', selection: 17, amount: STAKE },
+    { type: 'RED', amount: STAKE },
+    { type: 'DOZEN', selection: 2, amount: STAKE },
+  ];
+  const samples = bets.map((bet) =>
+    track('roulette', `${bet.type.toLowerCase()}${bet.selection ? ` ${bet.selection}` : ''}`, ROULETTE_RTP),
+  );
+  const serverSeed = randomSeed();
+  for (let nonce = 0; nonce < ROUNDS; nonce += 1) {
+    const pocket = rouletteSpin({ serverSeed, clientSeed: 'sim', nonce });
+    bets.forEach((bet, index) => {
+      (samples[index] as Sample).add(roulettePayout([bet], pocket).payout);
+    });
+  }
+}
+
+function simulateLucky7(): void {
+  const picks = ['DOWN', 'SEVEN', 'UP'] as const;
+  const samples = picks.map((pick) => track('lucky7', pick.toLowerCase(), lucky7Rtp(pick)));
+  const serverSeed = randomSeed();
+  for (let nonce = 0; nonce < ROUNDS; nonce += 1) {
+    const [first, second] = lucky7Roll({ serverSeed, clientSeed: 'sim', nonce });
+    picks.forEach((pick, index) => {
+      (samples[index] as Sample).add(lucky7Payout(STAKE, pick, first + second));
+    });
+  }
+}
+
+function simulateSlot(): void {
+  const sample = track('slot', 'ten lines', slotRtp());
+  const serverSeed = randomSeed();
+  for (let nonce = 0; nonce < ROUNDS; nonce += 1) {
+    const { grid } = slotSpin({ serverSeed, clientSeed: 'sim', nonce });
+    sample.add(slotPayout(STAKE, slotLineWins(grid)));
+  }
+}
+
 function run(name: string, fn: () => void): void {
   const started = Date.now();
   process.stdout.write(`  ${name.padEnd(8)}`);
@@ -219,13 +340,20 @@ run('limbo', simulateLimbo);
 run('mines', simulateMines);
 run('plinko', simulatePlinko);
 run('keno', simulateKeno);
+run('tower', simulateTower);
+run('wheel', simulateFortune);
+run('andar', simulateAndarBahar);
+run('dragon', simulateDragonTiger);
+run('roulette', simulateRoulette);
+run('lucky7', simulateLucky7);
+run('slot', simulateSlot);
 
 const pct = (value: number) => `${(value * 100).toFixed(3)}%`;
 const signed = (value: number) => `${value >= 0 ? '+' : ''}${pct(value)}`;
 const pad = (value: string, width: number) => value.padEnd(width);
 
 const header =
-  pad('GAME', 8) +
+  pad('GAME', 10) +
   pad('BET', 20) +
   pad('MEASURED', 10) +
   pad('TARGET', 10) +
@@ -250,7 +378,7 @@ for (const row of rows) {
     verdict = 'ok';
   }
   process.stdout.write(
-    pad(row.game, 8) +
+    pad(row.game, 10) +
       pad(row.bet, 20) +
       pad(pct(row.sample.mean), 10) +
       pad(pct(row.theoretical), 10) +

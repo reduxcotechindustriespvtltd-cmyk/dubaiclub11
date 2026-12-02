@@ -4,12 +4,19 @@ import { OriginalGame } from '@prisma/client';
 import { OriginalsService } from './originals.service';
 import { SeedPairService } from './seed-pair.service';
 import {
+  AndarBaharBetDto,
   ClientSeedDto,
   DiceBetDto,
+  DragonTigerBetDto,
+  FortuneBetDto,
   KenoBetDto,
   LimboBetDto,
+  Lucky7BetDto,
   MinesBetDto,
   PlinkoBetDto,
+  RouletteBetDto,
+  SlotBetDto,
+  TowerBetDto,
 } from './dto/originals.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -82,6 +89,62 @@ export class OriginalsController {
   @Throttle(BET_THROTTLE)
   mines(@CurrentUser() user: { id: string }, @Body() dto: MinesBetDto) {
     return this.originals.mines(user.id, BigInt(dto.amount), dto.mines, dto.tiles);
+  }
+
+  @Post('tower')
+  @HttpCode(200)
+  @Throttle(BET_THROTTLE)
+  tower(@CurrentUser() user: { id: string }, @Body() dto: TowerBetDto) {
+    return this.originals.tower(user.id, BigInt(dto.amount), dto.difficulty, dto.path);
+  }
+
+  @Post('fortune')
+  @HttpCode(200)
+  @Throttle(BET_THROTTLE)
+  fortune(@CurrentUser() user: { id: string }, @Body() dto: FortuneBetDto) {
+    return this.originals.fortune(user.id, BigInt(dto.amount), dto.segments, dto.risk);
+  }
+
+  @Post('roulette')
+  @HttpCode(200)
+  @Throttle(BET_THROTTLE)
+  roulette(@CurrentUser() user: { id: string }, @Body() dto: RouletteBetDto) {
+    return this.originals.roulette(
+      user.id,
+      dto.bets.map((chip) => ({
+        type: chip.type,
+        selection: chip.selection,
+        amount: BigInt(chip.amount),
+      })),
+    );
+  }
+
+  @Post('andar-bahar')
+  @HttpCode(200)
+  @Throttle(BET_THROTTLE)
+  andarBahar(@CurrentUser() user: { id: string }, @Body() dto: AndarBaharBetDto) {
+    return this.originals.andarBahar(user.id, BigInt(dto.amount), dto.side);
+  }
+
+  @Post('dragon-tiger')
+  @HttpCode(200)
+  @Throttle(BET_THROTTLE)
+  dragonTiger(@CurrentUser() user: { id: string }, @Body() dto: DragonTigerBetDto) {
+    return this.originals.dragonTiger(user.id, BigInt(dto.amount), dto.pick);
+  }
+
+  @Post('lucky7')
+  @HttpCode(200)
+  @Throttle(BET_THROTTLE)
+  lucky7(@CurrentUser() user: { id: string }, @Body() dto: Lucky7BetDto) {
+    return this.originals.lucky7(user.id, BigInt(dto.amount), dto.pick);
+  }
+
+  @Post('desert-gold')
+  @HttpCode(200)
+  @Throttle(BET_THROTTLE)
+  slot(@CurrentUser() user: { id: string }, @Body() dto: SlotBetDto) {
+    return this.originals.slot(user.id, BigInt(dto.amount));
   }
 
   @Get('history')

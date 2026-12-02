@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { useGameArt } from '@/lib/use-game-art';
 import { GameCover } from './game-cover';
 import { FairIcon } from './icons';
 
@@ -14,11 +17,16 @@ export function GameShell({
   subtitle: string;
   children: React.ReactNode;
 }) {
+  // Artwork an operator uploaded wins over the drawn cover, exactly as it does on the
+  // lobby tile, so one upload changes both.
+  const art = useGameArt(game);
+
   return (
     <div className="px-4 py-4">
       <GameCover
         game={game}
         variant="banner"
+        image={art}
         className="mb-4 flex h-40 flex-col justify-end rounded-xl border border-white/10 p-4 shadow-card"
       >
         <h1 className="text-2xl font-extrabold tracking-tight text-white drop-shadow">{title}</h1>

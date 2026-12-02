@@ -345,6 +345,13 @@ enum OriginalGame {
   LIMBO
   PLINKO
   KENO
+  TOWER
+  FORTUNE
+  ROULETTE
+  ANDAR_BAHAR
+  DRAGON_TIGER
+  LUCKY7
+  SLOT
 }
 
 /// One active seed pair per user. Rotating creates a new row and reveals the old server seed.

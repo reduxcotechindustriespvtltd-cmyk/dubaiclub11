@@ -30,7 +30,19 @@ export interface ColourResult {
   size: Size;
 }
 
-export type OriginalGame = 'DICE' | 'MINES' | 'LIMBO' | 'PLINKO' | 'KENO';
+export type OriginalGame =
+  | 'DICE'
+  | 'MINES'
+  | 'LIMBO'
+  | 'PLINKO'
+  | 'KENO'
+  | 'TOWER'
+  | 'FORTUNE'
+  | 'ROULETTE'
+  | 'ANDAR_BAHAR'
+  | 'DRAGON_TIGER'
+  | 'LUCKY7'
+  | 'SLOT';
 
 export interface SeedTriple {
   serverSeed: string;

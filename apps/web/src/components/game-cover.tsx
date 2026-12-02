@@ -17,7 +17,14 @@ export type GameKey =
   | 'mines'
   | 'limbo'
   | 'plinko'
-  | 'keno';
+  | 'keno'
+  | 'tower'
+  | 'fortune'
+  | 'roulette'
+  | 'andar-bahar'
+  | 'dragon-tiger'
+  | 'lucky7'
+  | 'desert-gold';
 
 interface Cover {
   /** The wash behind the illustration: [top-left, bottom-right]. */
@@ -445,6 +452,326 @@ const COVERS: Record<GameKey, Cover> = {
       </>
     ),
   },
+
+  tower: {
+    wash: ['#2e1065', '#b45309'],
+    tagline: 'Climb the tower, one row at a time',
+    scene: (id) => (
+      <>
+        {glow(id, 160, 40, 120, '#fbbf24', 0.5)}
+
+        {/* Five rows of three tiles, climbing away from the viewer. The gold tile in
+            each row is the step that held; the row above it is still face down. */}
+        {Array.from({ length: 5 }, (_, row) => {
+          const y = 150 - row * 29;
+          const safe = [1, 0, 2, 1, 2][row] as number;
+          const climbed = row < 3;
+          return (
+            <g key={row}>
+              {Array.from({ length: 3 }, (_, tile) => (
+                <rect
+                  key={tile}
+                  x={96 + tile * 44}
+                  y={y}
+                  width="38"
+                  height="23"
+                  rx="7"
+                  fill={climbed && tile === safe ? '#fbbf24' : '#ffffff'}
+                  fillOpacity={climbed && tile === safe ? 0.95 : 0.12}
+                  stroke="#fff"
+                  strokeOpacity="0.2"
+                  strokeWidth="1.5"
+                />
+              ))}
+            </g>
+          );
+        })}
+
+        {/* The dragon's egg waiting at the top of the climb. */}
+        <g transform="translate(160 26)">
+          <ellipse cx="0" cy="2" rx="13" ry="16" fill="#f8fafc" />
+          <ellipse cx="-4" cy="-3" rx="5" ry="6" fill="#fff" fillOpacity="0.8" />
+          <path d="M -8 6 L 0 -2 L 8 6" fill="none" stroke="#c2410c" strokeWidth="2.5" />
+        </g>
+      </>
+    ),
+  },
+
+  fortune: {
+    wash: ['#3b0764', '#b8860f'],
+    tagline: 'One spin, and wherever it stops',
+    scene: (id) => (
+      <>
+        {glow(id, 170, 100, 120, '#fde68a', 0.5)}
+
+        <g transform="translate(170 100)">
+          <circle r="76" fill="#0b0e14" fillOpacity="0.35" />
+          {/* Twelve segments, every third one gold. */}
+          {Array.from({ length: 12 }, (_, i) => {
+            const start = (i * Math.PI) / 6;
+            const end = ((i + 1) * Math.PI) / 6;
+            const r = 70;
+            return (
+              <path
+                key={i}
+                d={`M 0 0 L ${r * Math.cos(start)} ${r * Math.sin(start)} A ${r} ${r} 0 0 1 ${
+                  r * Math.cos(end)
+                } ${r * Math.sin(end)} Z`}
+                fill={i % 3 === 0 ? '#fbbf24' : '#ffffff'}
+                fillOpacity={i % 3 === 0 ? 0.95 : 0.14}
+                stroke="#fff"
+                strokeOpacity="0.25"
+                strokeWidth="1.5"
+              />
+            );
+          })}
+          <circle r="18" fill="#2e1065" stroke="#fbbf24" strokeWidth="3" />
+          <circle r="6" fill="#fbbf24" />
+        </g>
+
+        {/* The pointer the wheel stops under. */}
+        <path d="M 170 10 L 182 34 L 158 34 Z" fill="#f8fafc" />
+      </>
+    ),
+  },
+
+  roulette: {
+    wash: ['#14532d', '#312e81'],
+    tagline: 'Thirty-seven pockets, one ball',
+    scene: (id) => (
+      <>
+        {glow(id, 150, 80, 130, '#86efac', 0.4)}
+
+        <g transform="translate(164 104)">
+          <ellipse cx="0" cy="6" rx="96" ry="54" fill="#000" fillOpacity="0.3" />
+          <ellipse cx="0" cy="0" rx="96" ry="54" fill="#0b2e1a" stroke="#d4a017" strokeWidth="4" />
+          {/* Alternating pockets around the rim. */}
+          {Array.from({ length: 18 }, (_, i) => {
+            const angle = (i * Math.PI) / 9;
+            return (
+              <ellipse
+                key={i}
+                cx={80 * Math.cos(angle)}
+                cy={44 * Math.sin(angle)}
+                rx="7"
+                ry="5"
+                fill={i % 2 === 0 ? '#dc2626' : '#111827'}
+              />
+            );
+          })}
+          <ellipse cx="0" cy="0" rx="46" ry="26" fill="#1f2937" stroke="#d4a017" strokeWidth="2.5" />
+          <ellipse cx="0" cy="0" rx="14" ry="8" fill="#d4a017" />
+          {/* The ball, caught on the rim. */}
+          <circle cx="-62" cy="-28" r="7" fill="#f8fafc" />
+          <circle cx="-64" cy="-30" r="2.5" fill="#fff" />
+        </g>
+      </>
+    ),
+  },
+
+  'andar-bahar': {
+    wash: ['#581c87', '#047857'],
+    tagline: 'Which side catches the joker first',
+    scene: (id) => (
+      <>
+        {glow(id, 160, 70, 120, '#a7f3d0', 0.4)}
+
+        {/* The joker, face up in the middle. */}
+        <g transform="translate(160 104)">
+          <rect x="-28" y="-40" width="56" height="80" rx="9" fill="#f8fafc" />
+          <text
+            x="0"
+            y="-10"
+            textAnchor="middle"
+            fontSize="26"
+            fontWeight="800"
+            fill="#b91c1c"
+            fontFamily="system-ui, sans-serif"
+          >
+            A
+          </text>
+          <path d="M 0 2 C 14 14, 10 30, 0 30 C -10 30, -14 14, 0 2 Z" fill="#b91c1c" />
+        </g>
+
+        {/* Two piles either side, Andar first. */}
+        {[
+          { x: 84, label: 'A', fill: '#fbbf24', rotate: -10 },
+          { x: 236, label: 'B', fill: '#34d399', rotate: 10 },
+        ].map((side) => (
+          <g key={side.label} transform={`translate(${side.x} 108) rotate(${side.rotate})`}>
+            <rect x="-26" y="-36" width="52" height="72" rx="8" fill="#0b0e14" fillOpacity="0.4" />
+            <rect x="-30" y="-40" width="52" height="72" rx="8" fill="#fff" fillOpacity="0.18" />
+            <rect x="-34" y="-44" width="52" height="72" rx="8" fill={side.fill} />
+            <text
+              x="-8"
+              y="-2"
+              textAnchor="middle"
+              fontSize="27"
+              fontWeight="800"
+              fill="#2e1065"
+              fontFamily="system-ui, sans-serif"
+            >
+              {side.label}
+            </text>
+          </g>
+        ))}
+      </>
+    ),
+  },
+
+  'dragon-tiger': {
+    wash: ['#7f1d1d', '#b45309'],
+    tagline: 'Two cards, the higher one takes it',
+    scene: (id) => (
+      <>
+        {glow(id, 160, 76, 130, '#fcd34d', 0.45)}
+
+        {[
+          { x: 104, rotate: -8, rank: 'K', colour: '#b91c1c' },
+          { x: 216, rotate: 8, rank: '9', colour: '#1d4ed8' },
+        ].map((card) => (
+          <g key={card.rank} transform={`translate(${card.x} 104) rotate(${card.rotate})`}>
+            <rect x="-34" y="-50" width="68" height="100" rx="11" fill="#000" fillOpacity="0.28" />
+            <rect x="-37" y="-53" width="68" height="100" rx="11" fill="#f8fafc" />
+            <text
+              x="-3"
+              y="8"
+              textAnchor="middle"
+              fontSize="42"
+              fontWeight="800"
+              fill={card.colour}
+              fontFamily="system-ui, sans-serif"
+            >
+              {card.rank}
+            </text>
+          </g>
+        ))}
+
+        {/* The clash between them. */}
+        <g transform="translate(160 104)">
+          <circle r="22" fill="#0b0e14" fillOpacity="0.6" />
+          <text
+            x="0"
+            y="7"
+            textAnchor="middle"
+            fontSize="18"
+            fontWeight="800"
+            fill="#fbbf24"
+            fontFamily="system-ui, sans-serif"
+          >
+            VS
+          </text>
+        </g>
+      </>
+    ),
+  },
+
+  lucky7: {
+    wash: ['#1e3a8a', '#9333ea'],
+    tagline: 'Under seven, over seven, or seven',
+    scene: (id) => (
+      <>
+        {glow(id, 120, 70, 120, '#c4b5fd', 0.5)}
+
+        <ellipse cx="150" cy="170" rx="96" ry="15" fill="#000" fillOpacity="0.28" />
+
+        {/* The seven the whole table is arranged around. */}
+        <g transform="translate(236 86)">
+          <circle r="42" fill="#fbbf24" />
+          <circle cy="-10" r="30" fill="#fff" fillOpacity="0.18" />
+          <text
+            x="0"
+            y="17"
+            textAnchor="middle"
+            fontSize="56"
+            fontWeight="800"
+            fill="#2e1065"
+            fontFamily="system-ui, sans-serif"
+          >
+            7
+          </text>
+        </g>
+
+        {/* Two dice, showing a four and a two. */}
+        <g transform="translate(78 92) rotate(-12)">
+          <rect x="-36" y="-36" width="72" height="72" rx="17" fill="#f8fafc" />
+          {[
+            [-16, -16],
+            [16, -16],
+            [-16, 16],
+            [16, 16],
+          ].map(([cx, cy]) => (
+            <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="6.5" fill="#1e1b4b" />
+          ))}
+        </g>
+        <g transform="translate(150 128) rotate(10)">
+          <rect x="-28" y="-28" width="56" height="56" rx="13" fill="#e2e8f0" />
+          {[
+            [-12, -12],
+            [12, 12],
+          ].map(([cx, cy]) => (
+            <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="5.5" fill="#1e1b4b" />
+          ))}
+        </g>
+      </>
+    ),
+  },
+
+  'desert-gold': {
+    wash: ['#78350f', '#f59e0b'],
+    tagline: 'Five reels, ten lines, one stake',
+    scene: (id) => (
+      <>
+        {glow(id, 160, 50, 120, '#fef3c7', 0.5)}
+
+        {/* The cabinet window. */}
+        <rect x="42" y="38" width="236" height="124" rx="14" fill="#1c1917" fillOpacity="0.55" />
+        <rect
+          x="42"
+          y="38"
+          width="236"
+          height="124"
+          rx="14"
+          fill="none"
+          stroke="#fcd34d"
+          strokeWidth="3"
+        />
+
+        {/* Three of the five reels, with the paying line lit. */}
+        {[0, 1, 2].map((reel) => (
+          <rect
+            key={reel}
+            x={56 + reel * 76}
+            y="50"
+            width="68"
+            height="100"
+            rx="9"
+            fill="#fff"
+            fillOpacity="0.1"
+          />
+        ))}
+
+        <path d="M 52 100 H 268" stroke="#fcd34d" strokeOpacity="0.55" strokeWidth="2.5" />
+
+        {[0, 1, 2].map((reel) => (
+          <g key={reel} transform={`translate(${90 + reel * 76} 100)`}>
+            <circle r="26" fill="#fbbf24" />
+            <text
+              x="0"
+              y="11"
+              textAnchor="middle"
+              fontSize="33"
+              fontWeight="800"
+              fill="#7c2d12"
+              fontFamily="system-ui, sans-serif"
+            >
+              7
+            </text>
+          </g>
+        ))}
+      </>
+    ),
+  },
 };
 
 export function gameTagline(game: string): string | null {
@@ -459,12 +786,15 @@ export function GameCover({
   game,
   variant = 'tile',
   className = '',
+  image,
   children,
 }: {
   game: string;
   /** A tile is close to square and crops the sides; a banner shows the scene as drawn. */
   variant?: 'tile' | 'banner';
   className?: string;
+  /** Artwork an operator uploaded. It replaces the drawn scene, scrim and all. */
+  image?: string;
   children?: React.ReactNode;
 }) {
   const cover = COVERS[game as GameKey];
@@ -479,11 +809,17 @@ export function GameCover({
 
   return (
     <div className={`relative isolate overflow-hidden ${className}`}>
+      {image ? (
+        // The uploaded image sits under the scrim, not over it, so the label keeps the
+        // contrast it was designed with whatever artwork is dropped in behind it.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={image} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+      ) : null}
       <svg
         viewBox="0 0 320 200"
         preserveAspectRatio="xMidYMid slice"
         aria-hidden
-        className="absolute inset-0 -z-10 h-full w-full"
+        className={`absolute inset-0 -z-10 h-full w-full ${image ? 'hidden' : ''}`}
       >
         <defs>
           <linearGradient id={`${id}-wash`} x1="0" y1="0" x2="1" y2="1">

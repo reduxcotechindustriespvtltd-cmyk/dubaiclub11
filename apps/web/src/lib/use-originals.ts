@@ -19,16 +19,69 @@ export interface OriginalsResult {
   nonce: number;
 }
 
-export interface OriginalsRules {
-  dice: { minBet: string; maxBet: string };
-  mines: { minBet: string; maxBet: string; ladders: Record<string, number[]> };
-  limbo: { minBet: string; maxBet: string };
-  plinko: { minBet: string; maxBet: string; tables: Record<string, Record<string, number[]>> };
-  keno: { minBet: string; maxBet: string; tables: Record<string, Record<string, number[]>> };
+interface Limits {
+  minBet: string;
+  maxBet: string;
 }
 
+export interface TowerShape {
+  tiles: number;
+  safe: number;
+  rows: number;
+}
+
+export interface OriginalsRules {
+  dice: Limits;
+  mines: Limits & { ladders: Record<string, number[]> };
+  limbo: Limits;
+  plinko: Limits & { tables: Record<string, Record<string, number[]>> };
+  keno: Limits & { tables: Record<string, Record<string, number[]>> };
+  tower: Limits & {
+    shapes: Record<string, TowerShape>;
+    ladders: Record<string, number[]>;
+  };
+  fortune: Limits & {
+    segmentCounts: number[];
+    tables: Record<string, Record<string, number[]>>;
+  };
+  roulette: Limits & {
+    pockets: number;
+    wheel: number[];
+    red: number[];
+    maxBets: number;
+    returnToPlayer: number;
+    multipliers: Record<string, number>;
+  };
+  'andar-bahar': Limits & {
+    multipliers: Record<string, number>;
+    chances: Record<string, number>;
+  };
+  'dragon-tiger': Limits & { multipliers: Record<string, number> };
+  lucky7: Limits & { multipliers: Record<string, number> };
+  'desert-gold': Limits & {
+    symbols: string[];
+    lines: number[][];
+    paytable: number[][];
+    returnToPlayer: number;
+  };
+}
+
+/** How long a game's board takes to show its result, in milliseconds. */
+const REVEALS: Partial<Record<keyof OriginalsRules, number>> = {
+  mines: 900,
+  keno: 900,
+  plinko: 900,
+  tower: 900,
+  fortune: 2_600,
+  roulette: 2_600,
+  'desert-gold': 1_400,
+  'andar-bahar': 1_200,
+  'dragon-tiger': 700,
+  lucky7: 700,
+};
+
 /** Shared plumbing for the single-player games: rules, placing a bet, last result. */
-export function useOriginals(game: keyof OriginalsRules) {
+export function useOriginals<Game extends keyof OriginalsRules>(game: Game) {
   const { setBalance } = useAuth();
   const [rules, setRules] = useState<OriginalsRules | null>(null);
   const [result, setResult] = useState<OriginalsResult | null>(null);
@@ -59,8 +112,9 @@ export function useOriginals(game: keyof OriginalsRules) {
 
         const won = BigInt(outcome.payout) > 0n;
         const big = BigInt(outcome.payout) >= BigInt(outcome.amount) * 5n;
-        // Mines and keno reveal over about a second; let the sound land with the reveal.
-        const delay = game === 'mines' || game === 'keno' || game === 'plinko' ? 900 : 120;
+        // Some games reveal over about a second — a ball falling, reels stopping, a
+        // climb up a tower. Let the sound land with the reveal rather than before it.
+        const delay = REVEALS[game] ?? 120;
         setTimeout(() => {
           play(won ? (big ? 'bigWin' : 'win') : 'lose');
           if (won) setCelebrate({ token: outcome.betId, big });

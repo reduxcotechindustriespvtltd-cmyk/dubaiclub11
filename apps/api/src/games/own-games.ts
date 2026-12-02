@@ -1,10 +1,17 @@
 import {
+  ANDAR_BAHAR_RTP,
   CRASH_SURVIVAL,
   DICE_HOUSE_EDGE,
+  DRAGON_TIGER_RTP,
+  FORTUNE_RTP,
   KENO_RTP,
   LIMBO_RTP,
+  LUCKY7_RTP,
   MINES_RTP,
   PLINKO_RTP,
+  ROULETTE_RTP,
+  TOWER_RTP,
+  slotRtp,
 } from '@gamezone/game-math';
 
 /**
@@ -27,6 +34,13 @@ export const OWN_GAME_SLUGS = new Set([
   'limbo',
   'plinko',
   'keno',
+  'tower',
+  'fortune',
+  'roulette',
+  'andar-bahar',
+  'dragon-tiger',
+  'lucky7',
+  'desert-gold',
 ]);
 
 export const OWN_GAME_RTP: Record<string, number> = {
@@ -36,6 +50,13 @@ export const OWN_GAME_RTP: Record<string, number> = {
   mines: MINES_RTP * 100,
   plinko: PLINKO_RTP * 100,
   keno: KENO_RTP * 100,
+  tower: TOWER_RTP * 100,
+  fortune: FORTUNE_RTP * 100,
+  roulette: ROULETTE_RTP * 100,
+  'andar-bahar': ANDAR_BAHAR_RTP * 100,
+  'dragon-tiger': DRAGON_TIGER_RTP * 100,
+  lucky7: LUCKY7_RTP * 100,
+  'desert-gold': slotRtp() * 100,
 };
 
 /** The lobby sections a vendor or a game may be filed under. */
@@ -45,6 +66,7 @@ export const CATALOGUE_SECTIONS = [
   'originals',
   'slot',
   'video',
+  'table',
   'chess',
   'fish',
   'sport',

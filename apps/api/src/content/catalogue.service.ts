@@ -163,6 +163,13 @@ const HREF: Record<string, string> = {
   limbo: '/games/limbo',
   plinko: '/games/plinko',
   keno: '/games/keno',
+  tower: '/games/tower',
+  fortune: '/games/fortune',
+  roulette: '/games/roulette',
+  'andar-bahar': '/games/andar-bahar',
+  'dragon-tiger': '/games/dragon-tiger',
+  lucky7: '/games/lucky7',
+  'desert-gold': '/games/desert-gold',
 };
 
 /**

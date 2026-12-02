@@ -7,6 +7,13 @@ const GAMES = [
   '/games/limbo',
   '/games/plinko',
   '/games/keno',
+  '/games/tower',
+  '/games/fortune',
+  '/games/roulette',
+  '/games/andar-bahar',
+  '/games/dragon-tiger',
+  '/games/lucky7',
+  '/games/desert-gold',
   '/games/crash',
   '/games/colour/1m',
 ];

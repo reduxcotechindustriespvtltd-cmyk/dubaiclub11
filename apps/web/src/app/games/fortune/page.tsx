@@ -1,0 +1,193 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '@/lib/auth-context';
+import { useOriginals } from '@/lib/use-originals';
+import { formatCoins } from '@/lib/format';
+import { BetAmount } from '@/components/bet-amount';
+import { GameBoard } from '@/components/game-board';
+import { GameShell } from '@/components/game-shell';
+import { WinBurst } from '@/components/win-burst';
+import { Outcome, Stat } from '@/components/ui';
+
+const RISKS = ['LOW', 'MEDIUM', 'HIGH'] as const;
+type Risk = (typeof RISKS)[number];
+
+/** Gold for a paying segment, deep purple for one that pays nothing. */
+const PAID = '#f5b301';
+const EMPTY = 'rgba(255,255,255,0.12)';
+
+export default function FortunePage() {
+  const { player } = useAuth();
+  const { rules, result, error, busy, play, celebrate } = useOriginals('fortune');
+  const [amount, setAmount] = useState<bigint>(100n);
+  const [segments, setSegments] = useState(20);
+  const [risk, setRisk] = useState<Risk>('MEDIUM');
+
+  const table = rules?.tables[risk]?.[String(segments)] ?? [];
+  const settled = result?.params as { segments?: number; risk?: string } | undefined;
+  const current = settled?.segments === segments && settled?.risk === risk;
+  const landed = current ? (result?.outcome.segment as number | undefined) : undefined;
+  const multiplier = current ? (result?.outcome.multiplier as number | undefined) : undefined;
+
+  const angle = useSpin(landed, segments, result?.betId);
+  const distinct = [...new Set(table.filter((value) => value > 0))].sort((a, b) => b - a);
+
+  return (
+    <GameShell
+      game="fortune"
+      title="Fortune Wheel"
+      subtitle="Choose how the wheel is cut, then spin it once."
+    >
+      <div className="space-y-4">
+        <GameBoard game="fortune" className="grid place-items-center p-4">
+          <div className="relative h-60 w-60">
+            <svg viewBox="-110 -110 220 220" className="h-full w-full">
+              <g
+                style={{
+                  transform: `rotate(${angle}deg)`,
+                  transformOrigin: '0px 0px',
+                  transition: 'transform 2.4s cubic-bezier(0.17, 0.84, 0.3, 1)',
+                }}
+              >
+                {table.map((value, index) => {
+                  const slice = (2 * Math.PI) / table.length;
+                  const start = index * slice - Math.PI / 2;
+                  const end = start + slice;
+                  const r = 100;
+                  return (
+                    <path
+                      key={index}
+                      d={`M 0 0 L ${r * Math.cos(start)} ${r * Math.sin(start)} A ${r} ${r} 0 ${
+                        slice > Math.PI ? 1 : 0
+                      } 1 ${r * Math.cos(end)} ${r * Math.sin(end)} Z`}
+                      fill={value > 0 ? PAID : EMPTY}
+                      fillOpacity={value > 0 ? Math.min(1, 0.45 + value / 20) : 1}
+                      stroke="rgba(255,255,255,0.3)"
+                      strokeWidth="0.8"
+                    />
+                  );
+                })}
+              </g>
+              <circle r="22" fill="#2e1065" stroke={PAID} strokeWidth="3" />
+              <text
+                y="6"
+                textAnchor="middle"
+                fontSize="16"
+                fontWeight="800"
+                fill="#fff"
+                fontFamily="system-ui, sans-serif"
+              >
+                {multiplier === undefined ? '—' : `${multiplier}×`}
+              </text>
+            </svg>
+            {/* The pointer the wheel settles under. */}
+            <div
+              aria-hidden
+              className="absolute left-1/2 top-0 h-0 w-0 -translate-x-1/2 border-x-[9px] border-t-[16px] border-x-transparent border-t-white"
+            />
+          </div>
+        </GameBoard>
+
+        <div className="segmented">
+          {RISKS.map((value) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setRisk(value)}
+              className={`segment capitalize ${risk === value ? 'segment-on' : ''}`}
+            >
+              {value.toLowerCase()}
+            </button>
+          ))}
+        </div>
+
+        <div className="segmented">
+          {(rules?.segmentCounts ?? [10, 20, 30, 40, 50]).map((value) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setSegments(value)}
+              className={`segment ${segments === value ? 'segment-on' : ''}`}
+            >
+              {value}
+            </button>
+          ))}
+        </div>
+
+        <div className="card p-3">
+          <p className="label-muted">What this wheel pays</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {distinct.map((value) => (
+              <span
+                key={value}
+                className="rounded-md bg-surface-sunken px-2 py-1 text-xs font-bold tabular"
+              >
+                {value}× ×{table.filter((entry) => entry === value).length}
+              </span>
+            ))}
+            <span className="rounded-md bg-surface-sunken px-2 py-1 text-xs font-bold tabular text-ink-muted">
+              0× ×{table.filter((entry) => entry === 0).length}
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <Stat label="Segments" value={segments} />
+          <Stat label="Best on this wheel" value={`${Math.max(0, ...table).toFixed(2)}×`} />
+        </div>
+
+        {rules ? (
+          <BetAmount
+            amount={amount}
+            onChange={setAmount}
+            balance={player?.balance ?? '0'}
+            minBet={rules.minBet}
+            maxBet={rules.maxBet}
+          />
+        ) : null}
+
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void play({ amount: amount.toString(), segments, risk })}
+          className="btn-primary w-full py-4"
+        >
+          Spin {formatCoins(amount)}
+        </button>
+
+        {landed !== undefined && multiplier !== undefined ? (
+          <Outcome tone={multiplier >= 1 ? 'win' : multiplier > 0 ? 'neutral' : 'loss'}>
+            {multiplier > 0
+              ? `Landed on ${multiplier}× — ${formatCoins(result?.payout ?? '0')} coins`
+              : 'Landed on an empty segment'}
+          </Outcome>
+        ) : null}
+        {error ? <p className="text-sm font-semibold text-game-red">{error}</p> : null}
+        <WinBurst token={celebrate?.token ?? null} big={celebrate?.big} />
+      </div>
+    </GameShell>
+  );
+}
+
+/**
+ * Turns the landed segment into an angle to rotate to.
+ *
+ * The wheel only ever turns forwards: each spin adds four full turns on top of whatever
+ * it has already done, so the same segment twice in a row still looks like a spin.
+ */
+function useSpin(segment: number | undefined, segments: number, betId: string | undefined) {
+  const [angle, setAngle] = useState(0);
+  const last = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (segment === undefined || betId === undefined || betId === last.current) return;
+    last.current = betId;
+    const slice = 360 / segments;
+    // Bring the middle of the landed segment under the pointer at the top.
+    const target = 360 - (segment * slice + slice / 2);
+    setAngle((current) => current + 4 * 360 + ((target - (current % 360)) % 360));
+  }, [segment, segments, betId]);
+
+  return angle;
+}

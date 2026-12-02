@@ -93,7 +93,10 @@ A reverse hash chain.
 Every cash-out is decided by the server's own timestamp. Auto-cash-out is resolved the same
 way as a manual one.
 
-## Single-player games (Dice, Mines, Limbo, Plinko, Keno)
+## Single-player games
+
+Dice, Mines, Limbo, Plinko, Keno, Dragon Tower, Fortune Wheel, Palm Roulette, Andar Bahar,
+Dragon Tiger, Lucky 7 Up-Down and Desert Gold.
 
 Server seed / client seed / nonce.
 
@@ -108,6 +111,18 @@ become a float in `[0, 1)` as `b0/256 + b1/256² + b2/256³ + b3/256⁴`.
 - Rotating your seeds reveals the old server seed, so you can go back and check every bet
   you made with it.
 - The nonce increments per bet, so no two bets reuse a byte stream.
+- Where a game needs a whole number rather than a float — a roulette pocket, a die face, a
+  reel stop — `unbiasedInt` reads four bytes as a 32-bit value and rejects the short tail
+  that modulo would otherwise favour, the same rejection sampling the colour digit uses.
+
+### Games that are decided before you act
+
+Mines and Dragon Tower both let a player choose where to step. In each case the board is
+fixed by the seeds before the bet is placed and the whole set of choices is sent with the
+bet, so nothing a player opens can move a mine or an egg. A dragon tower is also shorter
+where the odds are longer (five rows at one safe tile in four, nine where three in four are
+safe), so the top of a tower pays a figure the economy can honour rather than needing a cap
+that would quietly pay less than the ladder shows.
 
 ### Return to player
 
@@ -121,10 +136,19 @@ it take a game, not a user.
 | Mines | 99% | `RTP · C(25, k) / C(25 - mines, k)` — reciprocal survival chance |
 | Plinko | 99% | binomial landing distribution, normalised to the target RTP |
 | Keno | 99% | hypergeometric hit distribution, normalised to the target RTP |
+| Dragon Tower | 99% | `RTP / p^rows`, for the row's safe chance `p` |
+| Fortune Wheel | 99% | shape of the wheel scaled until the whole rim returns the RTP |
+| Palm Roulette | 97.3% | `36/37` on every bet — one zero in thirty-seven pockets |
+| Andar Bahar | 99% | `RTP / P(side)`, from the exact chance each side catches the joker |
+| Dragon Tiger | 99% | `RTP / P(outcome)`, ties included rather than paid short |
+| Lucky 7 Up-Down | 99% | `RTP / P(pick)` over the 36 two-dice totals |
+| Desert Gold | 96% | paytable shape scaled until ten lines return the RTP |
 
-Plinko and keno tables are **generated** from their probability distributions rather than
-hand-written, so the configured RTP holds exactly for every row count, pick count and risk
-level. Keno multipliers are capped (5,000×) with the lost return redistributed across the
+Plinko, keno, the fortune wheel and the slot's paytable are **generated** from their
+probability distributions rather than hand-written, so the configured RTP holds exactly for
+every row count, pick count, wheel and risk level. Where a table has to be rounded to two
+decimals, the code recomputes what the rounded table actually returns (`fortuneRtp`,
+`slotRtp`) instead of reporting the target it was built from. Keno multipliers are capped (5,000×) with the lost return redistributed across the
 uncapped outcomes, which bounds the maximum exposure on a single ticket without changing
 the table's RTP.
 

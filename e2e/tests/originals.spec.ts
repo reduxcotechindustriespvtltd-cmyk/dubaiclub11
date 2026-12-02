@@ -51,6 +51,62 @@ test.describe('single-player games', () => {
     await expect(page.getByText(/All clear|Hit a mine/)).toBeVisible();
   });
 
+  test('dragon tower climbs the rows that were picked', async ({ page }) => {
+    await register(page);
+    await page.goto('/games/tower');
+
+    await page.getByRole('button', { name: 'Row 1, tile 1' }).click();
+    await page.getByRole('button', { name: /^Climb 1 for 100$/ }).click();
+
+    await expect(page.getByText(/Cleared \d+ rows|An egg on row/)).toBeVisible();
+  });
+
+  test('the fortune wheel spins and settles on a segment', async ({ page }) => {
+    await register(page);
+    await page.goto('/games/fortune');
+    await page.getByRole('button', { name: /^Spin 100$/ }).click();
+    await expect(page.getByText(/Landed on/)).toBeVisible();
+  });
+
+  test('roulette will not spin an empty table, and settles the chips on it', async ({ page }) => {
+    await register(page);
+    await page.goto('/games/roulette');
+
+    await expect(page.getByRole('button', { name: /^Spin 0$/ })).toBeDisabled();
+    await page.getByRole('button', { name: /^Red · 2×$/ }).click();
+    await page.getByRole('button', { name: /^Spin 100$/ }).click();
+
+    await expect(page.getByText(/Number \d+ —/)).toBeVisible();
+  });
+
+  test('andar bahar deals until a side catches the joker', async ({ page }) => {
+    await register(page);
+    await page.goto('/games/andar-bahar');
+    await page.getByRole('button', { name: /^Deal 100 on andar$/ }).click();
+    await expect(page.getByText(/caught it/)).toBeVisible();
+  });
+
+  test('dragon tiger turns two cards', async ({ page }) => {
+    await register(page);
+    await page.goto('/games/dragon-tiger');
+    await page.getByRole('button', { name: /^Deal 100 on dragon$/ }).click();
+    await expect(page.getByText(/took the hand|— won/)).toBeVisible();
+  });
+
+  test('lucky 7 rolls a total', async ({ page }) => {
+    await register(page);
+    await page.goto('/games/lucky7');
+    await page.getByRole('button', { name: /^Roll 100$/ }).click();
+    await expect(page.getByText(/Total \d+/)).toBeVisible();
+  });
+
+  test('the slot spins ten lines on one stake', async ({ page }) => {
+    await register(page);
+    await page.goto('/games/desert-gold');
+    await page.getByRole('button', { name: /^Spin 100$/ }).click();
+    await expect(page.getByText(/lines? paid|No line paid/)).toBeVisible();
+  });
+
   test('a player can rotate seeds and see the revealed server seed', async ({ page }) => {
     await register(page);
 

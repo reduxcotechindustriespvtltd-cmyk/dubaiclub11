@@ -18,6 +18,13 @@ const GAMES = [
   { slug: 'limbo', name: 'Limbo', category: 'originals', displayOrder: 8 },
   { slug: 'plinko', name: 'Plinko', category: 'originals', displayOrder: 9 },
   { slug: 'keno', name: 'Keno', category: 'originals', displayOrder: 10 },
+  { slug: 'tower', name: 'Dragon Tower', category: 'originals', displayOrder: 11 },
+  { slug: 'fortune', name: 'Fortune Wheel', category: 'originals', displayOrder: 12 },
+  { slug: 'lucky7', name: 'Lucky 7 Up-Down', category: 'originals', displayOrder: 13 },
+  { slug: 'desert-gold', name: 'Desert Gold', category: 'slot', displayOrder: 14 },
+  { slug: 'roulette', name: 'Palm Roulette', category: 'table', displayOrder: 15 },
+  { slug: 'andar-bahar', name: 'Andar Bahar', category: 'chess', displayOrder: 16 },
+  { slug: 'dragon-tiger', name: 'Dragon Tiger', category: 'chess', displayOrder: 17 },
 ];
 
 const PAGES = [
@@ -131,7 +138,14 @@ async function main(): Promise<void> {
     crash: 'crash',
     originals: 'originals',
   };
-  const POPULAR = new Set(['skyward', 'colour-1m', 'mines']);
+  const POPULAR = new Set([
+    'skyward',
+    'colour-1m',
+    'mines',
+    'tower',
+    'desert-gold',
+    'andar-bahar',
+  ]);
 
   const catalogue = await prisma.gameCatalogEntry.findMany();
   for (const entry of catalogue) {

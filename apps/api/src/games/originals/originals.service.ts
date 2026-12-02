@@ -1,6 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { OriginalGame, Prisma } from '@prisma/client';
 import {
+  andarBaharChance,
+  andarBaharDeal,
+  andarBaharMultiplier,
+  andarBaharPayout,
+  cardName,
   dicePayout,
   diceRoll,
   diceWinChance,
@@ -19,7 +24,46 @@ import {
   plinkoPath,
   plinkoPayout,
   plinkoTable,
+  dragonTigerDeal,
+  dragonTigerMultiplier,
+  dragonTigerPayout,
+  fortunePayout,
+  fortuneSpin,
+  fortuneTable,
+  FORTUNE_SEGMENT_COUNTS,
+  lucky7Multiplier,
+  lucky7Payout,
+  lucky7Roll,
+  roulettePayout,
+  rouletteSpin,
+  assertRouletteBet,
+  ROULETTE_MAX_BETS,
+  ROULETTE_POCKETS,
+  ROULETTE_RED,
+  ROULETTE_RTP,
+  ROULETTE_WHEEL,
+  slotLineWins,
+  slotPaytable,
+  SLOT_LINES,
+  SLOT_SYMBOLS,
+  slotPayout,
+  slotRtp,
+  slotSpin,
+  towerClimb,
+  towerLadder,
+  towerLayout,
+  towerMultiplier,
+  towerPayout,
+  towerShape,
+  TOWER_SHAPES,
+  type AndarBaharSide,
   type DiceDirection,
+  type DragonTigerPick,
+  type FortuneRisk,
+  type Lucky7Pick,
+  type RouletteBet,
+  type RouletteBetType,
+  type TowerDifficulty,
   type KenoRisk,
   type PlinkoRisk,
   type SeedTriple,
@@ -35,6 +79,13 @@ const SLUG: Record<OriginalGame, string> = {
   LIMBO: 'limbo',
   PLINKO: 'plinko',
   KENO: 'keno',
+  TOWER: 'tower',
+  FORTUNE: 'fortune',
+  ROULETTE: 'roulette',
+  ANDAR_BAHAR: 'andar-bahar',
+  DRAGON_TIGER: 'dragon-tiger',
+  LUCKY7: 'lucky7',
+  SLOT: 'desert-gold',
 };
 
 export interface OriginalsOutcome {
@@ -160,6 +211,158 @@ export class OriginalsService {
         },
         payout: minesPayout(amount, mineCount, tiles.length, !survived),
         multiplier: survived ? minesMultiplier(mineCount, tiles.length) : 0,
+      };
+    });
+  }
+
+  /**
+   * Dragon Tower, resolved in one climb for the same reason Mines is: the tower is laid
+   * out by the seeds before the first step, and the player's whole path is stated up
+   * front, so nothing the player does can move an egg.
+   */
+  async tower(userId: string, amount: bigint, difficulty: TowerDifficulty, path: number[]) {
+    const { tiles, rows } = towerShape(difficulty);
+    if (path.length === 0 || path.length > rows) {
+      throw new BadRequestException(`A ${difficulty.toLowerCase()} tower is ${rows} rows high`);
+    }
+    if (path.some((tile) => !Number.isInteger(tile) || tile < 0 || tile >= tiles)) {
+      throw new BadRequestException(`Each row has tiles 0 to ${tiles - 1}`);
+    }
+
+    return this.play(userId, 'TOWER', amount, { difficulty, path }, (seeds) => {
+      const layout = towerLayout(seeds, difficulty);
+      const climb = towerClimb(layout, path, difficulty);
+      const survived = climb.failedRow === null;
+      return {
+        outcome: {
+          layout,
+          path,
+          cleared: climb.cleared,
+          failedRow: climb.failedRow,
+          survived,
+        },
+        payout: towerPayout(amount, difficulty, climb),
+        multiplier: survived ? towerMultiplier(difficulty, climb.cleared) : 0,
+      };
+    });
+  }
+
+  async fortune(userId: string, amount: bigint, segments: number, risk: FortuneRisk) {
+    const table = fortuneTable(segments, risk);
+
+    return this.play(userId, 'FORTUNE', amount, { segments, risk }, (seeds) => {
+      const segment = fortuneSpin(seeds, segments);
+      const multiplier = table[segment] as number;
+      return {
+        outcome: { segment, multiplier, table: [...table] },
+        payout: fortunePayout(amount, segment, segments, risk),
+        multiplier,
+      };
+    });
+  }
+
+  /**
+   * Roulette takes a table of chips rather than one bet. The stake for the round is
+   * their total and each chip is settled on its own, so one chip can win while another
+   * on the same spin loses.
+   */
+  async roulette(userId: string, bets: RouletteBet[]) {
+    if (bets.length === 0 || bets.length > ROULETTE_MAX_BETS) {
+      throw new BadRequestException(`Place between 1 and ${ROULETTE_MAX_BETS} chips`);
+    }
+    for (const bet of bets) {
+      if (bet.amount <= 0n) throw new BadRequestException('Every chip needs a stake');
+      try {
+        assertRouletteBet(bet);
+      } catch (cause) {
+        throw new BadRequestException(
+          cause instanceof Error ? cause.message : 'That bet cannot be settled',
+        );
+      }
+    }
+    const total = bets.reduce((sum, bet) => sum + bet.amount, 0n);
+    const params = {
+      bets: bets.map((bet) => ({
+        type: bet.type,
+        selection: bet.selection ?? null,
+        amount: bet.amount.toString(),
+      })),
+    };
+
+    return this.play(userId, 'ROULETTE', total, params, (seeds) => {
+      const pocket = rouletteSpin(seeds);
+      const { payout, won } = roulettePayout(bets, pocket);
+      return {
+        outcome: { pocket, won },
+        payout,
+        // What the round returned per coin staked; a table of chips has no single odds.
+        multiplier: Number(payout) / Number(total),
+      };
+    });
+  }
+
+  async andarBahar(userId: string, amount: bigint, side: AndarBaharSide) {
+    return this.play(userId, 'ANDAR_BAHAR', amount, { side }, (seeds) => {
+      const deal = andarBaharDeal(seeds);
+      const won = deal.winner === side;
+      return {
+        outcome: {
+          joker: cardName(deal.joker),
+          andar: deal.andar.map(cardName),
+          bahar: deal.bahar.map(cardName),
+          winner: deal.winner,
+          won,
+        },
+        payout: andarBaharPayout(amount, side, deal.winner),
+        multiplier: won ? andarBaharMultiplier(side) : 0,
+      };
+    });
+  }
+
+  async dragonTiger(userId: string, amount: bigint, pick: DragonTigerPick) {
+    return this.play(userId, 'DRAGON_TIGER', amount, { pick }, (seeds) => {
+      const hand = dragonTigerDeal(seeds);
+      const won = hand.winner === pick;
+      return {
+        outcome: {
+          dragon: cardName(hand.dragon),
+          tiger: cardName(hand.tiger),
+          winner: hand.winner,
+          won,
+        },
+        payout: dragonTigerPayout(amount, pick, hand.winner),
+        multiplier: won ? dragonTigerMultiplier(pick) : 0,
+      };
+    });
+  }
+
+  async lucky7(userId: string, amount: bigint, pick: Lucky7Pick) {
+    return this.play(userId, 'LUCKY7', amount, { pick }, (seeds) => {
+      const [first, second] = lucky7Roll(seeds);
+      const total = first + second;
+      const payout = lucky7Payout(amount, pick, total);
+      return {
+        outcome: { dice: [first, second], total, won: payout > 0n },
+        payout,
+        multiplier: payout > 0n ? lucky7Multiplier(pick) : 0,
+      };
+    });
+  }
+
+  async slot(userId: string, amount: bigint) {
+    return this.play(userId, 'SLOT', amount, {}, (seeds) => {
+      const { stops, grid } = slotSpin(seeds);
+      const wins = slotLineWins(grid);
+      const multiplier = wins.reduce((sum, win) => sum + win.multiplier, 0);
+      return {
+        outcome: {
+          stops,
+          grid,
+          wins: wins.map((win) => ({ ...win })),
+          multiplier,
+        },
+        payout: slotPayout(amount, wins),
+        multiplier,
       };
     });
   }
@@ -306,11 +509,34 @@ export class OriginalsService {
 
   /** Payout tables and limits for the rules screens. */
   async rules() {
-    const [dice, mines, limbo, plinko, keno] = await Promise.all(
-      (['dice', 'mines', 'limbo', 'plinko', 'keno'] as const).map((slug) =>
-        this.gameConfig.betLimits(slug),
-      ),
-    );
+    const slugs = [
+      'dice',
+      'mines',
+      'limbo',
+      'plinko',
+      'keno',
+      'tower',
+      'fortune',
+      'roulette',
+      'andar-bahar',
+      'dragon-tiger',
+      'lucky7',
+      'desert-gold',
+    ] as const;
+    const [
+      dice,
+      mines,
+      limbo,
+      plinko,
+      keno,
+      tower,
+      fortune,
+      roulette,
+      andarBahar,
+      dragonTiger,
+      lucky7,
+      slot,
+    ] = await Promise.all(slugs.map((slug) => this.gameConfig.betLimits(slug)));
 
     return {
       dice: {
@@ -349,6 +575,71 @@ export class OriginalsService {
             ),
           ]),
         ),
+      },
+      tower: {
+        ...stringifyLimits(tower),
+        shapes: TOWER_SHAPES,
+        ladders: Object.fromEntries(
+          (Object.keys(TOWER_SHAPES) as TowerDifficulty[]).map((difficulty) => [
+            difficulty,
+            towerLadder(difficulty),
+          ]),
+        ),
+      },
+      fortune: {
+        ...stringifyLimits(fortune),
+        segmentCounts: [...FORTUNE_SEGMENT_COUNTS],
+        tables: Object.fromEntries(
+          (['LOW', 'MEDIUM', 'HIGH'] as const).map((risk) => [
+            risk,
+            Object.fromEntries(
+              FORTUNE_SEGMENT_COUNTS.map((segments) => [segments, fortuneTable(segments, risk)]),
+            ),
+          ]),
+        ),
+      },
+      roulette: {
+        ...stringifyLimits(roulette),
+        pockets: ROULETTE_POCKETS,
+        wheel: [...ROULETTE_WHEEL],
+        red: [...ROULETTE_RED],
+        maxBets: ROULETTE_MAX_BETS,
+        returnToPlayer: Number(ROULETTE_RTP.toFixed(4)),
+        multipliers: { STRAIGHT: 36, OUTSIDE: 2, DOZEN: 3, COLUMN: 3 },
+      },
+      'andar-bahar': {
+        ...stringifyLimits(andarBahar),
+        multipliers: {
+          ANDAR: andarBaharMultiplier('ANDAR'),
+          BAHAR: andarBaharMultiplier('BAHAR'),
+        },
+        chances: {
+          ANDAR: Number(andarBaharChance('ANDAR').toFixed(4)),
+          BAHAR: Number(andarBaharChance('BAHAR').toFixed(4)),
+        },
+      },
+      'dragon-tiger': {
+        ...stringifyLimits(dragonTiger),
+        multipliers: {
+          DRAGON: dragonTigerMultiplier('DRAGON'),
+          TIGER: dragonTigerMultiplier('TIGER'),
+          TIE: dragonTigerMultiplier('TIE'),
+        },
+      },
+      lucky7: {
+        ...stringifyLimits(lucky7),
+        multipliers: {
+          DOWN: lucky7Multiplier('DOWN'),
+          SEVEN: lucky7Multiplier('SEVEN'),
+          UP: lucky7Multiplier('UP'),
+        },
+      },
+      'desert-gold': {
+        ...stringifyLimits(slot),
+        symbols: [...SLOT_SYMBOLS],
+        lines: SLOT_LINES.map((line) => [...line]),
+        paytable: slotPaytable().map((pays) => [...pays]),
+        returnToPlayer: Number(slotRtp().toFixed(4)),
       },
     };
   }

@@ -12,6 +12,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
 
 class BetBase {
@@ -82,3 +83,79 @@ export class ClientSeedDto {
   @MaxLength(64)
   clientSeed?: string;
 }
+
+export class TowerBetDto extends BetBase {
+  @IsIn(['EASY', 'MEDIUM', 'HARD', 'EXPERT', 'MASTER'])
+  difficulty!: 'EASY' | 'MEDIUM' | 'HARD' | 'EXPERT' | 'MASTER';
+
+  /** One tile per row, from the bottom of the tower up. */
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(9)
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  @Max(3, { each: true })
+  @Type(() => Number)
+  path!: number[];
+}
+
+export class FortuneBetDto extends BetBase {
+  @IsIn([10, 20, 30, 40, 50])
+  @Type(() => Number)
+  segments!: number;
+
+  @IsIn(['LOW', 'MEDIUM', 'HIGH'])
+  risk!: 'LOW' | 'MEDIUM' | 'HIGH';
+}
+
+/** One chip on the roulette table. The round's stake is the chips added together. */
+export class RouletteChipDto {
+  @IsIn(['STRAIGHT', 'RED', 'BLACK', 'ODD', 'EVEN', 'LOW', 'HIGH', 'DOZEN', 'COLUMN'])
+  type!:
+    | 'STRAIGHT'
+    | 'RED'
+    | 'BLACK'
+    | 'ODD'
+    | 'EVEN'
+    | 'LOW'
+    | 'HIGH'
+    | 'DOZEN'
+    | 'COLUMN';
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(36)
+  @Type(() => Number)
+  selection?: number;
+
+  @Matches(/^\d{1,18}$/, { message: 'Amount must be a whole number of coins' })
+  amount!: string;
+}
+
+export class RouletteBetDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(12)
+  @ValidateNested({ each: true })
+  @Type(() => RouletteChipDto)
+  bets!: RouletteChipDto[];
+}
+
+export class AndarBaharBetDto extends BetBase {
+  @IsIn(['ANDAR', 'BAHAR'])
+  side!: 'ANDAR' | 'BAHAR';
+}
+
+export class DragonTigerBetDto extends BetBase {
+  @IsIn(['DRAGON', 'TIGER', 'TIE'])
+  pick!: 'DRAGON' | 'TIGER' | 'TIE';
+}
+
+export class Lucky7BetDto extends BetBase {
+  @IsIn(['DOWN', 'SEVEN', 'UP'])
+  pick!: 'DOWN' | 'SEVEN' | 'UP';
+}
+
+/** The slot takes nothing but a stake: one spin covers all ten lines. */
+export class SlotBetDto extends BetBase {}
