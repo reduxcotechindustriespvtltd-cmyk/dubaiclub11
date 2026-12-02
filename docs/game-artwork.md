@@ -15,9 +15,31 @@ Both are cropped with `object-cover`, so anything important should sit away from
 A dark scrim is drawn over the picture, under the text, so the labels stay readable on any
 artwork — you do not need to leave space that is literally empty, just visually calm.
 
-**How to upload:** Admin panel → Catalogue → the game's row → *Edit* → Tile artwork /
-Second artwork → Save. PNG or JPG, under the upload limit. Uploads survive redeploys and
-are included in the backups.
+## The two ways a picture gets in
+
+1. **Shipped with the site.** Files live in `apps/web/public/art/<slug>-tile.jpg` and
+   `<slug>-banner.jpg` and are listed in the `BUNDLED` map in
+   `apps/web/src/components/game-cover.tsx`. They are in git, so every environment gets
+   them on the next deploy without anybody touching the admin panel.
+2. **Uploaded by an operator.** Admin panel → Catalogue → the game's row → *Edit* → Tile
+   artwork / Second artwork → Save. PNG, JPEG, WebP or GIF, 3 MB maximum. Uploads live on
+   the API's volume, survive redeploys and are included in the backups.
+
+An upload always wins over a shipped file, and a shipped file wins over the drawn cover.
+So artwork can ship with a release and still be swapped by an operator later without a
+deploy.
+
+**Keep the files small.** These are phone screens: crop and compress before committing.
+From a 1408 × 768 generation, for example:
+
+```sh
+sips -c 563 1408 in.png --out banner.png && sips -z 560 1400 banner.png
+sips -c 768 960  in.png --out tile.png   && sips -z 640 800  tile.png
+sips -s format jpeg -s formatOptions 82 banner.png --out apps/web/public/art/<slug>-banner.jpg
+sips -s format jpeg -s formatOptions 82 tile.png   --out apps/web/public/art/<slug>-tile.jpg
+```
+
+That turns a 1.7 MB PNG into about 150 KB without anything visible changing.
 
 ## House style
 
@@ -47,7 +69,7 @@ lettering is almost always misspelled) and **no real brand marks**.
 | Plinko | `plinko` | Originals | A golden ball bouncing down a peg pyramid into lit buckets |
 | Keno | `keno` | Originals | Numbered lottery balls tumbling out of a glass drum |
 | **Dragon Tower** | `tower` | Originals | A tall stepped tower of glowing tiles climbing into the clouds, a cracked dragon egg at the summit, embers in the air |
-| **Fortune Wheel** | `fortune` | Originals | A huge upright prize wheel in gold and purple, pointer glinting, motion blur on the rim |
+| **Fortune Wheel** | `fortune` | Originals | *Artwork shipped.* A huge upright prize wheel in gold and purple, pointer glinting, motion blur on the rim |
 | **Lucky 7 Up-Down** | `lucky7` | Originals | Two dice frozen mid-air beside a giant glowing golden 7 |
 | **Desert Gold** | `desert-gold` | Slots | A five-reel slot cabinet in gold, reels showing sevens, diamonds and an oil lamp, coins spilling out, desert dunes behind |
 | **Palm Roulette** | `roulette` | Table | A single-zero roulette wheel seen at a low angle, ivory ball caught in a red pocket, Dubai skyline bokeh behind |

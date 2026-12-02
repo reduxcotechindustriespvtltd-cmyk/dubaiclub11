@@ -774,6 +774,18 @@ const COVERS: Record<GameKey, Cover> = {
   },
 };
 
+/**
+ * Artwork shipped with the site.
+ *
+ * A picture beats a drawing, so where a game has one it is the default. An operator's
+ * upload still wins over it — the lobby and the game screen both pass whatever the
+ * catalogue holds, and this is only consulted when that is empty — and a game with
+ * neither falls back to the scene drawn above.
+ */
+const BUNDLED: Partial<Record<GameKey, { tile: string; banner: string }>> = {
+  fortune: { tile: '/art/fortune-tile.jpg', banner: '/art/fortune-banner.jpg' },
+};
+
 export function gameTagline(game: string): string | null {
   return COVERS[game as GameKey]?.tagline ?? null;
 }
@@ -798,6 +810,7 @@ export function GameCover({
   children?: React.ReactNode;
 }) {
   const cover = COVERS[game as GameKey];
+  const picture = image ?? BUNDLED[game as GameKey]?.[variant];
   // One instance of a game per page, so the slug is a stable, collision-free id.
   const id = `cover-${game}-${variant}`;
   // A tile crops the sides, so the scene is pulled toward the centre. A banner carries a
@@ -809,17 +822,17 @@ export function GameCover({
 
   return (
     <div className={`relative isolate overflow-hidden ${className}`}>
-      {image ? (
-        // The uploaded image sits under the scrim, not over it, so the label keeps the
-        // contrast it was designed with whatever artwork is dropped in behind it.
+      {picture ? (
+        // The picture sits under the scrim, not over it, so the label keeps the contrast
+        // it was designed with whatever artwork is dropped in behind it.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={image} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+        <img src={picture} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
       ) : null}
       <svg
         viewBox="0 0 320 200"
         preserveAspectRatio="xMidYMid slice"
         aria-hidden
-        className={`absolute inset-0 -z-10 h-full w-full ${image ? 'hidden' : ''}`}
+        className={`absolute inset-0 -z-10 h-full w-full ${picture ? 'hidden' : ''}`}
       >
         <defs>
           <linearGradient id={`${id}-wash`} x1="0" y1="0" x2="1" y2="1">
