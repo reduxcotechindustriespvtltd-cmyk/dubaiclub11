@@ -1,0 +1,71 @@
+Simulating 5,000,000 rounds per bet
+  colour  8.7s
+  crash   10.9s
+  dice    10.0s
+  limbo   9.6s
+  mines   202.9s
+  plinko  61.9s
+  keno    132.3s
+  tower   590.9s
+  wheel   30.9s
+  andar   144.7s
+  dragon  143.3s
+  roulette9.4s
+  lucky7  10.7s
+  slot    25.7s
+
+GAME      BET                 MEASURED  TARGET    DRIFT     +/-3SE    VERDICT
+-------------------------------------------------------------------------------------
+colour    GREEN               95.004%   95.000%   +0.004%   0.129%    ok
+colour    RED                 94.991%   95.000%   -0.009%   0.129%    ok
+colour    VIOLET              90.052%   90.000%   +0.052%   0.242%    ok
+colour    BIG                 97.999%   98.000%   -0.001%   0.131%    ok
+colour    SMALL               98.001%   98.000%   +0.001%   0.131%    ok
+colour    7                   89.934%   90.000%   -0.066%   0.362%    ok
+crash     auto 1.50x          98.974%   99.010%   -0.036%   0.095%    ok
+crash     auto 2.00x          99.038%   99.010%   +0.028%   0.134%    ok
+crash     auto 5.00x          98.946%   99.010%   -0.064%   0.267%    ok
+crash     auto 20.00x         98.834%   99.010%   -0.176%   0.582%    INCONCLUSIVE (needs 6,764,421 rounds)
+dice      under 50            98.996%   99.000%   -0.004%   0.133%    ok
+dice      under 90            99.003%   99.000%   +0.003%   0.044%    ok
+dice      over 95             98.771%   98.952%   -0.180%   0.579%    INCONCLUSIVE (needs 6,699,875 rounds)
+limbo     2.00x               98.972%   99.000%   -0.028%   0.134%    ok
+limbo     10.00x              98.640%   99.000%   -0.360%   0.400%    ok
+mines     3 mines, 3 safe     99.152%   99.000%   +0.152%   0.093%    ok
+mines     5 mines, 1 safe     99.194%   99.000%   +0.194%   0.067%    ok
+mines     10 mines, 5 safe    99.203%   99.000%   +0.203%   0.543%    INCONCLUSIVE (needs 5,902,675 rounds)
+plinko    low 16 rows         98.844%   98.878%   -0.033%   0.087%    ok
+plinko    medium 16 rows      98.863%   98.932%   -0.070%   0.198%    ok
+plinko    high 8 rows         98.750%   98.883%   -0.132%   0.182%    ok
+plinko    high 16 rows        98.988%   99.150%   -0.161%   0.443%    ok
+keno      low 8 picks         99.141%   98.976%   +0.166%   0.442%    ok
+keno      classic 3 picks     99.094%   98.985%   +0.110%   0.346%    ok
+keno      classic 8 picks     99.200%   99.017%   +0.182%   0.513%    INCONCLUSIVE (needs 5,273,428 rounds)
+keno      high 3 picks        99.067%   98.985%   +0.082%   0.420%    ok
+tower     easy 1              98.985%   99.000%   -0.015%   0.077%    ok
+tower     easy 9              98.926%   98.962%   -0.036%   0.466%    ok
+tower     medium 1            98.652%   98.667%   -0.015%   0.094%    ok
+tower     medium 9            99.063%   98.977%   +0.086%   0.813%    INCONCLUSIVE (needs 13,216,388 rounds)
+tower     hard 1              98.985%   99.000%   -0.015%   0.133%    ok
+tower     hard 8              100.007%  99.000%   +1.007%   2.132%    INCONCLUSIVE (needs 90,885,121 rounds)
+tower     expert 1            98.966%   99.000%   -0.034%   0.188%    ok
+tower     expert 6            98.845%   99.000%   -0.155%   3.581%    INCONCLUSIVE (needs 256,464,039 rounds)
+tower     master 1            99.076%   99.000%   +0.076%   0.230%    ok
+tower     master 5            97.483%   99.000%   -1.517%   4.216%    INCONCLUSIVE (needs 355,426,201 rounds)
+wheel     low 10              98.824%   98.800%   +0.024%   0.072%    ok
+wheel     medium 30           99.131%   99.100%   +0.031%   0.187%    ok
+wheel     high 50             98.953%   99.040%   -0.087%   0.671%    INCONCLUSIVE (needs 9,001,330 rounds)
+andar     andar               98.887%   98.881%   +0.005%   0.129%    ok
+andar     bahar               98.933%   98.939%   -0.006%   0.137%    ok
+dragon    dragon              98.872%   98.824%   +0.049%   0.141%    ok
+dragon    tiger               98.803%   98.824%   -0.021%   0.141%    ok
+dragon    tie                 98.774%   99.000%   -0.226%   0.531%    INCONCLUSIVE (needs 5,633,271 rounds)
+roulette  straight 17         97.212%   97.297%   -0.086%   0.783%    INCONCLUSIVE (needs 12,258,411 rounds)
+roulette  red                 97.281%   97.297%   -0.016%   0.134%    ok
+roulette  dozen 2             97.285%   97.297%   -0.012%   0.188%    ok
+lucky7    down                98.689%   98.750%   -0.061%   0.157%    ok
+lucky7    seven               98.801%   99.000%   -0.199%   0.297%    ok
+lucky7    up                  98.891%   98.750%   +0.141%   0.157%    ok
+slot      ten lines           95.980%   96.008%   -0.029%   0.462%    ok
+
+40/51 bets verified within +/-0.500% of the configured return, 11 inconclusive
