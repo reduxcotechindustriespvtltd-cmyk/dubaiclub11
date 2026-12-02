@@ -7,6 +7,8 @@
  * shape it is given, so the same artwork serves a lobby tile and a full-width banner.
  */
 
+import { svgCoord } from '@/lib/format';
+
 export type GameKey =
   | 'colour-30s'
   | 'colour-1m'
@@ -514,9 +516,11 @@ const COVERS: Record<GameKey, Cover> = {
             return (
               <path
                 key={i}
-                d={`M 0 0 L ${r * Math.cos(start)} ${r * Math.sin(start)} A ${r} ${r} 0 0 1 ${
-                  r * Math.cos(end)
-                } ${r * Math.sin(end)} Z`}
+                d={`M 0 0 L ${svgCoord(r * Math.cos(start))} ${svgCoord(
+                  r * Math.sin(start),
+                )} A ${r} ${r} 0 0 1 ${svgCoord(r * Math.cos(end))} ${svgCoord(
+                  r * Math.sin(end),
+                )} Z`}
                 fill={i % 3 === 0 ? '#fbbf24' : '#ffffff'}
                 fillOpacity={i % 3 === 0 ? 0.95 : 0.14}
                 stroke="#fff"
@@ -551,8 +555,8 @@ const COVERS: Record<GameKey, Cover> = {
             return (
               <ellipse
                 key={i}
-                cx={80 * Math.cos(angle)}
-                cy={44 * Math.sin(angle)}
+                cx={svgCoord(80 * Math.cos(angle))}
+                cy={svgCoord(44 * Math.sin(angle))}
                 rx="7"
                 ry="5"
                 fill={i % 2 === 0 ? '#dc2626' : '#111827'}

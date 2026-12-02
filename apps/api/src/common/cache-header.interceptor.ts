@@ -1,5 +1,6 @@
 import { Injectable, SetMetadata, type CallHandler, type ExecutionContext, type NestInterceptor } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { tap } from 'rxjs';
 import type { Response } from 'express';
 
 export const PUBLIC_CACHE_SECONDS = 'public-cache-seconds';
@@ -31,14 +32,21 @@ export class CacheHeaderInterceptor implements NestInterceptor {
       context.getClass(),
     ]);
 
-    if (seconds && context.getType() === 'http') {
-      const response = context.switchToHttp().getResponse<Response>();
-      response.setHeader(
-        'Cache-Control',
-        `public, max-age=${seconds}, stale-while-revalidate=${seconds * 4}`,
-      );
-    }
+    if (!seconds || context.getType() !== 'http') return next.handle();
 
-    return next.handle();
+    // Only once the handler has answered. Setting it up front would also mark a 404 or
+    // a 500 as cacheable, and a CDN would then hand that error to everybody who asked
+    // for the next few minutes.
+    return next.handle().pipe(
+      tap(() => {
+        context
+          .switchToHttp()
+          .getResponse<Response>()
+          .setHeader(
+            'Cache-Control',
+            `public, max-age=${seconds}, stale-while-revalidate=${seconds * 4}`,
+          );
+      }),
+    );
   }
 }

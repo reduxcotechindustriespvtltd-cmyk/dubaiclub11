@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
-import { formatCoins } from '@/lib/format';
+import { formatCoins, svgCoord } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
@@ -72,9 +72,11 @@ export default function FortunePage() {
                   return (
                     <path
                       key={index}
-                      d={`M 0 0 L ${r * Math.cos(start)} ${r * Math.sin(start)} A ${r} ${r} 0 ${
-                        slice > Math.PI ? 1 : 0
-                      } 1 ${r * Math.cos(end)} ${r * Math.sin(end)} Z`}
+                      d={`M 0 0 L ${svgCoord(r * Math.cos(start))} ${svgCoord(
+                        r * Math.sin(start),
+                      )} A ${r} ${r} 0 ${slice > Math.PI ? 1 : 0} 1 ${svgCoord(
+                        r * Math.cos(end),
+                      )} ${svgCoord(r * Math.sin(end))} Z`}
                       fill={PAID}
                       // The bigger the multiplier, the brighter the wedge, so the long
                       // shot on a high-risk wheel is visible before it is landed on.
@@ -91,8 +93,8 @@ export default function FortunePage() {
                       key={`spoke-${index}`}
                       x1="0"
                       y1="0"
-                      x2={100 * Math.cos(angleAt)}
-                      y2={100 * Math.sin(angleAt)}
+                      x2={svgCoord(100 * Math.cos(angleAt))}
+                      y2={svgCoord(100 * Math.sin(angleAt))}
                       stroke="#ffffff"
                       strokeOpacity={table.length > 30 ? 0.18 : 0.3}
                       strokeWidth="0.9"

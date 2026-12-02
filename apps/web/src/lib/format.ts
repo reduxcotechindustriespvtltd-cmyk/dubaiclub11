@@ -32,3 +32,15 @@ export function formatWait(msRemaining: number): string {
 export function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
+
+/**
+ * An SVG coordinate, rounded.
+ *
+ * Trigonometry does not have to produce the identical last digit in Node and in the
+ * browser, and React compares rendered attributes as strings: one extra digit is a
+ * hydration mismatch warning on every page that draws a wheel. Three decimals is far
+ * finer than a pixel at any size these are drawn at.
+ */
+export function svgCoord(value: number): number {
+  return Math.round(value * 1000) / 1000;
+}

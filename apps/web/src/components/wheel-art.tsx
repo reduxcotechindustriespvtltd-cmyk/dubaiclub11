@@ -6,6 +6,8 @@
  * baked into a picture, and a wheel of any segment count has to come out right.
  */
 
+import { svgCoord } from '@/lib/format';
+
 const BULBS = 24;
 
 export function WheelArt({
@@ -100,8 +102,8 @@ export function WheelArt({
             return (
               <circle
                 key={index}
-                cx={100 + Math.cos(angle) * 86}
-                cy={100 + Math.sin(angle) * 86}
+                cx={svgCoord(100 + Math.cos(angle) * 86)}
+                cy={svgCoord(100 + Math.sin(angle) * 86)}
                 r="3.4"
                 fill="url(#bulb)"
               />
@@ -240,7 +242,7 @@ function wedge(cx: number, cy: number, r: number, from: number, to: number): str
 
 function polar(cx: number, cy: number, r: number, degrees: number) {
   const radians = (degrees * Math.PI) / 180;
-  return { x: cx + r * Math.cos(radians), y: cy + r * Math.sin(radians) };
+  return { x: svgCoord(cx + r * Math.cos(radians)), y: svgCoord(cy + r * Math.sin(radians)) };
 }
 
 /** The small wheel that sits in the navigation bar. */
@@ -265,8 +267,8 @@ export function WheelBadge({ className = 'h-9 w-9' }: { className?: string }) {
         return (
           <circle
             key={index}
-            cx={24 + Math.cos(angle) * 17.5}
-            cy={24 + Math.sin(angle) * 17.5}
+            cx={svgCoord(24 + Math.cos(angle) * 17.5)}
+            cy={svgCoord(24 + Math.sin(angle) * 17.5)}
             r="1.6"
             fill="#fff4c2"
           />

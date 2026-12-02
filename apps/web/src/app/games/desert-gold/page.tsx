@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { SLOT_REELS, SLOT_ROWS, SLOT_STRIP, SLOT_STRIP_LENGTH } from '@gamezone/game-math';
 import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
 import { formatCoins } from '@/lib/format';
@@ -12,8 +13,28 @@ import { ActionButton } from '@/components/spinner';
 import { WinBurst } from '@/components/win-burst';
 import { Outcome, Stat } from '@/components/ui';
 
-/** What each symbol looks like on the reels, in the order the API lists them. */
-const FACES = ['7️⃣', '💎', '👑', '🪔', '🐪', '🅰️', '🇰', '🇶'];
+/**
+ * What each symbol looks like on the reels, in the order the API lists them.
+ *
+ * The three card ranks are letters rather than emoji on purpose: 🇰 and 🇶 are regional
+ * indicators, which a phone draws as a dotted box when they are not part of a flag pair,
+ * and 🅰️ comes out as a red tile that reads as a different symbol entirely.
+ */
+const FACES = ['7️⃣', '💎', '👑', '🪔', '🐪', 'A', 'K', 'Q'];
+
+/**
+ * Where the reels rest before the first spin.
+ *
+ * Taken off the real strip at arbitrary stops, so the machine shows symbols rather than
+ * a grid of question marks. It is artwork and nothing else — no bet is settled against
+ * it, and the first spin replaces it with the stops the seeds actually drew.
+ */
+const RESTING: number[][] = Array.from({ length: SLOT_ROWS }, (_, row) =>
+  Array.from(
+    { length: SLOT_REELS },
+    (_, reel) => SLOT_STRIP[(reel * 7 + row * 3 + 5) % SLOT_STRIP_LENGTH] as number,
+  ),
+);
 
 interface LineWin {
   line: number;
@@ -52,8 +73,10 @@ export default function DesertGoldPage() {
           <div className="grid grid-cols-5 gap-1.5">
             {Array.from({ length: 3 }, (_, row) =>
               Array.from({ length: 5 }, (_, reel) => {
-                const symbol = grid?.[row]?.[reel];
                 const key = `${row}-${reel}`;
+                // Before the first spin, and while one is running, the reels show the
+                // resting arrangement rather than placeholders.
+                const symbol = (spinning ? undefined : grid?.[row]?.[reel]) ?? (RESTING[row] as number[])[reel];
                 return (
                   <div
                     key={key}
@@ -61,9 +84,9 @@ export default function DesertGoldPage() {
                       lit.has(key)
                         ? 'bg-game-gold/25 ring-2 ring-game-gold'
                         : 'border border-line bg-surface-sunken'
-                    } ${spinning ? 'animate-pulse' : ''}`}
+                    } ${spinning ? 'animate-pulse opacity-60 blur-[2px]' : ''}`}
                   >
-                    {symbol === undefined || spinning ? '❓' : (FACES[symbol] ?? '?')}
+                    {FACES[symbol] ?? '?'}
                   </div>
                 );
               }),

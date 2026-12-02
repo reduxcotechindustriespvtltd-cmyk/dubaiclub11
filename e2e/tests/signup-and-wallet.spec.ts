@@ -5,7 +5,7 @@ test.describe('signing up and the wallet', () => {
   test('shows the coin notice before anyone can sign up', async ({ page }) => {
     await page.goto('/register');
     await expect(
-      page.getByText(/Coins are virtual, have no monetary value/i).first(),
+      page.getByText(/Coins may have monetary value/i).first(),
     ).toBeVisible();
   });
 
@@ -80,7 +80,7 @@ test.describe('signing up and the wallet', () => {
     }
 
     await page.goto('/wallet');
-    await expect(page.getByText(/no monetary value/i).first()).toBeVisible();
+    await expect(page.getByText(/Coins may have monetary value/i).first()).toBeVisible();
   });
 
   test('keeps the session across a reload', async ({ page }) => {

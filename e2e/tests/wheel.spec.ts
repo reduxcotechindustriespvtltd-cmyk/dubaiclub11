@@ -90,7 +90,7 @@ test.describe('the invite wheel', () => {
     await expect(rules).toBeVisible();
     await expect(rules.getByText(/invite code gives you one spin/)).toBeVisible();
     // Each rule has to be one this platform actually enforces.
-    await expect(rules.getByText(/no monetary value/)).toBeVisible();
+    await expect(rules.getByText(/pays coins into your balance/)).toBeVisible();
 
     await rules.getByRole('button', { name: 'OK' }).click();
     await expect(rules).toHaveCount(0);
@@ -105,7 +105,9 @@ test.describe('the invite wheel', () => {
     await expect(page.getByRole('dialog', { name: 'Sign in to play' })).toBeVisible();
   });
 
-  test('never offers a way to take a prize out as money', async ({ page }) => {
+  // The wheel pays coins into the balance and does nothing else with them. Whatever the
+  // platform supports elsewhere, no prize on this screen converts itself into money.
+  test('the wheel screen offers no cash-out of its own', async ({ page }) => {
     await register(page);
     await page.goto('/wheel');
 
