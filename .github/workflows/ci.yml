@@ -33,6 +33,8 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://gamezone:gamezone@localhost:5433/gamezone_test?schema=public
+      # No pooler in CI, so the direct URL is the same server.
+      DIRECT_DATABASE_URL: postgresql://gamezone:gamezone@localhost:5433/gamezone_test?schema=public
       TEST_DATABASE_URL: postgresql://gamezone:gamezone@localhost:5433/gamezone_test?schema=public
       REDIS_URL: redis://localhost:6380
       JWT_ACCESS_SECRET: ci-access-secret

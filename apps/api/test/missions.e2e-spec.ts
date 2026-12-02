@@ -7,7 +7,7 @@ import { SeedPairService } from '../src/games/originals/seed-pair.service';
 import { GameConfigService } from '../src/games/game-config.service';
 import { LedgerService } from '../src/wallet/ledger.service';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { cachedBalance, createPlayer, testPrisma } from './helpers/db';
+import { cachedBalance, createPlayer, passthroughCache, testPrisma } from './helpers/db';
 
 describe('missions, referrals and leaderboards', () => {
   let prisma: PrismaClient;
@@ -43,8 +43,14 @@ describe('missions, referrals and leaderboards', () => {
     seeds = new SeedPairService(service);
     missions = new MissionsService(service, ledger);
     referrals = new ReferralsService(service);
-    leaderboard = new LeaderboardService(service);
-    originals = new OriginalsService(service, ledger, new GameConfigService(service), seeds);
+    leaderboard = new LeaderboardService(service, passthroughCache());
+    originals = new OriginalsService(
+      service,
+      ledger,
+      new GameConfigService(service),
+      seeds,
+      passthroughCache(),
+    );
 
     await mission('test-play-3', { event: 'BET', target: 3 }, 100n, 'DAILY');
     await mission('test-rotate', { event: 'ROTATE_SEEDS', target: 1 }, 250n, 'ONE_OFF');

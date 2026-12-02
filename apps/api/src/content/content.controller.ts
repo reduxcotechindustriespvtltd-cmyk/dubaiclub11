@@ -7,6 +7,7 @@ import { WheelService } from '../wheel/wheel.service';
 import { EconomyService } from '../common/economy.service';
 import { SupportTicketDto } from './dto/support.dto';
 import { Public } from '../common/decorators/public.decorator';
+import { PublicCache } from '../common/cache-header.interceptor';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../common/guards/jwt-auth.guard';
 
 @Controller('content')
@@ -20,6 +21,7 @@ export class ContentController {
   ) {}
 
   @Public()
+  @PublicCache(60)
   @Get('games')
   games() {
     return this.content.games();
@@ -27,24 +29,28 @@ export class ContentController {
 
   /// Vendors, games by section, and the recent wins: the whole lobby in one call.
   @Public()
+  @PublicCache(15)
   @Get('catalogue')
   catalogueList() {
     return this.catalogue.catalogue();
   }
 
   @Public()
+  @PublicCache(30)
   @Get('banners')
   banners() {
     return this.content.banners();
   }
 
   @Public()
+  @PublicCache(30)
   @Get('announcements')
   announcements() {
     return this.content.announcements();
   }
 
   @Public()
+  @PublicCache(300)
   @Get('faq')
   faq() {
     return this.content.faq();
@@ -52,6 +58,7 @@ export class ContentController {
 
   /** The reward figures a visitor needs before deciding to sign up. */
   @Public()
+  @PublicCache(120)
   @Get('rewards')
   async rewards() {
     const [signup, daily, faucet, faucetBelowBalance, referral, referredSignup] =
@@ -80,6 +87,7 @@ export class ContentController {
    * published policy rather than anybody's private data.
    */
   @Public()
+  @PublicCache(120)
   @Get('wheel')
   async wheel_() {
     const segments = await this.wheel.segments();
@@ -101,12 +109,14 @@ export class ContentController {
   }
 
   @Public()
+  @PublicCache(3600)
   @Get('notice')
   notice() {
     return { notice: COIN_NOTICE };
   }
 
   @Public()
+  @PublicCache(300)
   @Get('pages/:slug')
   page(@Param('slug') slug: string) {
     return this.content.page(slug);

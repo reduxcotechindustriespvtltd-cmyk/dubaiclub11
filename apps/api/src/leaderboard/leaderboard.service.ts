@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CacheService } from '../common/redis/cache.service';
 
 export type LeaderboardWindow = 'daily' | 'weekly';
 
@@ -19,7 +20,10 @@ export interface LeaderboardRow {
  */
 @Injectable()
 export class LeaderboardService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: CacheService,
+  ) {}
 
   private since(window: LeaderboardWindow, at = new Date()): Date {
     if (window === 'daily') {
@@ -29,7 +33,22 @@ export class LeaderboardService {
     return new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate() - dayNumber));
   }
 
+  /**
+   * Cached for half a minute. The query groups every WIN entry in the window, which is
+   * the one read whose cost grows with how busy the day has been — exactly the read that
+   * must not run once per visitor. Half a minute is invisible on a board of this kind.
+   */
   async top(window: LeaderboardWindow, limit = 50, at = new Date()): Promise<LeaderboardRow[]> {
+    return this.cache.wrap(`leaderboard:${window}:${limit}`, 30, () =>
+      this.load(window, limit, at),
+    );
+  }
+
+  private async load(
+    window: LeaderboardWindow,
+    limit: number,
+    at: Date,
+  ): Promise<LeaderboardRow[]> {
     const since = this.since(window, at);
 
     const rows = await this.prisma.$queryRaw<

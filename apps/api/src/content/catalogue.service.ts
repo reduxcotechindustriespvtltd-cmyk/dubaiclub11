@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { CacheService } from '../common/redis/cache.service';
 import { OWN_GAME_RTP, OWN_GAME_SLUGS } from '../games/own-games';
 
 /** A win worth putting in the ticker. */
@@ -32,13 +33,27 @@ export interface CatalogueGame {
 
 @Injectable()
 export class CatalogueService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: CacheService,
+  ) {}
 
   /**
    * The lobby in one call: vendors by section, games grouped the way the lobby shows
    * them, and the recent big wins.
+   *
+   * This is the single most requested answer on the site — every visitor asks for it
+   * before anything else — and the most expensive, since the win ticker unions three bet
+   * tables. It is held for fifteen seconds, which turns any amount of traffic into four
+   * queries a minute. The clock is stamped after the cache rather than inside it, so a
+   * cached lobby never hands out a server time that is fifteen seconds stale.
    */
   async catalogue() {
+    const lobby = await this.cache.wrap('catalogue', 15, () => this.load());
+    return { ...lobby, serverTime: new Date().toISOString() };
+  }
+
+  private async load() {
     const [vendors, entries, wins] = await Promise.all([
       this.prisma.gameVendor.findMany({
         where: { enabled: true },
@@ -91,7 +106,6 @@ export class CatalogueService {
       sections: bySection,
       games,
       awardRecordList: wins,
-      serverTime: new Date().toISOString(),
     };
   }
 

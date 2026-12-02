@@ -8,6 +8,7 @@ import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { UploadsService } from './uploads/uploads.service';
 import { PrismaService } from './prisma/prisma.service';
+import { RedisIoAdapter } from './common/redis/socket.adapter';
 import { installBigIntJson } from './common/bigint';
 
 async function bootstrap(): Promise<void> {
@@ -43,6 +44,12 @@ async function bootstrap(): Promise<void> {
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
   );
+
+  // Broadcasts go through Valkey, so a round result reaches the players connected to
+  // every replica rather than only the one that settled it.
+  const sockets = new RedisIoAdapter(app);
+  sockets.connect();
+  app.useWebSocketAdapter(sockets);
 
   app.get(PrismaService).enableShutdownHooks(app);
   app.enableShutdownHooks();

@@ -69,6 +69,7 @@ import {
   type SeedTriple,
 } from '@gamezone/game-math';
 import { PrismaService } from '../../prisma/prisma.service';
+import { CacheService } from '../../common/redis/cache.service';
 import { LedgerService } from '../../wallet/ledger.service';
 import { GameConfigService } from '../game-config.service';
 import { SeedPairService } from './seed-pair.service';
@@ -117,6 +118,7 @@ export class OriginalsService {
     private readonly ledger: LedgerService,
     private readonly gameConfig: GameConfigService,
     private readonly seeds: SeedPairService,
+    private readonly cache: CacheService,
   ) {}
 
   async dice(userId: string, amount: bigint, target: number, direction: DiceDirection) {
@@ -507,8 +509,18 @@ export class OriginalsService {
     };
   }
 
-  /** Payout tables and limits for the rules screens. */
+  /**
+   * Payout tables and limits for the rules screens.
+   *
+   * Every game screen asks for this on load and the answer is the same for everybody, so
+   * it is cached: the tables are generated and the limits are twelve config reads, which
+   * is work worth doing once a minute rather than once a visitor.
+   */
   async rules() {
+    return this.cache.wrap('originals:rules', 30, () => this.buildRules());
+  }
+
+  private async buildRules() {
     const slugs = [
       'dice',
       'mines',

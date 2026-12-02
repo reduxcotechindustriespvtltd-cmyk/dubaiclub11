@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { randomBytes } from 'node:crypto';
+import type { CacheService } from '../../src/common/redis/cache.service';
 
 export const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ??
@@ -65,4 +66,21 @@ export async function resetDatabase(prisma: PrismaClient): Promise<void> {
   await prisma.$executeRawUnsafe(
     'TRUNCATE TABLE "LedgerCheck", "LedgerEntry", "RefreshToken", "User" RESTART IDENTITY CASCADE',
   );
+}
+
+/**
+ * A cache that does not cache.
+ *
+ * The services take a CacheService so a hundred thousand players do not become a hundred
+ * thousand identical queries. A test wants the opposite: every assertion should see what
+ * is in the database right now, not what was true a moment ago. This stands in for the
+ * real one and simply calls the loader every time.
+ */
+export function passthroughCache(): CacheService {
+  return {
+    wrap: <T>(_key: string, _ttl: number, load: () => Promise<T>) => load(),
+    get: async () => undefined,
+    set: async () => undefined,
+    invalidate: async () => undefined,
+  } as unknown as CacheService;
 }

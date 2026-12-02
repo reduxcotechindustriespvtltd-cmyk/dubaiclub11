@@ -21,6 +21,7 @@ import {
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
+import { PublicCache } from '../../common/cache-header.interceptor';
 
 /** Bets are cheap to place, so the limit is generous but still bounded. */
 const BET_THROTTLE = { default: { limit: 300, ttl: 60_000 } };
@@ -34,6 +35,7 @@ export class OriginalsController {
   ) {}
 
   @Public()
+  @PublicCache(30)
   @Get('rules')
   rules() {
     return this.originals.rules();

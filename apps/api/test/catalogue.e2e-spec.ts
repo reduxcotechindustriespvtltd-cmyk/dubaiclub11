@@ -3,7 +3,7 @@ import { AuditService } from '../src/admin/audit.service';
 import { CatalogueAdminService } from '../src/admin/catalogue-admin.service';
 import { CatalogueService } from '../src/content/catalogue.service';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { testPrisma } from './helpers/db';
+import { passthroughCache, testPrisma } from './helpers/db';
 
 describe('catalogue', () => {
   let prisma: PrismaClient;
@@ -16,7 +16,7 @@ describe('catalogue', () => {
     prisma = testPrisma();
     const service = prisma as unknown as PrismaService;
     admin = new CatalogueAdminService(service, new AuditService(service));
-    publicApi = new CatalogueService(service);
+    publicApi = new CatalogueService(service, passthroughCache());
   });
 
   beforeEach(async () => {

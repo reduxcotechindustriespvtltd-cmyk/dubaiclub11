@@ -3,6 +3,7 @@ import { LeaderboardService, type LeaderboardWindow } from './leaderboard.servic
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
+import { PublicCache } from '../common/cache-header.interceptor';
 
 @Controller('leaderboard')
 @UseGuards(JwtAuthGuard)
@@ -10,6 +11,7 @@ export class LeaderboardController {
   constructor(private readonly leaderboard: LeaderboardService) {}
 
   @Public()
+  @PublicCache(30)
   @Get(':window')
   top(@Param('window') window: string, @Query('take') take?: string) {
     return this.leaderboard.top(parseWindow(window), take ? Number(take) : undefined);

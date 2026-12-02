@@ -18,14 +18,30 @@
 {$API_DOMAIN} {
 	import common
 
-	# Socket.IO needs the upgrade to pass through untouched.
+	# `dynamic a` re-resolves the api service on every request, so replicas added with
+	# `--scale api=N` join the rotation without a restart here.
+	#
+	# The cookie policy pins a client to one replica. Websockets would not need it, but
+	# Socket.IO falls back to long-polling on networks that block the upgrade, and a
+	# polling session spread across replicas never completes its handshake.
 	@websocket {
 		header Connection *Upgrade*
 		header Upgrade websocket
 	}
-	reverse_proxy @websocket api:4000
+	reverse_proxy @websocket {
+		dynamic a {
+			name api
+			port 4000
+		}
+		lb_policy cookie gz_api
+	}
 
-	reverse_proxy api:4000 {
+	reverse_proxy {
+		dynamic a {
+			name api
+			port 4000
+		}
+		lb_policy cookie gz_api
 		header_up X-Real-IP {http.request.header.CF-Connecting-IP}
 		header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
 	}

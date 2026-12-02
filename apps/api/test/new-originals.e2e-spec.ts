@@ -18,7 +18,7 @@ import { SeedPairService } from '../src/games/originals/seed-pair.service';
 import { GameConfigService } from '../src/games/game-config.service';
 import { LedgerService } from '../src/wallet/ledger.service';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { cachedBalance, createPlayer, ledgerSum, testPrisma } from './helpers/db';
+import { cachedBalance, createPlayer, ledgerSum, passthroughCache, testPrisma } from './helpers/db';
 
 /**
  * The games added alongside the first five. They settle through the same path, so these
@@ -42,6 +42,7 @@ describe('tower, wheel, roulette and the card games', () => {
       new LedgerService(service),
       new GameConfigService(service),
       seeds,
+      passthroughCache(),
     );
   });
 

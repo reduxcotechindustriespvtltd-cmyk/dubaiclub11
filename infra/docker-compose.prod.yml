@@ -14,10 +14,61 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
+    # Tuned for a box with a few gigabytes to spare. max_connections stays modest on
+    # purpose: pgbouncer in front multiplexes thousands of client sessions onto these,
+    # and a Postgres with a thousand backends spends its time context-switching.
+    command:
+      - postgres
+      - -c
+      - max_connections=200
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:-1GB}
+      - -c
+      - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-3GB}
+      - -c
+      - work_mem=${PG_WORK_MEM:-8MB}
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - max_wal_size=4GB
+      - -c
+      - checkpoint_completion_target=0.9
+      - -c
+      - random_page_cost=1.1
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    <<: *logging
+
+  # Every API replica opens its own pool. Without a pooler, eight replicas at Prisma's
+  # default would be more backends than Postgres is configured for, and the failure looks
+  # like random "too many connections" rather than anything to do with scaling.
+  # Transaction pooling is why DATABASE_URL carries ?pgbouncer=true: it tells Prisma not
+  # to rely on prepared statements that a pooled session cannot keep.
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    restart: always
+    environment:
+      DB_HOST: postgres
+      DB_PORT: '5432'
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: ${POSTGRES_DB}
+      POOL_MODE: transaction
+      AUTH_TYPE: scram-sha-256
+      MAX_CLIENT_CONN: '5000'
+      DEFAULT_POOL_SIZE: '40'
+      MIN_POOL_SIZE: '10'
+      RESERVE_POOL_SIZE: '10'
+      SERVER_IDLE_TIMEOUT: '60'
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -p 5432 -U ${POSTGRES_USER}']
       interval: 10s
       timeout: 5s
       retries: 10
@@ -36,6 +87,12 @@ services:
       retries: 10
     <<: *logging
 
+  # The request fleet. Stateless, so `docker compose up -d --scale api=N` is the whole
+  # scaling story: rate limits are counted in Valkey and socket broadcasts travel through
+  # it, so a player on one replica sees a round settled by another.
+  #
+  # Rule of thumb: one replica per CPU core, ~20k sockets each. Past that, run this file
+  # on a second machine pointed at the same Postgres and Valkey.
   api:
     build:
       context: ..
@@ -44,9 +101,11 @@ services:
     env_file: ../.env
     environment:
       NODE_ENV: production
-      # Exactly one process drives the round clocks. If this service is ever scaled,
-      # the extra replicas must set RUN_SCHEDULER=false.
-      RUN_SCHEDULER: 'true'
+      # The clocks belong to api-worker alone. A second process opening rounds would
+      # open them twice.
+      RUN_SCHEDULER: 'false'
+      DATABASE_URL: ${POOLED_DATABASE_URL}
+      DIRECT_DATABASE_URL: ${DATABASE_URL}
       # Artwork an operator uploads is the only state the API keeps outside Postgres.
       # Without the volume below it lives in the container's writable layer and every
       # redeploy silently empties the lobby of its images.
@@ -54,7 +113,29 @@ services:
     volumes:
       - uploads:/app/uploads
     depends_on:
-      postgres: { condition: service_healthy }
+      pgbouncer: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+    <<: *logging
+
+  # Exactly one of these, ever. It drives the colour and crash clocks and nothing else
+  # does; it is not in the load balancer's upstream list, so a slow settlement cannot
+  # also be a slow page.
+  api-worker:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    restart: always
+    env_file: ../.env
+    environment:
+      NODE_ENV: production
+      RUN_SCHEDULER: 'true'
+      DATABASE_URL: ${POOLED_DATABASE_URL}
+      DIRECT_DATABASE_URL: ${DATABASE_URL}
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      pgbouncer: { condition: service_healthy }
       valkey: { condition: service_healthy }
     <<: *logging
 
@@ -93,7 +174,7 @@ services:
       SITE_DOMAIN: ${SITE_DOMAIN}
       ADMIN_DOMAIN: ${ADMIN_DOMAIN}
       API_DOMAIN: ${API_DOMAIN}
-    depends_on: [web, admin, api]
+    depends_on: [web, admin, api, api-worker]
     <<: *logging
 
   backup:
