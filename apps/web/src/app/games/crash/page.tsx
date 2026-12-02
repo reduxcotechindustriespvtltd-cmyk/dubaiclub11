@@ -9,6 +9,8 @@ import { useCrashRound } from '@/lib/use-crash-round';
 import { BetAmount } from '@/components/bet-amount';
 import { CrashChart } from '@/components/crash-chart';
 import { GameCover } from '@/components/game-cover';
+import { BetPanelSkeleton, Skeleton } from '@/components/skeleton';
+import { ActionButton } from '@/components/spinner';
 import { WinBurst } from '@/components/win-burst';
 import { Stat } from '@/components/ui';
 
@@ -266,6 +268,14 @@ export default function CrashPage() {
         </section>
       ) : null}
 
+      {player && !rules ? (
+        <section className="mt-4 space-y-3" aria-busy>
+          <BetPanelSkeleton />
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-14 w-full" />
+        </section>
+      ) : null}
+
       {player && rules ? (
         <section className="mt-4 space-y-3">
           <BetAmount
@@ -309,23 +319,22 @@ export default function CrashPage() {
           </div>
 
           {hasBet && running && !myBet?.cashedOutAt ? (
-            <button
-              type="button"
+            <ActionButton
+              busy={busy}
               onClick={() => void cashOut()}
-              disabled={busy}
               className="btn w-full border border-black/20 bg-game-green py-4 text-base text-white"
             >
               Cash out at {multiplier.toFixed(2)}×
-            </button>
+            </ActionButton>
           ) : (
-            <button
-              type="button"
+            <ActionButton
+              busy={busy}
+              disabled={!betting || hasBet}
               onClick={() => void placeBet()}
-              disabled={busy || !betting || hasBet}
               className="btn-primary w-full py-4"
             >
               {hasBet ? 'Bet placed' : betting ? `Bet ${formatCoins(amount)}` : 'Betting closed'}
-            </button>
+            </ActionButton>
           )}
 
           {error ? <p className="text-sm font-semibold text-game-red">{error}</p> : null}

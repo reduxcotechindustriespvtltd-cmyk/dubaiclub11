@@ -8,6 +8,8 @@ import { formatCoins } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
+import { BetPanelSkeleton } from '@/components/skeleton';
+import { ActionButton } from '@/components/spinner';
 import { WinBurst } from '@/components/win-burst';
 import { Outcome, Stat } from '@/components/ui';
 
@@ -115,7 +117,9 @@ export default function MinesPage() {
             minBet={rules.minBet}
             maxBet={rules.maxBet}
           />
-        ) : null}
+        ) : (
+          <BetPanelSkeleton />
+        )}
 
         <div className="flex gap-2">
           <button
@@ -125,14 +129,14 @@ export default function MinesPage() {
           >
             Clear
           </button>
-          <button
-            type="button"
-            disabled={busy || picked.length === 0}
+          <ActionButton
+            busy={busy}
+            disabled={picked.length === 0}
             onClick={() => void reveal()}
             className="btn-primary flex-1 py-3"
           >
             Open {picked.length || ''} for {formatCoins(amount)}
-          </button>
+          </ActionButton>
         </div>
 
         {revealed ? (

@@ -7,15 +7,24 @@ import { formatCoins } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
+import { BetPanelSkeleton } from '@/components/skeleton';
+import { ActionButton } from '@/components/spinner';
 import { WinBurst } from '@/components/win-burst';
 import { Outcome, Stat } from '@/components/ui';
 
 const RISKS = ['LOW', 'MEDIUM', 'HIGH'] as const;
 type Risk = (typeof RISKS)[number];
 
-/** Gold for a paying segment, deep purple for one that pays nothing. */
+/**
+ * Gold for a segment that pays, deep purple for one that does not.
+ *
+ * The empty colour has to be a real colour rather than a wash of white: on the pale
+ * theme a translucent white segment is the same as the card behind it, and the wheel
+ * stops looking like a wheel and starts looking like a star.
+ */
 const PAID = '#f5b301';
-const EMPTY = 'rgba(255,255,255,0.12)';
+const EMPTY = '#3b0764';
+const RIM = '#2e1065';
 
 export default function FortunePage() {
   const { player } = useAuth();
@@ -50,25 +59,51 @@ export default function FortunePage() {
                   transition: 'transform 2.4s cubic-bezier(0.17, 0.84, 0.3, 1)',
                 }}
               >
+                {/* The disc itself, so a wheel of mostly empty segments still reads as
+                    one solid object rather than a scatter of wedges. */}
+                <circle r="100" fill={EMPTY} />
+
                 {table.map((value, index) => {
                   const slice = (2 * Math.PI) / table.length;
                   const start = index * slice - Math.PI / 2;
                   const end = start + slice;
                   const r = 100;
+                  if (value === 0) return null;
                   return (
                     <path
                       key={index}
                       d={`M 0 0 L ${r * Math.cos(start)} ${r * Math.sin(start)} A ${r} ${r} 0 ${
                         slice > Math.PI ? 1 : 0
                       } 1 ${r * Math.cos(end)} ${r * Math.sin(end)} Z`}
-                      fill={value > 0 ? PAID : EMPTY}
-                      fillOpacity={value > 0 ? Math.min(1, 0.45 + value / 20) : 1}
-                      stroke="rgba(255,255,255,0.3)"
-                      strokeWidth="0.8"
+                      fill={PAID}
+                      // The bigger the multiplier, the brighter the wedge, so the long
+                      // shot on a high-risk wheel is visible before it is landed on.
+                      fillOpacity={Math.min(1, 0.6 + value / 25)}
+                    />
+                  );
+                })}
+
+                {/* Spokes, drawn over the wedges so every segment has an edge. */}
+                {table.map((_, index) => {
+                  const angleAt = index * ((2 * Math.PI) / table.length) - Math.PI / 2;
+                  return (
+                    <line
+                      key={`spoke-${index}`}
+                      x1="0"
+                      y1="0"
+                      x2={100 * Math.cos(angleAt)}
+                      y2={100 * Math.sin(angleAt)}
+                      stroke="#ffffff"
+                      strokeOpacity={table.length > 30 ? 0.18 : 0.3}
+                      strokeWidth="0.9"
                     />
                   );
                 })}
               </g>
+
+              {/* The rim stays still while the wheel turns inside it. */}
+              <circle r="100" fill="none" stroke={RIM} strokeWidth="5" />
+              <circle r="103" fill="none" stroke={PAID} strokeWidth="2" strokeOpacity="0.8" />
               <circle r="22" fill="#2e1065" stroke={PAID} strokeWidth="3" />
               <text
                 y="6"
@@ -145,16 +180,17 @@ export default function FortunePage() {
             minBet={rules.minBet}
             maxBet={rules.maxBet}
           />
-        ) : null}
+        ) : (
+          <BetPanelSkeleton />
+        )}
 
-        <button
-          type="button"
-          disabled={busy}
+        <ActionButton
+          busy={busy}
           onClick={() => void play({ amount: amount.toString(), segments, risk })}
           className="btn-primary w-full py-4"
         >
           Spin {formatCoins(amount)}
-        </button>
+        </ActionButton>
 
         {landed !== undefined && multiplier !== undefined ? (
           <Outcome tone={multiplier >= 1 ? 'win' : multiplier > 0 ? 'neutral' : 'loss'}>

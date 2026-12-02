@@ -7,6 +7,8 @@ import { formatCoins } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
+import { BetPanelSkeleton, Skeleton } from '@/components/skeleton';
+import { ActionButton } from '@/components/spinner';
 import { WinBurst } from '@/components/win-burst';
 import { Outcome, Stat } from '@/components/ui';
 
@@ -108,7 +110,19 @@ export default function TowerPage() {
                   </div>
                 </div>
               ))
-            : <p className="py-10 text-center text-sm text-ink-muted">Loading the tower…</p>}
+            : // The tower's height and width come from the server, so the placeholder is
+              // five rows of three: the shape of the default difficulty, which is what
+              // almost always arrives.
+              Array.from({ length: 5 }, (_, row) => (
+                <div key={row} className="flex items-center gap-2">
+                  <Skeleton className="h-4 w-14 rounded" />
+                  <div className="grid flex-1 grid-cols-3 gap-2">
+                    <Skeleton className="h-9 rounded-lg" />
+                    <Skeleton className="h-9 rounded-lg" />
+                    <Skeleton className="h-9 rounded-lg" />
+                  </div>
+                </div>
+              ))}
         </GameBoard>
 
         <div className="segmented">
@@ -144,7 +158,9 @@ export default function TowerPage() {
             minBet={rules.minBet}
             maxBet={rules.maxBet}
           />
-        ) : null}
+        ) : (
+          <BetPanelSkeleton />
+        )}
 
         <div className="flex gap-2">
           <button
@@ -154,14 +170,14 @@ export default function TowerPage() {
           >
             Clear
           </button>
-          <button
-            type="button"
-            disabled={busy || path.length === 0}
+          <ActionButton
+            busy={busy}
+            disabled={path.length === 0}
             onClick={() => void play({ amount: amount.toString(), difficulty, path })}
             className="btn-primary flex-1 py-3"
           >
             Climb {path.length || ''} for {formatCoins(amount)}
-          </button>
+          </ActionButton>
         </div>
 
         {layout ? (

@@ -7,6 +7,8 @@ import { useOriginals } from '@/lib/use-originals';
 import { formatCoins } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameShell } from '@/components/game-shell';
+import { BetPanelSkeleton } from '@/components/skeleton';
+import { ActionButton } from '@/components/spinner';
 import { WinBurst } from '@/components/win-burst';
 import { PlinkoBoard } from '@/components/plinko-board';
 import { Outcome } from '@/components/ui';
@@ -81,11 +83,17 @@ export default function PlinkoPage() {
             minBet={rules.minBet}
             maxBet={rules.maxBet}
           />
-        ) : null}
+        ) : (
+          <BetPanelSkeleton />
+        )}
 
-        <button type="button" disabled={busy} onClick={() => void drop()} className="btn-primary w-full py-4">
+        <ActionButton
+          busy={busy}
+          onClick={() => void drop()}
+          className="btn-primary w-full py-4"
+        >
           Drop {formatCoins(amount)}
-        </button>
+        </ActionButton>
 
         {result && landed ? (
           <Outcome tone={Number(result.payout) >= Number(result.amount) ? 'win' : 'neutral'}>

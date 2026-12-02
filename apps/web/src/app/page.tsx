@@ -23,6 +23,7 @@ import { formatCoins } from '@/lib/format';
 import { GameCover, gameTagline } from '@/components/game-cover';
 import { useAuthSheet } from '@/components/auth-sheet';
 import { BannerCarousel, type Banner } from '@/components/banner-carousel';
+import { SectionSkeleton, Skeleton } from '@/components/skeleton';
 
 interface CatalogEntry {
   slug: string;
@@ -95,7 +96,9 @@ export default function LobbyPage() {
   const { player, loading } = useAuth();
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [leaders, setLeaders] = useState<LeaderRow[]>([]);
+  // null while the board is still loading, so an empty list can say "nobody yet"
+  // without saying it before anyone has looked.
+  const [leaders, setLeaders] = useState<LeaderRow[] | null>(null);
   const [banners, setBanners] = useState<Banner[]>([]);
   const [category, setCategory] = useState('all');
 
@@ -139,19 +142,31 @@ export default function LobbyPage() {
       <QuickTiles />
       <CategoryStrip sections={sections} active={category} onChange={setCategory} />
 
-      {category === 'all' && (catalogue?.popular.length ?? 0) > 0 ? (
-        <Recommended games={catalogue?.popular ?? []} signedIn={signedIn} />
-      ) : null}
+      {/* Until the catalogue lands the lobby shows its own shape rather than a blank
+          stretch that fills in and pushes everything down. */}
+      {catalogue === null ? (
+        <>
+          <SectionSkeleton tiles={2} />
+          <SectionSkeleton />
+          <SectionSkeleton />
+        </>
+      ) : (
+        <>
+          {category === 'all' && catalogue.popular.length > 0 ? (
+            <Recommended games={catalogue.popular} signedIn={signedIn} />
+          ) : null}
 
-      {shown.map((section) => (
-        <GameSection
-          key={section}
-          title={SECTION_LABEL[section] ?? section}
-          blurb={SECTION_BLURB[section]}
-          games={catalogue?.sections[section] ?? []}
-          signedIn={signedIn}
-        />
-      ))}
+          {shown.map((section) => (
+            <GameSection
+              key={section}
+              title={SECTION_LABEL[section] ?? section}
+              blurb={SECTION_BLURB[section]}
+              games={catalogue.sections[section] ?? []}
+              signedIn={signedIn}
+            />
+          ))}
+        </>
+      )}
 
       <Winners leaders={leaders} />
       <Podium leaders={leaders} />
@@ -477,7 +492,7 @@ function GameLink({
 }
 
 /** Real wins from the daily leaderboard. An empty board says so rather than inventing rows. */
-function Winners({ leaders }: { leaders: LeaderRow[] }) {
+function Winners({ leaders }: { leaders: LeaderRow[] | null }) {
   return (
     <section>
       <SectionBar icon={<Trophy className="h-7 w-7 text-brand" />} title="Winning information" />
@@ -487,7 +502,13 @@ function Winners({ leaders }: { leaders: LeaderRow[] }) {
           <span>Window</span>
           <span className="text-right">Coins won</span>
         </div>
-        {leaders.length === 0 ? (
+        {leaders === null ? (
+          <div className="space-y-2 p-3" aria-busy>
+            {Array.from({ length: 4 }, (_, i) => (
+              <Skeleton key={i} className="h-7 w-full rounded-lg" />
+            ))}
+          </div>
+        ) : leaders.length === 0 ? (
           <p className="px-4 py-5 text-center text-sm text-ink-muted">
             No wins recorded yet today.
           </p>
@@ -510,8 +531,8 @@ function Winners({ leaders }: { leaders: LeaderRow[] }) {
   );
 }
 
-function Podium({ leaders }: { leaders: LeaderRow[] }) {
-  if (leaders.length === 0) return null;
+function Podium({ leaders }: { leaders: LeaderRow[] | null }) {
+  if (leaders === null || leaders.length === 0) return null;
 
   const [first, second, third] = leaders;
   const steps = [

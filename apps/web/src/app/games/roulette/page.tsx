@@ -6,6 +6,7 @@ import { useOriginals } from '@/lib/use-originals';
 import { formatCoins } from '@/lib/format';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
+import { ActionButton } from '@/components/spinner';
 import { WinBurst } from '@/components/win-burst';
 import { Outcome, Stat } from '@/components/ui';
 
@@ -242,14 +243,14 @@ export default function RoulettePage() {
           >
             Clear
           </button>
-          <button
-            type="button"
-            disabled={busy || chips.length === 0}
+          <ActionButton
+            busy={busy}
+            disabled={chips.length === 0}
             onClick={() => void spin()}
             className="btn-primary flex-1 py-3"
           >
             Spin {formatCoins(total)}
-          </button>
+          </ActionButton>
         </div>
 
         {settled && pocket !== undefined ? (

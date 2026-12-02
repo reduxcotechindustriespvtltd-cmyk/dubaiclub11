@@ -8,6 +8,8 @@ import { formatCoins } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
+import { BetPanelSkeleton } from '@/components/skeleton';
+import { ActionButton } from '@/components/spinner';
 import { WinBurst } from '@/components/win-burst';
 import { Outcome, Stat } from '@/components/ui';
 
@@ -150,16 +152,18 @@ export default function DicePage() {
             minBet={rules.minBet}
             maxBet={rules.maxBet}
           />
-        ) : null}
+        ) : (
+          <BetPanelSkeleton />
+        )}
 
-        <button
-          type="button"
-          disabled={busy || multiplier === 0}
+        <ActionButton
+          busy={busy}
+          disabled={multiplier === 0}
           onClick={() => void play({ amount: amount.toString(), target, direction })}
           className="btn-primary w-full py-4"
         >
           Roll {formatCoins(amount)}
-        </button>
+        </ActionButton>
 
         {result ? (
           <Outcome tone={won ? 'win' : 'neutral'}>

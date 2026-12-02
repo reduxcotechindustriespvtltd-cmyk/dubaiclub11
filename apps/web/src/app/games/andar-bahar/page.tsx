@@ -7,6 +7,8 @@ import { formatCoins } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
+import { BetPanelSkeleton } from '@/components/skeleton';
+import { ActionButton } from '@/components/spinner';
 import { PlayingCard } from '@/components/playing-card';
 import { WinBurst } from '@/components/win-burst';
 import { Outcome, Stat } from '@/components/ui';
@@ -110,16 +112,17 @@ export default function AndarBaharPage() {
             minBet={rules.minBet}
             maxBet={rules.maxBet}
           />
-        ) : null}
+        ) : (
+          <BetPanelSkeleton />
+        )}
 
-        <button
-          type="button"
-          disabled={busy}
+        <ActionButton
+          busy={busy}
           onClick={() => void play({ amount: amount.toString(), side })}
           className="btn-primary w-full py-4"
         >
           Deal {formatCoins(amount)} on {side.toLowerCase()}
-        </button>
+        </ActionButton>
 
         {winner && dealt >= andar.length + bahar.length ? (
           <Outcome tone={won ? 'win' : 'loss'}>

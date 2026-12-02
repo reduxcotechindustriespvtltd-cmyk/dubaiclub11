@@ -7,6 +7,8 @@ import { formatCoins } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
+import { BetPanelSkeleton } from '@/components/skeleton';
+import { ActionButton } from '@/components/spinner';
 import { WinBurst } from '@/components/win-burst';
 import { Outcome, Stat } from '@/components/ui';
 
@@ -95,16 +97,18 @@ export default function LimboPage() {
             minBet={rules.minBet}
             maxBet={rules.maxBet}
           />
-        ) : null}
+        ) : (
+          <BetPanelSkeleton />
+        )}
 
-        <button
-          type="button"
-          disabled={busy || !valid}
+        <ActionButton
+          busy={busy}
+          disabled={!valid}
           onClick={() => void play({ amount: amount.toString(), target: parsed })}
           className="btn-primary w-full py-4"
         >
           Play {formatCoins(amount)}
-        </button>
+        </ActionButton>
 
         {result ? (
           <Outcome tone={won ? 'win' : 'neutral'}>

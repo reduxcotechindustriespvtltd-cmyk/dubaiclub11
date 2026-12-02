@@ -8,6 +8,8 @@ import { formatCoins } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
+import { BetPanelSkeleton } from '@/components/skeleton';
+import { ActionButton } from '@/components/spinner';
 import { WinBurst } from '@/components/win-burst';
 import { Outcome } from '@/components/ui';
 
@@ -136,16 +138,18 @@ export default function KenoPage() {
             minBet={rules.minBet}
             maxBet={rules.maxBet}
           />
-        ) : null}
+        ) : (
+          <BetPanelSkeleton />
+        )}
 
-        <button
-          type="button"
-          disabled={busy || picks.length === 0}
+        <ActionButton
+          busy={busy}
+          disabled={picks.length === 0}
           onClick={() => void play({ amount: amount.toString(), picks, risk })}
           className="btn-primary w-full py-4"
         >
           Play {formatCoins(amount)}
-        </button>
+        </ActionButton>
 
         {result && complete ? (
           <Outcome tone={Number(result.payout) > 0 ? 'win' : 'neutral'}>
