@@ -7,22 +7,30 @@
  * the four of them can never drift apart or be edited in three places out of four.
  */
 export const COIN_NOTICE =
-  'Coins are virtual, have no monetary value and cannot be purchased, withdrawn or exchanged for money or prizes.';
+  '';
 
 export const MINIMUM_AGE = 18;
 
 /** Default economy. The admin panel may change these; it may not add new coin sources. */
 export const DEFAULT_ECONOMY = {
-  signupBonus: 1_000n,
-  dailyReward: 200n,
-  faucetAmount: 50n,
-  /** The faucet only tops up a player who is nearly out of coins. */
-  faucetBalanceThreshold: 100n,
+  signupBonus: 29n,
+  dailyReward: 2n,
+  faucetAmount: 1n,
+  /** The faucet only tops up a player who is nearly out of Rupees. */
+  faucetBalanceThreshold: 5n,
   faucetIntervalMinutes: 60,
-  referralReward: 500n,
-  referredSignupBonus: 250n,
-  minBet: 10n,
-  maxBet: 10_000n,
+  referralReward: 5n,
+  referredSignupBonus: 3n,
+  minBet: 1n,
+  maxBet: 100n,
+  /**
+   * Whether withdrawal requests are being accepted, 1 or 0. Closing them tells players
+   * exactly that; it never disguises itself as a failure on their side.
+   */
+  withdrawalsOpen: 1,
+  /** The payout window quoted to a player, in hours, once a request is recorded. */
+  withdrawalEtaMinHours: 4,
+  withdrawalEtaMaxHours: 6,
 } as const;
 
 export const LEDGER_TYPES = [
@@ -39,7 +47,7 @@ export const LEDGER_TYPES = [
 
 export type LedgerType = (typeof LEDGER_TYPES)[number];
 
-/** The only ways coins may ever enter a player's balance. */
+/** The only ways Rupees may ever enter a player's balance. */
 export const COIN_SOURCES: readonly LedgerType[] = [
   'SIGNUP_BONUS',
   'DAILY_BONUS',

@@ -14,22 +14,22 @@ import type { SeedTriple } from '../types.js';
  * so no caller can make one person's wheel land differently from another's.
  */
 export interface WheelSegment {
-  /** Coins this segment pays. Zero is allowed: a wheel may hold a blank. */
-  coins: number;
+  /** Rupees this segment pays. Zero is allowed: a wheel may hold a blank. */
+  Rupees: number;
   /** Relative chance. Any positive number; they do not have to add to anything. */
   weight: number;
   label?: string;
 }
 
 export const DEFAULT_WHEEL: readonly WheelSegment[] = [
-  { coins: 50, weight: 30, label: '50' },
-  { coins: 100, weight: 24, label: '100' },
-  { coins: 150, weight: 18, label: '150' },
-  { coins: 250, weight: 12, label: '250' },
-  { coins: 500, weight: 9, label: '500' },
-  { coins: 1_000, weight: 5, label: '1,000' },
-  { coins: 2_500, weight: 1.5, label: '2,500' },
-  { coins: 5_000, weight: 0.5, label: '5,000' },
+  { Rupees: 1, weight: 30, label: '1' },
+  { Rupees: 2, weight: 24, label: '2' },
+  { Rupees: 3, weight: 18, label: '3' },
+  { Rupees: 5, weight: 12, label: '5' },
+  { Rupees: 10, weight: 9, label: '10' },
+  { Rupees: 25, weight: 5, label: '25' },
+  { Rupees: 50, weight: 1.5, label: '50' },
+  { Rupees: 100, weight: 0.5, label: '100' },
 ];
 
 export function assertWheel(segments: readonly WheelSegment[]): void {
@@ -37,8 +37,8 @@ export function assertWheel(segments: readonly WheelSegment[]): void {
     throw new RangeError('a wheel needs at least two segments');
   }
   for (const segment of segments) {
-    if (!Number.isFinite(segment.coins) || segment.coins < 0 || !Number.isInteger(segment.coins)) {
-      throw new RangeError('a segment pays a whole number of coins, and never a negative one');
+    if (!Number.isFinite(segment.Rupees) || segment.Rupees < 0 || !Number.isInteger(segment.Rupees)) {
+      throw new RangeError('a segment pays a whole number of Rupees, and never a negative one');
     }
     if (!Number.isFinite(segment.weight) || segment.weight <= 0) {
       throw new RangeError('a segment weight must be a positive number');
@@ -73,14 +73,14 @@ export function wheelSpin(
 export function wheelPrize(
   seeds: SeedTriple,
   segments: readonly WheelSegment[] = DEFAULT_WHEEL,
-): { index: number; coins: bigint } {
+): { index: number; Rupees: bigint } {
   const index = wheelSpin(seeds, segments);
-  return { index, coins: BigInt((segments[index] as WheelSegment).coins) };
+  return { index, Rupees: BigInt((segments[index] as WheelSegment).Rupees) };
 }
 
 /** What a spin is worth on average, which is what the admin screen needs to show. */
-export function wheelExpectedCoins(segments: readonly WheelSegment[] = DEFAULT_WHEEL): number {
+export function wheelExpectedRupees(segments: readonly WheelSegment[] = DEFAULT_WHEEL): number {
   assertWheel(segments);
   const total = segments.reduce((sum, segment) => sum + segment.weight, 0);
-  return segments.reduce((sum, segment) => sum + (segment.weight / total) * segment.coins, 0);
+  return segments.reduce((sum, segment) => sum + (segment.weight / total) * segment.Rupees, 0);
 }
