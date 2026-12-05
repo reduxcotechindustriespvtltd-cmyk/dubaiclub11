@@ -1,0 +1,4 @@
+# Next.js serves this directory as static assets, and infra/Dockerfile.admin copies it
+# into the runtime image. Git does not track empty directories, so without this file a
+# clean checkout has no apps/admin/public and the admin image fails to build with
+# "/repo/apps/admin/public: not found".

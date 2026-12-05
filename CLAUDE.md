@@ -76,6 +76,16 @@ running 1,000,000+ rounds per game and printing measured RTP (must be within ±0
 - **Originals** (Dice, Mines, Limbo, Plinko, Keno) — `HMAC_SHA256(serverSeed, clientSeed:nonce:cursor)`.
   Players see the hashed server seed, set their client seed, and rotate seeds (revealing the old
   server seed). RTP 97–99%, configurable globally, never per player.
+- **Table and card games** — same seed/nonce scheme as the originals, each multiplier derived
+  from the exact chance of the bet rather than hand-written:
+  - *Dragon Tower* — climb rows of tiles with hidden eggs; difficulty sets the row shape and
+    the tower's height, every level pays `RTP / p^level`.
+  - *Fortune Wheel* — 10–50 segments at three risk levels; the table is generated and scaled
+    to the configured RTP, and `fortuneRtp` reports what the rounded table really pays.
+  - *Palm Roulette* — single-zero, up to 12 chips on one spin, 36/37 on every bet.
+  - *Andar Bahar* and *Dragon Tiger* — dealt from a deck the player's seeds shuffled.
+  - *Lucky 7 Up-Down* — two dice, bet under/over/exactly seven.
+  - *Desert Gold* — 5×3 slot on 10 fixed lines; reel strips and paytable published, RTP 96%.
 - **Verification page** — public, recomputes any result in the browser using `packages/game-math`.
 
 ## Admin panel

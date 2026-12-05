@@ -5,7 +5,7 @@ test.describe('getting around', () => {
   test('the coin notice is in the footer on every page', async ({ page }) => {
     for (const path of ['/', '/help', '/leaderboard', '/verify']) {
       await page.goto(path);
-      await expect(page.getByText(/Coins may have monetary value/i).first()).toBeVisible();
+      await expect(page.getByText(/Coins are virtual, have no monetary value/i).first()).toBeVisible();
     }
   });
 

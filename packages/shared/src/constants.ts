@@ -7,7 +7,7 @@
  * the four of them can never drift apart or be edited in three places out of four.
  */
 export const COIN_NOTICE =
-  'Coins may have monetary value and may be purchased, transferred, redeemed or withdrawn only where supported by the platform and permitted under applicable laws, licensing requirements and platform policies.';
+  'Coins are virtual, have no monetary value and cannot be purchased, withdrawn or exchanged for money or prizes.';
 
 export const MINIMUM_AGE = 18;
 

@@ -1,5 +1,27 @@
-# Cloudflare sits in front of this, so the real client IP arrives in CF-Connecting-IP.
-# Rate limits and audit records are only meaningful if that is what gets recorded.
+# Cloudflare sits in front of this once the domain is wired up, so the real client IP
+# arrives in CF-Connecting-IP. Rate limits and audit records are only meaningful if that
+# is what gets recorded.
+#
+# trusted_proxies + client_ip_headers makes {http.vars.client_ip} correct in BOTH
+# states: with Cloudflare in front it resolves to CF-Connecting-IP, and with nothing in
+# front (direct to the origin) it falls back to the actual socket peer. Hard-coding
+# CF-Connecting-IP instead would forward an empty header whenever Cloudflare is absent.
+#
+# Ranges below are Cloudflare's published list — re-check https://www.cloudflare.com/ips/
+# if origin logs ever start showing Cloudflare addresses as the client.
+{
+	servers {
+		client_ip_headers CF-Connecting-IP X-Forwarded-For
+		trusted_proxies static \
+			173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 \
+			141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 \
+			197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 \
+			104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 \
+			2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 \
+			2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+	}
+}
+
 (common) {
 	encode zstd gzip
 	header {
@@ -8,6 +30,20 @@
 		Referrer-Policy "strict-origin-when-cross-origin"
 		-Server
 	}
+}
+
+# The API trusts exactly one hop (Express `trust proxy`, 1), so these headers are SET
+# rather than appended: whatever a client sends is replaced, never extended.
+#
+# {http.vars.client_ip} is the address resolved through trusted_proxies and
+# client_ip_headers above. Write it in full, NOT as the {client_ip} shorthand: the
+# Caddyfile adapter expands that shorthand to {http.request.client_ip}, which is not a
+# real placeholder. Caddy passes an unknown placeholder through as literal text, so the
+# backend receives the string "{http.request.client_ip}" and stores it as the client's
+# address — verified against Caddy 2.11.9.
+(realip) {
+	header_up X-Real-IP {http.vars.client_ip}
+	header_up X-Forwarded-For {http.vars.client_ip}
 }
 
 {$SITE_DOMAIN} {
@@ -34,6 +70,7 @@
 			port 4000
 		}
 		lb_policy cookie gz_api
+		import realip
 	}
 
 	reverse_proxy {
@@ -42,8 +79,7 @@
 			port 4000
 		}
 		lb_policy cookie gz_api
-		header_up X-Real-IP {http.request.header.CF-Connecting-IP}
-		header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+		import realip
 	}
 }
 

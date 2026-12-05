@@ -147,6 +147,13 @@ services:
         NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL}
         NEXT_PUBLIC_SOCKET_URL: ${PUBLIC_SOCKET_URL}
     restart: always
+    # Next's standalone server reads PORT and HOSTNAME at runtime; EXPOSE in the
+    # Dockerfile documents a port but does not bind one. Both are set explicitly so the
+    # container listens where Caddy's upstream expects it, on every interface rather
+    # than loopback (which no other container could reach).
+    environment:
+      PORT: '3000'
+      HOSTNAME: '0.0.0.0'
     depends_on: [api]
     <<: *logging
 
@@ -157,6 +164,11 @@ services:
       args:
         NEXT_PUBLIC_ADMIN_API_URL: ${PUBLIC_API_URL}
     restart: always
+    # Without PORT the standalone server listens on 3000, while the Caddyfile proxies
+    # to admin:3001 — the panel answers 502 on every request.
+    environment:
+      PORT: '3001'
+      HOSTNAME: '0.0.0.0'
     depends_on: [api]
     <<: *logging
 

@@ -21,6 +21,14 @@ async function bootstrap(): Promise<void> {
 
   app.use(helmet());
 
+  // Caddy is the only thing that talks to this process, and it sets X-Forwarded-For to
+  // the real client IP (CF-Connecting-IP when Cloudflare is in front, the socket peer
+  // when it is not). Without this, Express reports the proxy's container address as
+  // req.ip for every request — which would key the rate limiter on a single value and
+  // let one bucket throttle the whole site, and write that one address into every
+  // audit record.
+  app.set('trust proxy', 1);
+
   // Uploaded artwork. The names are random and never reused, so it can be cached hard.
   const uploads = app.get(UploadsService);
   app.useStaticAssets(uploads.storageDirectory, {

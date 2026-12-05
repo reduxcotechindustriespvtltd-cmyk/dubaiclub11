@@ -14,18 +14,33 @@ FROM deps AS build
 COPY packages/ packages/
 COPY apps/api/ apps/api/
 COPY tsconfig.base.json ./
+# pnpm deploy builds a fresh node_modules from the store, which does not carry the
+# generated Prisma client with it — the client ends up in the workspace store under
+# /repo and /app gets a bare @prisma/client. Every enum then reads as undefined at
+# runtime (AdminRole.OPERATOR crashes the API on boot). Regenerating against the
+# deployed tree puts the client where the running process actually resolves it.
 RUN pnpm --filter @gamezone/shared build \
  && pnpm --filter @gamezone/game-math build \
  && pnpm --filter @gamezone/api exec prisma generate \
  && pnpm --filter @gamezone/api build \
- && pnpm deploy --filter @gamezone/api --prod /app
+ && pnpm deploy --filter @gamezone/api --prod /app \
+ && cp -R apps/api/prisma /app/prisma \
+ && cd /app \
+ && /repo/apps/api/node_modules/.bin/prisma generate --schema=/app/prisma/schema.prisma \
+ && cd /repo/apps/api \
+ && ./node_modules/.bin/tsc prisma/create-admin.ts prisma/seed.ts \
+      --outDir /app/prisma --module commonjs --target es2022 \
+      --esModuleInterop --skipLibCheck --resolveJsonModule
 
 FROM base AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /app ./
 COPY --from=build /repo/apps/api/dist ./dist
-COPY --from=build /repo/apps/api/prisma ./prisma
+# /app/prisma already holds the schema, the migrations and the compiled operator
+# scripts (create-admin.js, seed.js) produced in the build stage. ts-node is a dev
+# dependency and is not in this image, so those scripts ship as JavaScript.
+COPY --from=build /app/prisma ./prisma
 
 # Never run as root; the container only needs to read its own files, plus the one
 # directory it writes: uploaded artwork. That directory is created here so the named

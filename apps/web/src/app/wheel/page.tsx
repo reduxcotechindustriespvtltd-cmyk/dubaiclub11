@@ -248,7 +248,7 @@ const RULES = [
   'Every friend who creates an account with your invite code gives you one spin. There is no other way to get one, and no way to buy one.',
   'Where the wheel stops is decided by the same published algorithm as every other game here, from your own seed pair. Rotate your seeds on the fairness screen and you can recompute any spin yourself.',
   'The prize is coins, credited to your balance the moment the wheel stops. Nothing is held back and there is nothing to claim afterwards.',
-  'The wheel pays coins into your balance and nothing else. What a coin can then be used for is whatever the platform supports where you are.',
+  'Coins are virtual. They have no monetary value and cannot be purchased, withdrawn or exchanged for money or prizes — the wheel included.',
   'Spins do not expire and are not reset. A spin you have earned stays until you take it.',
 ];
 
