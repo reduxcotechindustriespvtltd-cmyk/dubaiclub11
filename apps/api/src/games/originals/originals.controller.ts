@@ -16,6 +16,9 @@ import {
   PlinkoBetDto,
   RouletteBetDto,
   SlotBetDto,
+  HiloBetDto,
+  CoinflipBetDto,
+  JhandiBetDto,
   TowerBetDto,
 } from './dto/originals.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -147,6 +150,27 @@ export class OriginalsController {
   @Throttle(BET_THROTTLE)
   slot(@CurrentUser() user: { id: string }, @Body() dto: SlotBetDto) {
     return this.originals.slot(user.id, BigInt(dto.amount));
+  }
+
+  @Post('hilo')
+  @HttpCode(200)
+  @Throttle(BET_THROTTLE)
+  hilo(@CurrentUser() user: { id: string }, @Body() dto: HiloBetDto) {
+    return this.originals.hilo(user.id, BigInt(dto.amount), dto.pick);
+  }
+
+  @Post('coinflip')
+  @HttpCode(200)
+  @Throttle(BET_THROTTLE)
+  coinflip(@CurrentUser() user: { id: string }, @Body() dto: CoinflipBetDto) {
+    return this.originals.coinflip(user.id, BigInt(dto.amount), dto.call, dto.streak);
+  }
+
+  @Post('jhandi-munda')
+  @HttpCode(200)
+  @Throttle(BET_THROTTLE)
+  jhandiMunda(@CurrentUser() user: { id: string }, @Body() dto: JhandiBetDto) {
+    return this.originals.jhandiMunda(user.id, BigInt(dto.amount), dto.symbol);
   }
 
   @Get('history')

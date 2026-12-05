@@ -64,6 +64,27 @@ export interface OriginalsRules {
     paytable: number[][];
     returnToPlayer: number;
   };
+  /** One row per base rank: a pick with no cards behind it comes back as null. */
+  hilo: Limits & {
+    ranks: Array<{
+      rank: string;
+      HIGHER: number | null;
+      LOWER: number | null;
+      SAME: number;
+    }>;
+    returnToPlayer: number;
+  };
+  coinflip: Limits & {
+    maxStreak: number;
+    multipliers: Record<string, number>;
+    returnToPlayer: number;
+  };
+  'jhandi-munda': Limits & {
+    symbols: string[];
+    /** Keyed by how many of the six dice matched. */
+    multipliers: Record<string, number>;
+    returnToPlayer: number;
+  };
 }
 
 /** How long a game's board takes to show its result, in milliseconds. */
@@ -78,6 +99,9 @@ const REVEALS: Partial<Record<keyof OriginalsRules, number>> = {
   'andar-bahar': 1_200,
   'dragon-tiger': 700,
   lucky7: 700,
+  hilo: 700,
+  coinflip: 900,
+  'jhandi-munda': 900,
 };
 
 /** Shared plumbing for the single-player games: rules, placing a bet, last result. */

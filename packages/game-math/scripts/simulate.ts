@@ -16,7 +16,7 @@ import { unbiasedDigit } from '../src/fair/commit-reveal.js';
 import { buildChain, crashPointFromHash } from '../src/fair/hash-chain.js';
 import { colourPayout, colourRtp } from '../src/games/colour.js';
 import { crashPayout, crashRtp } from '../src/games/crash.js';
-import { diceMultiplier, dicePayout, diceRoll, diceWinChance } from '../src/games/dice.js';
+import { DICE_HOUSE_EDGE, dicePayout, diceRoll } from '../src/games/dice.js';
 import { limboPayout, limboResult } from '../src/games/limbo.js';
 import { minePositions, minesPayout } from '../src/games/mines.js';
 import { plinkoBucket, plinkoPath, plinkoPayout, plinkoRtp } from '../src/games/plinko.js';
@@ -44,6 +44,15 @@ import {
 } from '../src/games/roulette.js';
 import { lucky7Payout, lucky7Roll, lucky7Rtp } from '../src/games/lucky7.js';
 import { slotLineWins, slotPayout, slotRtp, slotSpin } from '../src/games/slot.js';
+import { HILO_RTP, cardRank, hiloDeal, hiloIsPlayable, hiloPayout } from '../src/index.js';
+import { COINFLIP_RTP, coinflipFlip, coinflipPayout } from '../src/games/coinflip.js';
+import {
+  JHANDI_MUNDA_RTP,
+  jhandiPayout,
+  jhandiThrow,
+  type JhandiSymbol,
+} from '../src/games/jhandi-munda.js';
+import type { HiloPick } from '../src/games/hilo.js';
 import type { ColourPick } from '../src/types.js';
 
 const TOLERANCE = 0.005;
@@ -139,17 +148,20 @@ function simulateCrash(): void {
 }
 
 function simulateDice(): void {
+  // High-chance targets are included on purpose: they are where quoting a multiplier to
+  // too few decimals bites hardest, and they are the ones that used to miss the gate.
   const cases: Array<[number, 'OVER' | 'UNDER']> = [
     [50, 'UNDER'],
     [90, 'UNDER'],
     [95, 'OVER'],
+    [97, 'UNDER'],
+    [2, 'OVER'],
   ];
+  // Measured against the CONFIGURED return, not against the quoted multiplier's own
+  // return. Comparing a row with its own rounding is a test that cannot fail, and that
+  // is exactly how 1,420 dice targets drifted past the tolerance unnoticed.
   const samples = cases.map(([target, direction]) =>
-    track(
-      'dice',
-      `${direction.toLowerCase()} ${target}`,
-      (diceWinChance(target, direction) / 100) * diceMultiplier(target, direction),
-    ),
+    track('dice', `${direction.toLowerCase()} ${target}`, 1 - DICE_HOUSE_EDGE),
   );
   const serverSeed = randomSeed();
   for (let nonce = 0; nonce < ROUNDS; nonce += 1) {
@@ -333,6 +345,43 @@ function run(name: string, fn: () => void): void {
 }
 
 process.stdout.write(`Simulating ${ROUNDS.toLocaleString('en-US')} rounds per bet\n`);
+function simulateHilo(): void {
+  // Every base rank quotes its own price, so the run is tracked as one return across
+  // whatever the deck turns up rather than per rank.
+  const sample = track('hi-lo', 'higher/lower', HILO_RTP);
+  const serverSeed = randomSeed();
+  for (let nonce = 0; nonce < ROUNDS; nonce += 1) {
+    const deal = hiloDeal({ serverSeed, clientSeed: 'sim', nonce });
+    const rank = cardRank(deal.base);
+    const pick: HiloPick = hiloIsPlayable(rank, 'HIGHER') ? 'HIGHER' : 'LOWER';
+    sample.add(hiloPayout(STAKE, rank, pick, deal.outcome));
+  }
+}
+
+function simulateCoinflip(): void {
+  const streaks = [1, 3, 6];
+  const samples = streaks.map((n) => track('coinflip', `${n} in a row`, COINFLIP_RTP));
+  const serverSeed = randomSeed();
+  for (let nonce = 0; nonce < ROUNDS; nonce += 1) {
+    streaks.forEach((streak, index) => {
+      const result = coinflipFlip({ serverSeed, clientSeed: 'sim', nonce }, 'HEADS', streak);
+      (samples[index] as Sample).add(coinflipPayout(STAKE, streak, result));
+    });
+  }
+}
+
+function simulateJhandi(): void {
+  const symbols: JhandiSymbol[] = ['HEART', 'FLAG'];
+  const samples = symbols.map((s) => track('jhandi', s.toLowerCase(), JHANDI_MUNDA_RTP));
+  const serverSeed = randomSeed();
+  for (let nonce = 0; nonce < ROUNDS; nonce += 1) {
+    const result = jhandiThrow({ serverSeed, clientSeed: 'sim', nonce });
+    symbols.forEach((symbol, index) => {
+      (samples[index] as Sample).add(jhandiPayout(STAKE, symbol, result));
+    });
+  }
+}
+
 run('colour', simulateColour);
 run('crash', simulateCrash);
 run('dice', simulateDice);
@@ -347,6 +396,9 @@ run('dragon', simulateDragonTiger);
 run('roulette', simulateRoulette);
 run('lucky7', simulateLucky7);
 run('slot', simulateSlot);
+run('hi-lo', simulateHilo);
+run('coinflip', simulateCoinflip);
+run('jhandi', simulateJhandi);
 
 const pct = (value: number) => `${(value * 100).toFixed(3)}%`;
 const signed = (value: number) => `${value >= 0 ? '+' : ''}${pct(value)}`;

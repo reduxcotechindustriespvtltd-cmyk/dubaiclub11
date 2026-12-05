@@ -42,7 +42,10 @@ export type OriginalGame =
   | 'ANDAR_BAHAR'
   | 'DRAGON_TIGER'
   | 'LUCKY7'
-  | 'SLOT';
+  | 'SLOT'
+  | 'HILO'
+  | 'COINFLIP'
+  | 'JHANDI_MUNDA';
 
 export interface SeedTriple {
   serverSeed: string;

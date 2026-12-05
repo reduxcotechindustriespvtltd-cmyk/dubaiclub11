@@ -20,3 +20,6 @@ export * from './games/dragon-tiger.js';
 export * from './games/roulette.js';
 export * from './games/lucky7.js';
 export * from './games/slot.js';
+export * from './games/hilo.js';
+export * from './games/coinflip.js';
+export * from './games/jhandi-munda.js';

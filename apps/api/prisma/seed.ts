@@ -25,6 +25,9 @@ const GAMES = [
   { slug: 'roulette', name: 'Palm Roulette', category: 'table', displayOrder: 15 },
   { slug: 'andar-bahar', name: 'Andar Bahar', category: 'chess', displayOrder: 16 },
   { slug: 'dragon-tiger', name: 'Dragon Tiger', category: 'chess', displayOrder: 17 },
+  { slug: 'hilo', name: 'Hi-Lo', category: 'originals', displayOrder: 18 },
+  { slug: 'coinflip', name: 'Coin Flip', category: 'originals', displayOrder: 19 },
+  { slug: 'jhandi-munda', name: 'Jhandi Munda', category: 'table', displayOrder: 20 },
 ];
 
 const PAGES = [

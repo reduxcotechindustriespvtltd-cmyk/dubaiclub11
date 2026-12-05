@@ -159,3 +159,25 @@ export class Lucky7BetDto extends BetBase {
 
 /** The slot takes nothing but a stake: one spin covers all ten lines. */
 export class SlotBetDto extends BetBase {}
+
+export class HiloBetDto extends BetBase {
+  @IsIn(['HIGHER', 'LOWER', 'SAME'])
+  pick!: 'HIGHER' | 'LOWER' | 'SAME';
+}
+
+export class CoinflipBetDto extends BetBase {
+  @IsIn(['HEADS', 'TAILS'])
+  call!: 'HEADS' | 'TAILS';
+
+  /** How many flips in a row have to land on the called side. */
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  @Type(() => Number)
+  streak!: number;
+}
+
+export class JhandiBetDto extends BetBase {
+  @IsIn(['HEART', 'DIAMOND', 'CLUB', 'SPADE', 'FLAG', 'FACE'])
+  symbol!: 'HEART' | 'DIAMOND' | 'CLUB' | 'SPADE' | 'FLAG' | 'FACE';
+}

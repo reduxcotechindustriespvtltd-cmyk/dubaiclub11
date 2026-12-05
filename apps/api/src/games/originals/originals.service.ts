@@ -6,6 +6,25 @@ import {
   andarBaharMultiplier,
   andarBaharPayout,
   cardName,
+  cardRank,
+  coinflipFlip,
+  coinflipMultiplier,
+  coinflipPayout,
+  hiloDeal,
+  hiloIsPlayable,
+  hiloMultiplier,
+  hiloPayout,
+  jhandiCount,
+  jhandiMultiplier,
+  jhandiPayout,
+  jhandiThrow,
+  jhandiRtp,
+  COINFLIP_RTP,
+  HILO_RTP,
+  JHANDI_SYMBOLS,
+  DICE_COUNT,
+  MAX_STREAK,
+  RANKS,
   dicePayout,
   diceRoll,
   diceWinChance,
@@ -57,6 +76,9 @@ import {
   towerShape,
   TOWER_SHAPES,
   type AndarBaharSide,
+  type CoinSide,
+  type HiloPick,
+  type JhandiSymbol,
   type DiceDirection,
   type DragonTigerPick,
   type FortuneRisk,
@@ -87,6 +109,9 @@ const SLUG: Record<OriginalGame, string> = {
   DRAGON_TIGER: 'dragon-tiger',
   LUCKY7: 'lucky7',
   SLOT: 'desert-gold',
+  HILO: 'hilo',
+  COINFLIP: 'coinflip',
+  JHANDI_MUNDA: 'jhandi-munda',
 };
 
 export interface OriginalsOutcome {
@@ -351,6 +376,57 @@ export class OriginalsService {
     });
   }
 
+  async hilo(userId: string, amount: bigint, pick: HiloPick) {
+    return this.play(userId, 'HILO', amount, { pick }, (seeds) => {
+      const deal = hiloDeal(seeds);
+      const baseRank = cardRank(deal.base);
+      // Refused before the deal is priced: a king has nothing above it and an ace
+      // nothing below, and a chance of nothing cannot be paid at any multiplier.
+      if (!hiloIsPlayable(baseRank, pick)) {
+        throw new BadRequestException(`${pick} cannot be bet on ${cardName(deal.base)}`);
+      }
+      const won = deal.outcome === pick;
+      return {
+        outcome: {
+          base: cardName(deal.base),
+          next: cardName(deal.next),
+          result: deal.outcome,
+          won,
+        },
+        payout: hiloPayout(amount, baseRank, pick, deal.outcome),
+        multiplier: won ? hiloMultiplier(baseRank, pick) : 0,
+      };
+    });
+  }
+
+  async coinflip(userId: string, amount: bigint, call: CoinSide, streak: number) {
+    return this.play(userId, 'COINFLIP', amount, { call, streak }, (seeds) => {
+      const result = coinflipFlip(seeds, call, streak);
+      return {
+        outcome: {
+          flips: result.flips,
+          matched: result.matched,
+          streak,
+          won: result.won,
+        },
+        payout: coinflipPayout(amount, streak, result),
+        multiplier: result.won ? coinflipMultiplier(streak) : 0,
+      };
+    });
+  }
+
+  async jhandiMunda(userId: string, amount: bigint, symbol: JhandiSymbol) {
+    return this.play(userId, 'JHANDI_MUNDA', amount, { symbol }, (seeds) => {
+      const result = jhandiThrow(seeds);
+      const count = jhandiCount(result, symbol);
+      return {
+        outcome: { dice: result.dice, symbol, count, won: count > 0 },
+        payout: jhandiPayout(amount, symbol, result),
+        multiplier: count > 0 ? jhandiMultiplier(count) : 0,
+      };
+    });
+  }
+
   async slot(userId: string, amount: bigint) {
     return this.play(userId, 'SLOT', amount, {}, (seeds) => {
       const { stops, grid } = slotSpin(seeds);
@@ -534,6 +610,9 @@ export class OriginalsService {
       'dragon-tiger',
       'lucky7',
       'desert-gold',
+      'hilo',
+      'coinflip',
+      'jhandi-munda',
     ] as const;
     const [
       dice,
@@ -548,6 +627,9 @@ export class OriginalsService {
       dragonTiger,
       lucky7,
       slot,
+      hilo,
+      coinflip,
+      jhandi,
     ] = await Promise.all(slugs.map((slug) => this.gameConfig.betLimits(slug)));
 
     return {
@@ -652,6 +734,35 @@ export class OriginalsService {
         lines: SLOT_LINES.map((line) => [...line]),
         paytable: slotPaytable().map((pays) => [...pays]),
         returnToPlayer: Number(slotRtp().toFixed(4)),
+      },
+      hilo: {
+        ...stringifyLimits(hilo),
+        // Hi-Lo is priced off the card already face up, so there is no single multiplier
+        // to publish: the whole grid goes out instead, one row per base rank.
+        ranks: RANKS.map((rank, index) => ({
+          rank,
+          HIGHER: hiloIsPlayable(index, 'HIGHER') ? hiloMultiplier(index, 'HIGHER') : null,
+          LOWER: hiloIsPlayable(index, 'LOWER') ? hiloMultiplier(index, 'LOWER') : null,
+          SAME: hiloMultiplier(index, 'SAME'),
+        })),
+        returnToPlayer: HILO_RTP,
+      },
+      coinflip: {
+        ...stringifyLimits(coinflip),
+        maxStreak: MAX_STREAK,
+        multipliers: Object.fromEntries(
+          Array.from({ length: MAX_STREAK }, (_, i) => [i + 1, coinflipMultiplier(i + 1)]),
+        ),
+        returnToPlayer: COINFLIP_RTP,
+      },
+      'jhandi-munda': {
+        ...stringifyLimits(jhandi),
+        symbols: [...JHANDI_SYMBOLS],
+        // What each number of matching dice pays, so the paytable is published whole.
+        multipliers: Object.fromEntries(
+          Array.from({ length: DICE_COUNT + 1 }, (_, count) => [count, jhandiMultiplier(count)]),
+        ),
+        returnToPlayer: Number(jhandiRtp().toFixed(4)),
       },
     };
   }

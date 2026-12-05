@@ -26,13 +26,22 @@ export function diceWinChance(target: number, direction: DiceDirection): number 
   return Math.round(chance * 100) / 100;
 }
 
+/**
+ * Quoted to four decimals, not two.
+ *
+ * Two is enough for a long multiplier, where a hundredth is a rounding error. It is not
+ * enough at the other end: a 97% win chance prices at 1.0200, and flooring that to 1.02
+ * hands back 98.03% rather than the 99% the fairness page publishes. Across the allowed
+ * targets, 1,420 of them missed the configured return by more than the +/-0.5% this
+ * project gates on, all of them high-chance bets where the bite is largest.
+ */
 export function diceMultiplier(
   target: number,
   direction: DiceDirection,
   houseEdge = DICE_HOUSE_EDGE,
 ): number {
   const chance = diceWinChance(target, direction);
-  return Math.floor(((100 * (1 - houseEdge)) / chance) * 100) / 100;
+  return Math.floor(((100 * (1 - houseEdge)) / chance) * 10_000) / 10_000;
 }
 
 export function diceWins(roll: number, target: number, direction: DiceDirection): boolean {
@@ -47,6 +56,6 @@ export function dicePayout(
   houseEdge = DICE_HOUSE_EDGE,
 ): bigint {
   if (!diceWins(roll, target, direction)) return 0n;
-  const scaled = BigInt(Math.round(diceMultiplier(target, direction, houseEdge) * 100));
-  return (stake * scaled) / 100n;
+  const scaled = BigInt(Math.round(diceMultiplier(target, direction, houseEdge) * 10_000));
+  return (stake * scaled) / 10_000n;
 }

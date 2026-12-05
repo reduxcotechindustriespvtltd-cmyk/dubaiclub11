@@ -26,7 +26,10 @@ export type GameKey =
   | 'andar-bahar'
   | 'dragon-tiger'
   | 'lucky7'
-  | 'desert-gold';
+  | 'desert-gold'
+  | 'hilo'
+  | 'coinflip'
+  | 'jhandi-munda';
 
 interface Cover {
   /** The wash behind the illustration: [top-left, bottom-right]. */
@@ -770,6 +773,96 @@ const COVERS: Record<GameKey, Cover> = {
               fontFamily="system-ui, sans-serif"
             >
               7
+            </text>
+          </g>
+        ))}
+      </>
+    ),
+  },
+
+  hilo: {
+    wash: ['#1e1b4b', '#7e22ce'],
+    tagline: 'Higher, lower, or dead on',
+    scene: (id) => (
+      <>
+        {glow(id, 108, 62, 118, '#c4b5fd', 0.5)}
+        <ellipse cx="160" cy="172" rx="98" ry="14" fill="#000" fillOpacity="0.28" />
+
+        {/* The card already face up. */}
+        <g transform="translate(112 96) rotate(-9)">
+          <rect x="-40" y="-56" width="80" height="112" rx="10" fill="#f8fafc" />
+          <text x="-26" y="-28" fontSize="26" fontWeight="800" fill="#be123c" fontFamily="system-ui, sans-serif">7</text>
+          <text x="-26" y="-6" fontSize="20" fill="#be123c" fontFamily="system-ui, sans-serif">&#9830;</text>
+          <text x="0" y="22" textAnchor="middle" fontSize="44" fill="#be123c" fontFamily="system-ui, sans-serif">&#9830;</text>
+        </g>
+
+        {/* The one still face down, with the call written over it. */}
+        <g transform="translate(206 92) rotate(7)">
+          <rect x="-40" y="-56" width="80" height="112" rx="10" fill="#4c1d95" />
+          <rect x="-32" y="-48" width="64" height="96" rx="7" fill="none" stroke="#f0b90b" strokeWidth="2" strokeOpacity="0.7" />
+          <path d="M0 -26 L16 -6 L-16 -6 Z" fill="#34d399" />
+          <path d="M0 26 L16 6 L-16 6 Z" fill="#fb7185" />
+        </g>
+      </>
+    ),
+  },
+
+  coinflip: {
+    wash: ['#312e81', '#b45309'],
+    tagline: 'Call it, and call it again',
+    scene: (id) => (
+      <>
+        {glow(id, 120, 58, 120, '#fcd34d', 0.55)}
+        <ellipse cx="160" cy="174" rx="86" ry="13" fill="#000" fillOpacity="0.3" />
+
+        {/* One coin caught mid-spin, edge on, and two already landed. */}
+        <g transform="translate(160 86)">
+          <ellipse rx="20" ry="52" fill="#f0b90b" />
+          <ellipse rx="9" ry="46" fill="#fde68a" fillOpacity="0.75" />
+        </g>
+        <g transform="translate(96 128)">
+          <ellipse rx="34" ry="12" fill="#b45309" />
+          <ellipse cy="-6" rx="34" ry="12" fill="#f0b90b" />
+          <ellipse cy="-6" rx="22" ry="7" fill="#fde68a" fillOpacity="0.6" />
+        </g>
+        <g transform="translate(226 136)">
+          <ellipse rx="30" ry="11" fill="#b45309" />
+          <ellipse cy="-5" rx="30" ry="11" fill="#f0b90b" />
+          <ellipse cy="-5" rx="19" ry="6" fill="#fde68a" fillOpacity="0.6" />
+        </g>
+      </>
+    ),
+  },
+
+  'jhandi-munda': {
+    wash: ['#134e4a', '#7e22ce'],
+    tagline: 'Six dice, six symbols, one call',
+    scene: (id) => (
+      <>
+        {glow(id, 112, 60, 120, '#5eead4', 0.45)}
+        <ellipse cx="160" cy="174" rx="104" ry="14" fill="#000" fillOpacity="0.28" />
+
+        {/* Six dice, each showing a different face of the board. */}
+        {[
+          [84, 72, -14, '#be123c', '\u2665'],
+          [160, 60, 6, '#f8fafc', '\u2660'],
+          [236, 76, 15, '#be123c', '\u2666'],
+          [96, 136, 9, '#f8fafc', '\u2663'],
+          [170, 142, -7, '#f0b90b', '\u2691'],
+          [242, 134, 12, '#fcd34d', '\u263a'],
+        ].map(([x, y, rotate, colour, glyph]) => (
+          <g key={`${id}-${String(x)}-${String(y)}`} transform={`translate(${String(x)} ${String(y)}) rotate(${String(rotate)})`}>
+            <rect x="-27" y="-27" width="54" height="54" rx="13" fill="#faf5ff" />
+            <rect x="-27" y="-27" width="54" height="54" rx="13" fill="#000" fillOpacity="0.06" />
+            <text
+              x="0"
+              y="13"
+              textAnchor="middle"
+              fontSize="34"
+              fill={colour as string}
+              fontFamily="system-ui, sans-serif"
+            >
+              {glyph as string}
             </text>
           </g>
         ))}

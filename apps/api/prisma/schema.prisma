@@ -357,6 +357,9 @@ enum OriginalGame {
   DRAGON_TIGER
   LUCKY7
   SLOT
+  HILO
+  COINFLIP
+  JHANDI_MUNDA
 }
 
 /// One active seed pair per user. Rotating creates a new row and reveals the old server seed.
