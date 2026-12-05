@@ -10,6 +10,9 @@ services:
   postgres:
     image: postgres:16-alpine
     restart: always
+    deploy:
+      resources:
+        limits: { memory: 896M }
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -77,6 +80,9 @@ services:
   valkey:
     image: valkey/valkey:8-alpine
     restart: always
+    deploy:
+      resources:
+        limits: { memory: 192M }
     command: ['valkey-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
     volumes:
       - valkey-data:/data
@@ -98,6 +104,12 @@ services:
       context: ..
       dockerfile: infra/Dockerfile.api
     restart: always
+    # One replica per CPU core. `--scale api=N` still overrides this; setting it here
+    # means a reboot or `up -d` comes back with the fleet rather than a single process.
+    deploy:
+      replicas: 2
+      resources:
+        limits: { memory: 448M }
     env_file: ../.env
     environment:
       NODE_ENV: production
@@ -121,6 +133,9 @@ services:
   # does; it is not in the load balancer's upstream list, so a slow settlement cannot
   # also be a slow page.
   api-worker:
+    deploy:
+      resources:
+        limits: { memory: 448M }
     build:
       context: ..
       dockerfile: infra/Dockerfile.api
@@ -140,6 +155,9 @@ services:
     <<: *logging
 
   web:
+    deploy:
+      resources:
+        limits: { memory: 320M }
     build:
       context: ..
       dockerfile: infra/Dockerfile.web
@@ -158,6 +176,9 @@ services:
     <<: *logging
 
   admin:
+    deploy:
+      resources:
+        limits: { memory: 256M }
     build:
       context: ..
       dockerfile: infra/Dockerfile.admin
@@ -175,6 +196,9 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: always
+    deploy:
+      resources:
+        limits: { memory: 96M }
     ports:
       - '80:80'
       - '443:443'
