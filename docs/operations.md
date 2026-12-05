@@ -49,8 +49,11 @@ as a deliberate step means you see the error and the old version is still up.
 
 ```bash
 docker compose -f docker-compose.prod.yml exec api \
-  node -r ts-node/register prisma/create-admin.ts owner@client.example "Owner" OWNER
+  node prisma/create-admin.js owner@client.example "Owner" OWNER
 ```
+
+The script ships compiled: ts-node is a dev dependency and is not in the runtime
+image. `node prisma/seed.js` reloads the games, pages and missions the same way.
 
 The password is printed once. Two-factor enrolment happens on first sign-in and cannot be
 skipped — the account can reach nothing else until a TOTP app is enrolled.
