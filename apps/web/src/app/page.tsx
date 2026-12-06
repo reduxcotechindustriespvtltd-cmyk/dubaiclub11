@@ -6,12 +6,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ChevronLeft,
   ChevronRight,
-  Disc3,
   Gift,
   Mail,
   Megaphone,
   Star,
-  Target,
   Ticket,
   Trophy,
 } from 'lucide-react';
@@ -133,7 +131,7 @@ export default function LobbyPage() {
 
       <Tagline />
       <AnnouncementBar announcement={announcements[0]} />
-        <BannerCarousel banners={banners} />
+      <BannerCarousel banners={banners} />
       {/* {player ? <WalletStrip balance={player.balance} /> : null} */}
       <QuickTiles />
       <CategoryStrip sections={sections} active={category} onChange={setCategory} />
@@ -291,26 +289,29 @@ function HouseBanner({ signedIn }: { signedIn: boolean }) {
   );
 }
 
+/**
+ * The two shortcuts above the game sections, as supplied artwork.
+ *
+ * The label is painted into each image, so the anchor carries the name in `aria-label`
+ * and the `alt` is empty: a screen reader that read both would say it twice. The art has
+ * its dark surround stripped to transparency, which is why no background is set here —
+ * the lobby shows through the rounded ends rather than a box appearing behind them.
+ */
 function QuickTiles() {
   return (
-    <div className="grid grid-cols-2 gap-3 px-4">
-      <Link
-        href="/wheel"
-        className="flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-3.5 text-[14px] font-bold text-white"
-        style={{ backgroundImage: 'linear-gradient(100deg, #b8860f, #e0a92e)' }}
-      >
-        <Disc3 className="h-6 w-6 shrink-0" />
-        Spin &amp; Reward
-      </Link>
-      <Link
-        href="/missions"
-        className="flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-3.5 text-[14px] font-bold text-white"
-        style={{ backgroundImage: 'linear-gradient(100deg, #a855f7, #d946ef)' }}
-      >
-        <Target className="h-6 w-6 shrink-0" />
-        Missions
-      </Link>
+    <div className="grid grid-cols-2 items-center gap-3 px-4">
+      <QuickTile href="/wheel" label="Spin and Reward" art="/art/spin-reward-button.webp" />
+      <QuickTile href="/missions" label="Missions" art="/art/missions-button.webp" />
     </div>
+  );
+}
+
+function QuickTile({ href, label, art }: { href: string; label: string; art: string }) {
+  return (
+    <Link href={href} aria-label={label} className="block transition-transform active:scale-[0.98]">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={art} alt="" className="h-auto w-full" />
+    </Link>
   );
 }
 
@@ -437,7 +438,7 @@ function GameTile({ game, signedIn }: { game: CatalogEntry; signedIn: boolean })
           ? 'Unavailable right now'
           : game.fairness === 'vendor'
             ? `Supplied by ${game.vendorCode ?? 'a partner'}`
-            : gameTagline(game.slug) ?? 'Provably fair'}
+            : (gameTagline(game.slug) ?? 'Provably fair')}
       </p>
     </GameCover>
   );
@@ -514,7 +515,9 @@ function Winners({ leaders }: { leaders: LeaderRow[] | null }) {
               key={row.username}
               className="grid grid-cols-[1fr_1fr_auto] gap-3 border-b border-line px-4 py-3 text-sm last:border-0"
             >
-              <span className="min-w-0 truncate text-ink-muted">{row.displayName ?? row.username}</span>
+              <span className="min-w-0 truncate text-ink-muted">
+                {row.displayName ?? row.username}
+              </span>
               <span className="text-ink-muted">Today</span>
               <span className="text-right font-bold tabular text-brand">
                 {formatRupees(row.RupeesWon)}
