@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 
@@ -50,7 +51,7 @@ export function GradientHeader({
       className="px-4 pb-7 pt-3 text-white"
       style={{ backgroundImage: HEADER_BACKGROUND }}
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="relative flex items-center justify-between gap-2">
         {showBack ? (
           <button
             type="button"
@@ -63,8 +64,15 @@ export function GradientHeader({
         ) : (
           <span className="h-9 w-9" aria-hidden />
         )}
-        <h1 className="text-lg font-bold">{title}</h1>
-        <div className="flex min-w-9 justify-end">{action}</div>
+        {/* Centred on the header, not between the two slots: an action wider than the
+            back arrow would otherwise push the title off-centre. */}
+        {/* px-20 keeps the centred title clear of the back arrow and of a wide action
+            ("Withdrawal history") on a 320px screen, where the two would otherwise
+            overlap. Symmetric, so the title stays centred on the header itself. */}
+        <h1 className="pointer-events-none absolute inset-x-0 truncate px-20 text-center text-lg font-bold">
+          {title}
+        </h1>
+        <div className="relative flex min-w-9 justify-end">{action}</div>
       </div>
       {children}
     </header>
@@ -150,10 +158,14 @@ export function IconTile({
   const className = `flex w-20 flex-col items-center gap-2 ${disabled ? 'opacity-45' : ''}`;
 
   if (href && !disabled) {
+    // A plain <a> would reload the whole app. The access token only lives in memory, so
+    // every reload has to restore the session over the refresh cookie — and a shortcut
+    // that throws the player at the sign-in sheet whenever that one request is slow,
+    // offline or throttled is not a shortcut. Link navigates in place and keeps it.
     return (
-      <a href={href} className={className}>
+      <Link href={href} className={className}>
         {inner}
-      </a>
+      </Link>
     );
   }
 

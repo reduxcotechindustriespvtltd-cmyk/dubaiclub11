@@ -27,12 +27,12 @@ import dayjs, { type Dayjs } from 'dayjs';
 import { adminApi } from '@/lib/api';
 import { Sparkline } from '@/components/charts/sparkline';
 import { TimeSeries } from '@/components/charts/time-series';
-import { CHART_INK, SERIES, coins } from '@/components/charts/tokens';
+import { CHART_INK, SERIES, Rupees } from '@/components/charts/tokens';
 
 interface Dashboard {
   window: { from: string; to: string };
   users: { total: number; new: number; playedInWindow: number };
-  coins: { issuedAsBonuses: string; wagered: string; won: string; houseResult: string };
+  Rupees: { issuedAsBonuses: string; wagered: string; won: string; houseResult: string };
   rounds: { openColourRounds: number };
   ledgerCheck: { unresolvedMismatches: number; healthy: boolean };
 }
@@ -143,8 +143,8 @@ export default function DashboardPage() {
       <Row gutter={[16, 16]}>
         <Col xs={24} sm={12} xl={6}>
           <Tile
-            label="Coins staked"
-            value={coins(data?.coins.wagered ?? '0')}
+            label="Rupees staked"
+            value={Rupees(data?.Rupees.wagered ?? '0')}
             series={staked}
             colour={SERIES.staked}
             trend={trend(staked)}
@@ -152,8 +152,8 @@ export default function DashboardPage() {
         </Col>
         <Col xs={24} sm={12} xl={6}>
           <Tile
-            label="Coins won by players"
-            value={coins(data?.coins.won ?? '0')}
+            label="Rupees won by players"
+            value={Rupees(data?.Rupees.won ?? '0')}
             series={won}
             colour={SERIES.won}
             trend={trend(won)}
@@ -176,7 +176,7 @@ export default function DashboardPage() {
             series={active}
             colour={SERIES.players}
             trend={trend(active)}
-            footer={`${coins(data?.coins.issuedAsBonuses ?? '0')} coins given away`}
+            footer={`${Rupees(data?.Rupees.issuedAsBonuses ?? '0')} Rupees given away`}
           />
         </Col>
       </Row>
@@ -184,7 +184,7 @@ export default function DashboardPage() {
       <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
         <Col xs={24} xl={16}>
           <Card
-            title="Coins in and out, by day"
+            title="Rupees in and out, by day"
             extra={
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                 The gap between the lines is the house result
@@ -203,8 +203,8 @@ export default function DashboardPage() {
         <Col xs={24} xl={8}>
           <Card title="House result" style={{ height: '100%' }}>
             <HouseResult
-              houseResult={data?.coins.houseResult ?? '0'}
-              staked={data?.coins.wagered ?? '0'}
+              houseResult={data?.Rupees.houseResult ?? '0'}
+              staked={data?.Rupees.wagered ?? '0'}
             />
           </Card>
         </Col>
@@ -249,13 +249,13 @@ export default function DashboardPage() {
                   title: 'Staked',
                   align: 'right',
                   width: 120,
-                  render: (_, row) => coins(row.staked),
+                  render: (_, row) => Rupees(row.staked),
                 },
                 {
                   title: 'Paid out',
                   align: 'right',
                   width: 120,
-                  render: (_, row) => coins(row.paid),
+                  render: (_, row) => Rupees(row.paid),
                 },
                 {
                   title: 'House',
@@ -265,7 +265,7 @@ export default function DashboardPage() {
                     <span
                       style={{ color: Number(row.houseResult) >= 0 ? SERIES.players : SERIES.won }}
                     >
-                      {coins(row.houseResult)}
+                      {Rupees(row.houseResult)}
                     </span>
                   ),
                 },
@@ -282,8 +282,8 @@ export default function DashboardPage() {
                 hint="One per mode, opened by the scheduler"
               />
               <Live
-                label="Coins given away in window"
-                value={coins(data?.coins.issuedAsBonuses ?? '0')}
+                label="Rupees given away in window"
+                value={Rupees(data?.Rupees.issuedAsBonuses ?? '0')}
                 hint="Signup, daily, faucet, missions and referrals"
               />
               <Live
@@ -367,9 +367,9 @@ function HouseResult({ houseResult, staked }: { houseResult: string; staked: str
         level={2}
         style={{ margin: 0, color: result >= 0 ? undefined : SERIES.won }}
       >
-        {coins(houseResult)}
+        {Rupees(houseResult)}
       </Typography.Title>
-      <Typography.Text type="secondary">coins, over {coins(staked)} staked</Typography.Text>
+      <Typography.Text type="secondary">Rupees, over {Rupees(staked)} staked</Typography.Text>
 
       <div style={{ marginTop: 12 }}>
         <Typography.Text style={{ fontSize: 24, fontWeight: 700 }}>

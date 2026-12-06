@@ -71,14 +71,14 @@ describe('colour payouts', () => {
     expect(colourMultiplier('SMALL', 9)).toBe(0);
   });
 
-  it('settles stakes in whole coins, rounding down', () => {
+  it('settles stakes in whole Rupees, rounding down', () => {
     expect(colourPayout('BIG', 9, 101n)).toBe(197n); // 101 * 1.96 = 197.96
     expect(colourPayout('BIG', 4, 101n)).toBe(0n);
     expect(colourPayout('GREEN', 3, 1000n)).toBe(2000n);
     expect(colourPayout('5', 5, 10n)).toBe(90n);
   });
 
-  it('never loses or creates coins through float drift on large stakes', () => {
+  it('never loses or creates Rupees through float drift on large stakes', () => {
     expect(colourPayout('BIG', 5, 10_000n)).toBe(19_600n);
     expect(colourPayout('VIOLET', 0, 9_999n)).toBe(44_995n); // 9999 * 4.5 = 44995.5
   });

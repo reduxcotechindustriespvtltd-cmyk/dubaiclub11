@@ -132,14 +132,14 @@ function Sheet({
 
         <h2 className="flex items-center justify-center gap-3 text-[26px] font-extrabold tracking-tight">
           <Flourish />
-          Free coins
+          Free Rupees
           <Flourish flipped />
         </h2>
 
         <p className="mx-auto mt-4 max-w-[19rem] text-center text-[15px] leading-relaxed">
           {kind === 'game' ? 'Log in to play ' : 'Log in to open '}
           {label ?? (kind === 'game' ? 'this game' : 'this page')} and keep your{' '}
-          <span className="font-bold text-brand">coins, missions and history</span> on your
+          <span className="font-bold text-brand">Rupees, missions and history</span> on your
           account.
         </p>
 

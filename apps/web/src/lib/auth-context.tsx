@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { api, setAccessToken } from './api';
+import { ApiError, api, setAccessToken } from './api';
 
 export interface Player {
   id: string;
@@ -46,21 +46,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // The refresh token lives in an httpOnly cookie, so a reload can restore the session
   // without ever putting a long-lived token in JavaScript's reach.
+  //
+  // Restoring a session is not an attempt at anything, so a request that never got an
+  // answer — offline, a dropped connection, a 429 because this IP shares a router with
+  // everyone else on it, a restarting API — must not read as "signed out". Only the
+  // server actually rejecting the cookie means that. Anything else is retried, and the
+  // screen keeps waiting instead of throwing a signed-in player at the sign-in sheet.
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      try {
-        const session = await api<Player & { accessToken: string }>('/auth/refresh', {
-          method: 'POST',
-        });
-        if (cancelled) return;
-        setAccessToken(session.accessToken);
-        setPlayer(session);
-      } catch {
-        if (!cancelled) setPlayer(null);
-      } finally {
-        if (!cancelled) setLoading(false);
+      for (let attempt = 0; !cancelled; attempt++) {
+        try {
+          const session = await api<Player & { accessToken: string }>('/auth/refresh', {
+            method: 'POST',
+          });
+          if (cancelled) return;
+          setAccessToken(session.accessToken);
+          setPlayer(session);
+          break;
+        } catch (error) {
+          if (cancelled) return;
+          const status = error instanceof ApiError ? error.status : 0;
+          const rejected = status === 401 || status === 403;
+          if (rejected || attempt === 2) {
+            setPlayer(null);
+            break;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** attempt));
+        }
       }
+      if (!cancelled) setLoading(false);
     })();
     return () => {
       cancelled = true;

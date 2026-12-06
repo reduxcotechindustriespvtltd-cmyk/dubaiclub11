@@ -82,6 +82,24 @@ export class ContentController {
   }
 
   /**
+   * Whether withdrawal requests are being accepted, and the window quoted to a player
+   * once one is recorded. Public: a player is entitled to know before filling the form,
+   * and a screen that cannot read this must not pretend a request went anywhere.
+   */
+  @Public()
+  @PublicCache(30)
+  @Get('withdrawal')
+  async withdrawal() {
+    const [open, etaMinHours, etaMaxHours] = await Promise.all([
+      this.economy.get('withdrawalsOpen'),
+      this.economy.get('withdrawalEtaMinHours'),
+      this.economy.get('withdrawalEtaMaxHours'),
+    ]);
+
+    return { open: open === 1, etaMinHours, etaMaxHours };
+  }
+
+  /**
    * The wheel's prizes. Public, because they are what the wheel advertises: a visitor
    * who cannot see what is on it has no reason to want a spin, and the figures are
    * published policy rather than anybody's private data.
@@ -93,15 +111,15 @@ export class ContentController {
     const segments = await this.wheel.segments();
     return {
       segments: segments.map((segment) => ({
-        coins: segment.coins,
-        label: segment.label ?? String(segment.coins),
+        Rupees: segment.Rupees,
+        label: segment.label ?? String(segment.Rupees),
       })),
       averagePrize: Math.round(
         segments.reduce(
           (sum, segment) =>
             sum +
             (segment.weight / segments.reduce((total, one) => total + one.weight, 0)) *
-              segment.coins,
+              segment.Rupees,
           0,
         ),
       ),

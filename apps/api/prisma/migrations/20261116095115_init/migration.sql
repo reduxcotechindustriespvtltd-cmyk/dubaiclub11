@@ -278,7 +278,7 @@ CREATE TABLE "Mission" (
     "description" TEXT NOT NULL,
     "cadence" "MissionCadence" NOT NULL,
     "rule" JSONB NOT NULL,
-    "rewardCoins" BIGINT NOT NULL,
+    "rewardRupees" BIGINT NOT NULL,
     "enabled" BOOLEAN NOT NULL DEFAULT true,
     "displayOrder" INTEGER NOT NULL DEFAULT 0,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,

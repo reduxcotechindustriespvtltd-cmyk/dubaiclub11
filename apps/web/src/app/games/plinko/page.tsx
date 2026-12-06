@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { plinkoTable, type PlinkoRisk } from '@gamezone/game-math';
 import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameShell } from '@/components/game-shell';
 import { BetPanelSkeleton } from '@/components/skeleton';
@@ -92,12 +92,12 @@ export default function PlinkoPage() {
           onClick={() => void drop()}
           className="btn-primary w-full py-4"
         >
-          Drop {formatCoins(amount)}
+          Drop {formatRupees(amount)}
         </ActionButton>
 
         {result && landed ? (
           <Outcome tone={Number(result.payout) >= Number(result.amount) ? 'win' : 'neutral'}>
-            Landed on {result.multiplier}× — {formatCoins(result.payout)} coins
+            Landed on {result.multiplier}× — {formatRupees(result.payout)} Rupees
           </Outcome>
         ) : null}
         {error ? <p className="text-sm font-semibold text-game-red">{error}</p> : null}

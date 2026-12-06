@@ -27,6 +27,6 @@ export class PlaceColourBetDto {
   pick!: string;
 
   /** A decimal string so a large coin amount survives JSON without becoming a float. */
-  @Matches(/^\d{1,18}$/, { message: 'Amount must be a whole number of coins' })
+  @Matches(/^\d{1,18}$/, { message: 'Amount must be a whole number of Rupees' })
   amount!: string;
 }

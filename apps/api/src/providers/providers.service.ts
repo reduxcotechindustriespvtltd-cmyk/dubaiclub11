@@ -14,12 +14,12 @@ const SESSION_MINUTES = 240;
 /**
  * Supplier-run games.
  *
- * A supplier decides its own results on its own servers; we hold the coins. So the only
- * thing this service does is move coins on instruction, through the same ledger as
+ * A supplier decides its own results on its own servers; we hold the Rupees. So the only
+ * thing this service does is move Rupees on instruction, through the same ledger as
  * everything else, with the supplier's own reference as the idempotency key — because
  * suppliers retry, and a retried bet must not take the stake twice.
  *
- * What a supplier cannot do: pay a win that no bet of ours preceded, move coins for a
+ * What a supplier cannot do: pay a win that no bet of ours preceded, move Rupees for a
  * player whose session has expired, or take a balance below zero. And because their
  * results are theirs, their games are listed as such — nothing here claims a supplier's
  * round is verifiable with our seeds, because it is not.
@@ -128,7 +128,7 @@ export class ProvidersService {
     direction: 1 | -1,
   ): Promise<{ reply?: WalletReply; error?: WalletErrorCode }> {
     // A repeat of a call we already applied returns the same answer rather than moving
-    // coins again — suppliers retry on any network hiccup.
+    // Rupees again — suppliers retry on any network hiccup.
     const seen = await this.prisma.providerTransaction.findUnique({
       where: { vendorCode_reference: { vendorCode: session.vendorCode, reference: request.reference } },
     });

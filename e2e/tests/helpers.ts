@@ -40,7 +40,7 @@ export interface Rewards {
  * What the economy pays right now, read from the public endpoint.
  *
  * These figures are admin-configurable, so a spec that hardcodes 200 fails the moment
- * somebody changes the daily reward — which is a feature working, not a regression.
+ * somebody changes the Deposit Money — which is a feature working, not a regression.
  */
 export async function rewards(): Promise<Rewards> {
   const response = await fetch(`${API}/content/rewards`);
@@ -48,7 +48,7 @@ export async function rewards(): Promise<Rewards> {
   return (await response.json()) as Rewards;
 }
 
-/** 1234 -> "1,234", matching how the UI prints coins. */
-export function formatCoins(value: bigint | number | string): string {
+/** 1234 -> "1,234", matching how the UI prints Rupees. */
+export function formatRupees(value: bigint | number | string): string {
   return Number(value).toLocaleString('en-US');
 }

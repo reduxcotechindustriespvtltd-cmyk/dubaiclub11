@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
@@ -85,7 +85,7 @@ export default function HiloPage() {
           <Stat label="Pays" value={quoted === null ? '—' : `${quoted.toFixed(2)}×`} />
           <Stat
             label="To win"
-            value={formatCoins(BigInt(Math.floor(Number(amount) * (quoted ?? 0))))}
+            value={formatRupees(BigInt(Math.floor(Number(amount) * (quoted ?? 0))))}
           />
         </div>
 
@@ -106,13 +106,13 @@ export default function HiloPage() {
           onClick={() => void play({ amount: amount.toString(), pick })}
           className="btn-primary w-full py-4"
         >
-          Deal {formatCoins(amount)} on {pick.toLowerCase()}
+          Deal {formatRupees(amount)} on {pick.toLowerCase()}
         </ActionButton>
 
         {outcome ? (
           <Outcome tone={won ? 'win' : 'loss'}>
             {won
-              ? `${next ?? ''} came ${outcome.toLowerCase()} — won ${formatCoins(result?.payout ?? '0')}`
+              ? `${next ?? ''} came ${outcome.toLowerCase()} — won ${formatRupees(result?.payout ?? '0')}`
               : `${next ?? ''} came ${outcome.toLowerCase()}`}
           </Outcome>
         ) : null}

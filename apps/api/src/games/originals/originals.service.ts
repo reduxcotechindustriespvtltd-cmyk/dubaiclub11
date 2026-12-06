@@ -61,13 +61,12 @@ import {
   ROULETTE_RED,
   ROULETTE_RTP,
   ROULETTE_WHEEL,
-  slotLineWins,
-  slotPaytable,
-  SLOT_LINES,
-  SLOT_SYMBOLS,
-  slotPayout,
-  slotRtp,
-  slotSpin,
+  slotLineWinsOn,
+  slotMachine,
+  slotPayoutOn,
+  slotSpinOn,
+  SLOT_MACHINES,
+  type SlotMachine,
   towerClimb,
   towerLadder,
   towerLayout,
@@ -76,7 +75,7 @@ import {
   towerShape,
   TOWER_SHAPES,
   type AndarBaharSide,
-  type CoinSide,
+  type Rupeeside,
   type HiloPick,
   type JhandiSymbol,
   type DiceDirection,
@@ -112,6 +111,22 @@ const SLUG: Record<OriginalGame, string> = {
   HILO: 'hilo',
   COINFLIP: 'coinflip',
   JHANDI_MUNDA: 'jhandi-munda',
+  SLOT_FRUIT: 'fruit-blast',
+  SLOT_TEMPLE: 'temple-riches',
+  SLOT_NEON: 'neon-777',
+};
+
+/**
+ * Which cabinet each slot game settles on.
+ *
+ * The machine is looked up from this map rather than from anything in the request, so a
+ * bet can only ever be settled on the machine its own route names.
+ */
+const SLOT_GAMES: Partial<Record<OriginalGame, string>> = {
+  SLOT: 'desert-gold',
+  SLOT_FRUIT: 'fruit-blast',
+  SLOT_TEMPLE: 'temple-riches',
+  SLOT_NEON: 'neon-777',
 };
 
 export interface OriginalsOutcome {
@@ -222,7 +237,9 @@ export class OriginalsService {
       throw new BadRequestException('Tiles are numbered 0 to 24');
     }
     if (tiles.length === 0 || tiles.length > 25 - mineCount) {
-      throw new BadRequestException(`With ${mineCount} mines you can open at most ${25 - mineCount} tiles`);
+      throw new BadRequestException(
+        `With ${mineCount} mines you can open at most ${25 - mineCount} tiles`,
+      );
     }
 
     return this.play(userId, 'MINES', amount, { mines: mineCount, tiles }, (seeds) => {
@@ -399,7 +416,7 @@ export class OriginalsService {
     });
   }
 
-  async coinflip(userId: string, amount: bigint, call: CoinSide, streak: number) {
+  async coinflip(userId: string, amount: bigint, call: Rupeeside, streak: number) {
     return this.play(userId, 'COINFLIP', amount, { call, streak }, (seeds) => {
       const result = coinflipFlip(seeds, call, streak);
       return {
@@ -427,19 +444,30 @@ export class OriginalsService {
     });
   }
 
-  async slot(userId: string, amount: bigint) {
-    return this.play(userId, 'SLOT', amount, {}, (seeds) => {
-      const { stops, grid } = slotSpin(seeds);
-      const wins = slotLineWins(grid);
+  /**
+   * A spin on one of the slot cabinets.
+   *
+   * `game` decides the machine, so the caller cannot choose a paytable: the route a bet
+   * arrived on is the only thing that selects what it is settled against.
+   */
+  async slot(userId: string, game: OriginalGame, amount: bigint) {
+    const id = SLOT_GAMES[game];
+    if (!id) throw new BadRequestException('That game is not a slot machine');
+    const machine = slotMachine(id);
+
+    return this.play(userId, game, amount, { machine: machine.id }, (seeds) => {
+      const { stops, grid } = slotSpinOn(machine, seeds);
+      const wins = slotLineWinsOn(machine, grid);
       const multiplier = wins.reduce((sum, win) => sum + win.multiplier, 0);
       return {
         outcome: {
+          machine: machine.id,
           stops,
           grid,
           wins: wins.map((win) => ({ ...win })),
           multiplier,
         },
-        payout: slotPayout(amount, wins),
+        payout: slotPayoutOn(amount, wins),
         multiplier,
       };
     });
@@ -459,7 +487,7 @@ export class OriginalsService {
     const limits = await this.gameConfig.betLimits(SLUG[game]);
     if (amount < limits.minBet || amount > limits.maxBet) {
       throw new BadRequestException(
-        `Bets must be between ${limits.minBet} and ${limits.maxBet} coins`,
+        `Bets must be between ${limits.minBet} and ${limits.maxBet} Rupees`,
       );
     }
     if (!(await this.gameConfig.isEnabled(SLUG[game]))) {
@@ -613,6 +641,9 @@ export class OriginalsService {
       'hilo',
       'coinflip',
       'jhandi-munda',
+      'fruit-blast',
+      'temple-riches',
+      'neon-777',
     ] as const;
     const [
       dice,
@@ -630,7 +661,31 @@ export class OriginalsService {
       hilo,
       coinflip,
       jhandi,
+      fruitBlast,
+      templeRiches,
+      neon777,
     ] = await Promise.all(slugs.map((slug) => this.gameConfig.betLimits(slug)));
+
+    // Every cabinet publishes the same shape, so a screen can render any of them from
+    // one description. The figures come from the machine itself, so a table on screen
+    // can never be one the server would not pay against.
+    const slotLimits: Record<string, typeof slot | undefined> = {
+      'desert-gold': slot,
+      'fruit-blast': fruitBlast,
+      'temple-riches': templeRiches,
+      'neon-777': neon777,
+    };
+    const slotRules = (machine: SlotMachine) => ({
+      ...stringifyLimits(slotLimits[machine.id] ?? slot),
+      name: machine.name,
+      reels: machine.reels,
+      rows: machine.rows,
+      minMatch: machine.minMatch,
+      symbols: [...machine.symbols],
+      lines: machine.lines.map((line) => [...line]),
+      paytable: machine.paytable.map((pays) => [...pays]),
+      returnToPlayer: Number(machine.actualRtp.toFixed(4)),
+    });
 
     return {
       dice: {
@@ -728,13 +783,10 @@ export class OriginalsService {
           UP: lucky7Multiplier('UP'),
         },
       },
-      'desert-gold': {
-        ...stringifyLimits(slot),
-        symbols: [...SLOT_SYMBOLS],
-        lines: SLOT_LINES.map((line) => [...line]),
-        paytable: slotPaytable().map((pays) => [...pays]),
-        returnToPlayer: Number(slotRtp().toFixed(4)),
-      },
+      // Every slot cabinet, keyed by its catalogue slug.
+      ...Object.fromEntries(
+        SLOT_MACHINES.map((machine) => [machine.id, slotRules(machine)] as const),
+      ),
       hilo: {
         ...stringifyLimits(hilo),
         // Hi-Lo is priced off the card already face up, so there is no single multiplier

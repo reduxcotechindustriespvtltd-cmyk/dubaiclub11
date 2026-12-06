@@ -164,6 +164,10 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL}
         NEXT_PUBLIC_SOCKET_URL: ${PUBLIC_SOCKET_URL}
+        # Where deposits are paid. Inlined at build time like every other
+        # NEXT_PUBLIC_* value, so changing the payee needs a rebuild of this image.
+        NEXT_PUBLIC_UPI_ID: ${UPI_ID:-}
+        NEXT_PUBLIC_UPI_NAME: ${UPI_NAME:-}
     restart: always
     # Next's standalone server reads PORT and HOSTNAME at runtime; EXPOSE in the
     # Dockerfile documents a port but does not bind one. Both are set explicitly so the

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { play as sound } from '@/lib/feedback';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 import { useCrashRound } from '@/lib/use-crash-round';
 import { BetAmount } from '@/components/bet-amount';
 import { CrashChart } from '@/components/crash-chart';
@@ -204,7 +204,7 @@ export default function CrashPage() {
           }`}
         >
           <span className="font-semibold">
-            Your bet {formatCoins(settled?.amount ?? myBet?.amount ?? 0n)}
+            Your bet {formatRupees(settled?.amount ?? myBet?.amount ?? 0n)}
             {autoCashOut ? ` · auto ${Number(autoCashOut).toFixed(2)}×` : ''}
           </span>
           <span
@@ -214,12 +214,12 @@ export default function CrashPage() {
           >
             {settled
               ? settled.status === 'WON'
-                ? `Won ${formatCoins(settled.payout)} at ${settled.cashedOutAt?.toFixed(2)}×`
+                ? `Won ${formatRupees(settled.payout)} at ${settled.cashedOutAt?.toFixed(2)}×`
                 : 'Lost'
               : myBet?.cashedOutAt
                 ? `Cashed out at ${myBet.cashedOutAt.toFixed(2)}×`
                 : running && hasBet
-                  ? `${formatCoins(live ?? '0')} now`
+                  ? `${formatRupees(live ?? '0')} now`
                   : hasBet && betting
                     ? 'In the round'
                     : 'Settling…'}
@@ -245,7 +245,7 @@ export default function CrashPage() {
       {round ? (
         <div className="mt-3 grid grid-cols-2 gap-3">
           <Stat label="Players in round" value={round.betCount} />
-          <Stat label="Staked this round" value={formatCoins(round.totalStaked)} />
+          <Stat label="Staked this round" value={formatRupees(round.totalStaked)} />
         </div>
       ) : null}
 
@@ -333,7 +333,7 @@ export default function CrashPage() {
               onClick={() => void placeBet()}
               className="btn-primary w-full py-4"
             >
-              {hasBet ? 'Bet placed' : betting ? `Bet ${formatCoins(amount)}` : 'Betting closed'}
+              {hasBet ? 'Bet placed' : betting ? `Bet ${formatRupees(amount)}` : 'Betting closed'}
             </ActionButton>
           )}
 

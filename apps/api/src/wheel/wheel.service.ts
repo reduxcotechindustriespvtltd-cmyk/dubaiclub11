@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { LedgerType } from '@prisma/client';
-import { DEFAULT_WHEEL, wheelExpectedCoins, wheelPrize, type WheelSegment } from '@gamezone/game-math';
+import { DEFAULT_WHEEL, wheelExpectedRupees, wheelPrize, type WheelSegment } from '@gamezone/game-math';
 import { PrismaService } from '../prisma/prisma.service';
 import { LedgerService } from '../wallet/ledger.service';
 import { SeedPairService } from '../games/originals/seed-pair.service';
@@ -50,14 +50,14 @@ export class WheelService {
 
     return {
       segments: segments.map((segment) => ({
-        coins: segment.coins,
-        label: segment.label ?? String(segment.coins),
+        Rupees: segment.Rupees,
+        label: segment.label ?? String(segment.Rupees),
       })),
       spinsAvailable: Math.max(0, earned * SPINS_PER_REFERRAL - taken),
       spinsEarned: earned * SPINS_PER_REFERRAL,
       spinsTaken: taken,
       spinsPerReferral: SPINS_PER_REFERRAL,
-      averagePrize: Math.round(wheelExpectedCoins(segments)),
+      averagePrize: Math.round(wheelExpectedRupees(segments)),
       fairness: {
         serverSeedHash: seedPair.serverSeedHash,
         clientSeed: seedPair.clientSeed,
@@ -66,7 +66,7 @@ export class WheelService {
       history: recent.map((spin) => ({
         id: spin.id,
         segmentIndex: spin.segmentIndex,
-        coins: spin.coins.toString(),
+        Rupees: spin.Rupees.toString(),
         at: spin.createdAt.toISOString(),
       })),
     };
@@ -74,7 +74,7 @@ export class WheelService {
 
   /**
    * Takes one spin. The prize is credited as a referral reward, which is what it is:
-   * coins earned by bringing somebody in, paid through the same ledger as everything
+   * Rupees earned by bringing somebody in, paid through the same ledger as everything
    * else and idempotent on the spin's own id.
    */
   async spin(userId: string) {
@@ -92,7 +92,7 @@ export class WheelService {
 
     const pair = await this.seeds.active(userId);
     const nonce = pair.nonce + 1;
-    const { index, coins } = wheelPrize(
+    const { index, Rupees } = wheelPrize(
       { serverSeed: pair.serverSeed, clientSeed: pair.clientSeed, nonce },
       segments,
     );
@@ -106,16 +106,16 @@ export class WheelService {
           seedPairId: pair.id,
           nonce,
           segmentIndex: index,
-          coins,
+          Rupees,
           serverSeedHash: pair.serverSeedHash,
           clientSeed: pair.clientSeed,
         },
       });
 
-      if (coins > 0n) {
+      if (Rupees > 0n) {
         await this.ledger.apply(tx, {
           userId,
-          delta: coins,
+          delta: Rupees,
           type: LedgerType.REFERRAL,
           idempotencyKey: `wheel:${created.id}`,
           ref: `wheel:${created.id}`,
@@ -128,7 +128,7 @@ export class WheelService {
     return {
       spinId: spin.id,
       segmentIndex: index,
-      coins: coins.toString(),
+      Rupees: Rupees.toString(),
       balance: (await this.ledger.balanceOf(userId)).toString(),
       fairness: {
         serverSeedHash: pair.serverSeedHash,

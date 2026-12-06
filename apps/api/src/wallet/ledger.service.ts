@@ -81,7 +81,7 @@ export class LedgerService {
   }
 
   /**
-   * Moves coins for several users atomically — used when settling a round, so either
+   * Moves Rupees for several users atomically — used when settling a round, so either
    * every winner is paid or none are and the round stays unsettled for the next attempt.
    */
   async applyMany(tx: TransactionClient, inputs: ApplyLedgerInput[]): Promise<LedgerEntry[]> {

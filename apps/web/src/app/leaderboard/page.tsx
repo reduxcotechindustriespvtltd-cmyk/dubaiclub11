@@ -3,27 +3,27 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 
 interface Row {
   rank: number;
   username: string;
   displayName: string | null;
-  coinsWon: string;
+  RupeesWon: string;
 }
 
 export default function LeaderboardPage() {
   const { player } = useAuth();
   const [window, setWindow] = useState<'daily' | 'weekly'>('daily');
   const [rows, setRows] = useState<Row[]>([]);
-  const [mine, setMine] = useState<{ rank: number | null; coinsWon: string } | null>(null);
+  const [mine, setMine] = useState<{ rank: number | null; RupeesWon: string } | null>(null);
 
   useEffect(() => {
     void api<Row[]>(`/leaderboard/${window}?take=50`)
       .then(setRows)
       .catch(() => setRows([]));
     if (player) {
-      void api<{ rank: number | null; coinsWon: string }>(`/leaderboard/${window}/me`)
+      void api<{ rank: number | null; RupeesWon: string }>(`/leaderboard/${window}/me`)
         .then(setMine)
         .catch(() => setMine(null));
     }
@@ -49,15 +49,15 @@ export default function LeaderboardPage() {
       </div>
 
       <p className="mb-3 text-xs text-ink-muted">
-        Ranked by coins won from play. Bonuses and free top-ups do not count.
+        Ranked by Rupees won from play. Bonuses and Withdraw Moneys do not count.
       </p>
 
       {mine ? (
         <div className="mb-4 flex items-center justify-between card p-3 text-sm">
           <span className="text-ink-muted">
-            {mine.rank ? `You are #${mine.rank}` : 'You have not won any coins yet'}
+            {mine.rank ? `You are #${mine.rank}` : 'You have not won any Rupees yet'}
           </span>
-          <span className="font-semibold tabular">{formatCoins(mine.coinsWon)}</span>
+          <span className="font-semibold tabular">{formatRupees(mine.RupeesWon)}</span>
         </div>
       ) : null}
 
@@ -73,13 +73,13 @@ export default function LeaderboardPage() {
             </span>
             <span className="min-w-0 flex-1 truncate">{row.displayName ?? row.username}</span>
             <span className="shrink-0 font-semibold tabular text-game-green">
-              {formatCoins(row.coinsWon)}
+              {formatRupees(row.RupeesWon)}
             </span>
           </li>
         ))}
       </ol>
       {rows.length === 0 ? (
-        <p className="px-3 py-4 text-sm text-ink-muted">Nobody has won coins yet this period.</p>
+        <p className="px-3 py-4 text-sm text-ink-muted">Nobody has won Rupees yet this period.</p>
       ) : null}
     </div>
   );

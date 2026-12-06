@@ -16,7 +16,7 @@ import {
 } from 'class-validator';
 
 class BetBase {
-  @Matches(/^\d{1,18}$/, { message: 'Amount must be a whole number of coins' })
+  @Matches(/^\d{1,18}$/, { message: 'Amount must be a whole number of Rupees' })
   amount!: string;
 }
 
@@ -111,16 +111,7 @@ export class FortuneBetDto extends BetBase {
 /** One chip on the roulette table. The round's stake is the chips added together. */
 export class RouletteChipDto {
   @IsIn(['STRAIGHT', 'RED', 'BLACK', 'ODD', 'EVEN', 'LOW', 'HIGH', 'DOZEN', 'COLUMN'])
-  type!:
-    | 'STRAIGHT'
-    | 'RED'
-    | 'BLACK'
-    | 'ODD'
-    | 'EVEN'
-    | 'LOW'
-    | 'HIGH'
-    | 'DOZEN'
-    | 'COLUMN';
+  type!: 'STRAIGHT' | 'RED' | 'BLACK' | 'ODD' | 'EVEN' | 'LOW' | 'HIGH' | 'DOZEN' | 'COLUMN';
 
   @IsOptional()
   @IsInt()
@@ -129,7 +120,7 @@ export class RouletteChipDto {
   @Type(() => Number)
   selection?: number;
 
-  @Matches(/^\d{1,18}$/, { message: 'Amount must be a whole number of coins' })
+  @Matches(/^\d{1,18}$/, { message: 'Amount must be a whole number of Rupees' })
   amount!: string;
 }
 
@@ -157,7 +148,10 @@ export class Lucky7BetDto extends BetBase {
   pick!: 'DOWN' | 'SEVEN' | 'UP';
 }
 
-/** The slot takes nothing but a stake: one spin covers all ten lines. */
+/**
+ * A slot takes nothing but a stake: one spin covers every line on the machine. Shared by
+ * all four cabinets — which one a spin runs on is decided by the route, not the body.
+ */
 export class SlotBetDto extends BetBase {}
 
 export class HiloBetDto extends BetBase {

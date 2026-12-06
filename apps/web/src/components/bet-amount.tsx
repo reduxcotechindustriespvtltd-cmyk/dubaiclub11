@@ -1,6 +1,6 @@
 'use client';
 
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 
 /**
  * The stakes the brief asks to be offered, from 200 up, with the small ones kept.
@@ -48,7 +48,7 @@ export function BetAmount({
     <div className="card p-3">
       <div className="mb-2.5 flex items-baseline justify-between">
         <span className="label-muted">Bet amount</span>
-        <span className="text-lg font-bold tabular">{formatCoins(amount)}</span>
+        <span className="text-lg font-bold tabular">{formatRupees(amount)}</span>
       </div>
 
       <div className="rail mb-2">
@@ -59,7 +59,7 @@ export function BetAmount({
             onClick={() => onChange(chip)}
             className={`chip ${amount === chip ? 'chip-on' : ''}`}
           >
-            {formatCoins(chip)}
+            {formatRupees(chip)}
           </button>
         ))}
       </div>

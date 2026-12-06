@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
@@ -97,7 +97,7 @@ export default function Lucky7Page() {
           <Stat label="Pays" value={`${(rules?.multipliers[pick] ?? 0).toFixed(2)}×`} />
           <Stat
             label="To win"
-            value={formatCoins(
+            value={formatRupees(
               BigInt(Math.floor(Number(amount) * (rules?.multipliers[pick] ?? 0))),
             )}
           />
@@ -120,13 +120,13 @@ export default function Lucky7Page() {
           onClick={() => void play({ amount: amount.toString(), pick })}
           className="btn-primary w-full py-4"
         >
-          Roll {formatCoins(amount)}
+          Roll {formatRupees(amount)}
         </ActionButton>
 
         {totalRolled !== undefined ? (
           <Outcome tone={won ? 'win' : 'loss'}>
             {won
-              ? `Total ${totalRolled} — won ${formatCoins(result?.payout ?? '0')}`
+              ? `Total ${totalRolled} — won ${formatRupees(result?.payout ?? '0')}`
               : `Total ${totalRolled}`}
           </Outcome>
         ) : null}

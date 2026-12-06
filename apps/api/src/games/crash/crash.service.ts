@@ -113,7 +113,7 @@ export class CrashService {
 
     if (input.amount < limits.minBet || input.amount > limits.maxBet) {
       throw new BadRequestException(
-        `Bets must be between ${limits.minBet} and ${limits.maxBet} coins`,
+        `Bets must be between ${limits.minBet} and ${limits.maxBet} Rupees`,
       );
     }
     if (input.autoCashOut !== undefined && input.autoCashOut < 1.01) {

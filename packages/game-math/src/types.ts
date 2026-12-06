@@ -1,4 +1,4 @@
-/** Shared value types for the game maths. All money-like values are integer coins. */
+/** Shared value types for the game maths. All money-like values are integer Rupees. */
 
 export type ColourMode = '30s' | '1m' | '3m' | '5m';
 

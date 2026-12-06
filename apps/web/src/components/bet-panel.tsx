@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { ColourPick } from '@gamezone/game-math';
 import { play as sound } from '@/lib/feedback';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 
 const CHIPS = [10n, 50n, 100n, 500n, 1_000n];
 const MULTIPLIERS = [1n, 5n, 10n, 100n];
@@ -31,11 +31,11 @@ export function BetPanel({ disabled, balance, minBet, maxBet, onPlace }: BetPane
   // Every one of these is re-checked on the server; this only saves a round trip.
   const problem =
     amount < min
-      ? `Minimum bet is ${formatCoins(min)}`
+      ? `Minimum bet is ${formatRupees(min)}`
       : amount > max
-        ? `Maximum bet is ${formatCoins(max)}`
+        ? `Maximum bet is ${formatRupees(max)}`
         : amount > available
-          ? 'Not enough coins'
+          ? 'Not enough Rupees'
           : null;
 
   async function place(pick: ColourPick) {
@@ -89,7 +89,7 @@ export function BetPanel({ disabled, balance, minBet, maxBet, onPlace }: BetPane
       <div className="card p-3">
         <div className="mb-2 flex items-center justify-between text-sm">
           <span className="text-ink-muted">Bet amount</span>
-          <span className="font-bold tabular">{formatCoins(amount)} coins</span>
+          <span className="font-bold tabular">{formatRupees(amount)} Rupees</span>
         </div>
 
         <div className="rail mb-2">
@@ -100,7 +100,7 @@ export function BetPanel({ disabled, balance, minBet, maxBet, onPlace }: BetPane
               onClick={() => setChip(value)}
               className={`chip ${chip === value ? 'chip-on' : ''}`}
             >
-              {formatCoins(value)}
+              {formatRupees(value)}
             </button>
           ))}
         </div>

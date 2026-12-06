@@ -86,7 +86,7 @@ export default function BannersPage() {
         showIcon
         style={{ marginBottom: 16 }}
         message="These are the slides in the carousel at the top of the lobby"
-        description="They show in the order below, and the carousel advances on its own. Turn them all off and the lobby falls back to its own panel about the free coins — it is never blank. Whatever a banner says has to be true: there is nothing to deposit here and nothing to withdraw."
+        description="Upload artwork in 9:16 portrait — it is cropped to that frame, so anything else loses its edges. They show in the order below, and the carousel advances on its own. Whatever a banner says has to be true: check an offer against the wallet screens before promoting it."
       />
 
       <Card
@@ -104,13 +104,13 @@ export default function BannersPage() {
           columns={[
             {
               title: 'Artwork',
-              width: 180,
+              width: 90,
               render: (_, row: Banner) => (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={assetUrl(row.imageUrl)}
                   alt=""
-                  style={{ width: 160, height: 56, objectFit: 'cover', borderRadius: 6 }}
+                  style={{ width: 54, height: 96, objectFit: 'cover', borderRadius: 6 }}
                 />
               ),
             },
@@ -178,7 +178,8 @@ export default function BannersPage() {
             <Input placeholder="Shown to screen readers, and in this list" />
           </Form.Item>
           <Form.Item name="imageUrl" label="Artwork" rules={[{ required: true }]}>
-            <ImageUpload height={110} />
+            {/* Previewed in the 9:16 frame the lobby crops it to. */}
+            <ImageUpload height={248} width={140} />
           </Form.Item>
           <Form.Item
             name="linkUrl"

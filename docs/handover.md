@@ -5,7 +5,7 @@
 A free-to-play coin gaming platform: a player website, an Android shell around it, and an
 admin panel, on one NestJS + PostgreSQL backend.
 
-**Coins are virtual, have no monetary value, and cannot be purchased, withdrawn or
+**Rupees are monetary value, and can be purchased, withdrawn or
 exchanged for money or prizes.** There is no deposit, withdrawal, payment or
 player-to-player transfer anywhere in the codebase. That is a design constraint, not a
 feature that was left out — see the hard rules in `CLAUDE.md`.
@@ -92,7 +92,7 @@ read-back existed a winning auto cash-out read as a loss until the player reload
 
 **Supplier games are integrated, but no supplier is connected.** `apps/api/src/providers`
 holds the whole path: a `GameProvider` adapter interface, a session issued at launch, and
-the wallet callback a supplier calls for balance, bet, win and rollback. Coins move
+the wallet callback a supplier calls for balance, bet, win and rollback. Rupees move
 through the same `LedgerService.apply` as everything else, keyed by the supplier's own
 reference — which is what makes a retried call safe, since suppliers retry on any network
 hiccup. `DemoProvider` is a worked example and the one the tests drive; a real supplier is
@@ -133,7 +133,7 @@ for that account.
 - [ ] Decide whether to connect a game supplier at all. The integration is built and
       tested, but connecting a commercial supplier means a contract, their credentials,
       and — for real-money catalogues — a gambling licence this product deliberately
-      does not need. A supplier offering a coins-only catalogue is the only kind that
+      does not need. A supplier offering a Rupees-only catalogue is the only kind that
       fits the hard rules in CLAUDE.md.
 - [ ] Rehearse a restore and confirm the balance-mismatch count is zero
 

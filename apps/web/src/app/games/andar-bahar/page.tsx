@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
@@ -98,7 +98,7 @@ export default function AndarBaharPage() {
           />
           <Stat
             label="To win"
-            value={formatCoins(
+            value={formatRupees(
               BigInt(Math.floor(Number(amount) * (rules?.multipliers[side] ?? 0))),
             )}
           />
@@ -121,13 +121,13 @@ export default function AndarBaharPage() {
           onClick={() => void play({ amount: amount.toString(), side })}
           className="btn-primary w-full py-4"
         >
-          Deal {formatCoins(amount)} on {side.toLowerCase()}
+          Deal {formatRupees(amount)} on {side.toLowerCase()}
         </ActionButton>
 
         {winner && dealt >= andar.length + bahar.length ? (
           <Outcome tone={won ? 'win' : 'loss'}>
             {won
-              ? `${winner.toLowerCase()} caught it — won ${formatCoins(result?.payout ?? '0')}`
+              ? `${winner.toLowerCase()} caught it — won ${formatRupees(result?.payout ?? '0')}`
               : `${winner.toLowerCase()} caught it first`}
           </Outcome>
         ) : null}

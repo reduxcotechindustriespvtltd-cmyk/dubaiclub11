@@ -162,7 +162,7 @@ describe('supplier games', () => {
 
   it('tells a malformed call apart from a forged one', async () => {
     const { token } = await openSession();
-    // Signed correctly, but the amount is not a whole number of coins.
+    // Signed correctly, but the amount is not a whole number of Rupees.
     const body = { operation: 'bet', token, reference: 'bad-amount', amount: '12.5' };
 
     expect(adapter.verifySignature(sign(body), body)).toBe(true);

@@ -71,7 +71,7 @@ lettering is almost always misspelled) and **no real brand marks**.
 | **Dragon Tower** | `tower` | Originals | A tall stepped tower of glowing tiles climbing into the clouds, a cracked dragon egg at the summit, embers in the air |
 | **Fortune Wheel** | `fortune` | Originals | *Artwork shipped.* A huge upright prize wheel in gold and purple, pointer glinting, motion blur on the rim |
 | **Lucky 7 Up-Down** | `lucky7` | Originals | Two dice frozen mid-air beside a giant glowing golden 7 |
-| **Desert Gold** | `desert-gold` | Slots | A five-reel slot cabinet in gold, reels showing sevens, diamonds and an oil lamp, coins spilling out, desert dunes behind |
+| **Desert Gold** | `desert-gold` | Slots | A five-reel slot cabinet in gold, reels showing sevens, diamonds and an oil lamp, Rupees spilling out, desert dunes behind |
 | **Palm Roulette** | `roulette` | Table | A single-zero roulette wheel seen at a low angle, ivory ball caught in a red pocket, Dubai skyline bokeh behind |
 | **Andar Bahar** | `andar-bahar` | Card | A joker card standing upright between two fanned piles of cards on green felt, gold trim |
 | **Dragon Tiger** | `dragon-tiger` | Card | Two cards face to face, a gold dragon and a gold tiger rearing on either side, sparks between them |
@@ -92,7 +92,7 @@ The seven in bold are new.
 **Desert Gold (tile, 800 × 640)**
 
 > An ornate golden five-reel slot machine cabinet seen head on, reels showing lucky sevens,
-> diamonds and a genie's oil lamp, gold coins spilling from the tray, moonlit desert dunes
+> diamonds and a genie's oil lamp, gold Rupees spilling from the tray, moonlit desert dunes
 > blurred behind. Mobile casino game cover art, deep purple and gold palette (#2e1065,
 > #7e22ce, #a855f7, #f0b90b), dramatic rim lighting, polished 3D render, no text, no words,
 > no letters, no logos, no watermark, centred subject, high detail, 4K.

@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
- * Referrals pay coins to both sides, once, at signup. There is nothing to claim later and
- * no way to convert a referral into anything but coins.
+ * Referrals pay Rupees to both sides, once, at signup. There is nothing to claim later and
+ * no way to convert a referral into anything but Rupees.
  *
  * Abuse control is deliberately plain: the same device or IP creating accounts in a row is
  * flagged for an admin to look at, not silently blocked. A wrong automatic block is worse
@@ -35,7 +35,7 @@ export class ReferralsService {
     return {
       referralCode: user.referralCode,
       totalReferred: referrals.length,
-      coinsEarned: (earned._sum.amount ?? 0n).toString(),
+      RupeesEarned: (earned._sum.amount ?? 0n).toString(),
       referrals: referrals.map((referral) => ({
         username: referral.username,
         joinedAt: referral.createdAt.toISOString(),

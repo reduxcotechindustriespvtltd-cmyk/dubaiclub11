@@ -6,8 +6,8 @@ test.describe('the invite wheel', () => {
     await page.goto('/');
 
     await expect(page.getByRole('link', { name: 'Invite wheel' })).toBeVisible();
-    // It replaced the free-coins shortcut; both must not be there at once.
-    await expect(page.getByText('Free coins')).toHaveCount(0);
+    // It replaced the free-Rupees shortcut; both must not be there at once.
+    await expect(page.getByText('Free Rupees')).toHaveCount(0);
   });
 
   test('asks a signed-out visitor to sign in', async ({ page }) => {
@@ -22,7 +22,7 @@ test.describe('the invite wheel', () => {
     // The prizes are what the wheel advertises; a blank wheel gives nobody a reason to
     // want a spin, so they load without an account.
     await expect(page.getByText('5,000', { exact: true })).toBeVisible();
-    await expect(page.getByText(/averages [\d,]+ coins/)).toBeVisible();
+    await expect(page.getByText(/averages [\d,]+ Rupees/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Log in to spin' })).toBeEnabled();
   });
 
@@ -67,7 +67,7 @@ test.describe('the invite wheel', () => {
     await page.getByRole('button', { name: /^Spin \(1 left\)$/ }).click();
 
     // The wheel turns for four seconds before the prize is announced.
-    await expect(page.getByText(/You won [\d,]+ coins|No prize that time/)).toBeVisible({
+    await expect(page.getByText(/You won [\d,]+ Rupees|No prize that time/)).toBeVisible({
       timeout: 20_000,
     });
     await expect(page.getByRole('button', { name: 'No spins left' })).toBeDisabled();

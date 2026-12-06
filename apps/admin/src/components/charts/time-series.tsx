@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { CHART_INK, coins, compact } from './tokens';
+import { CHART_INK, Rupees, compact } from './tokens';
 
 export interface Series {
   key: string;
@@ -13,7 +13,7 @@ export interface Series {
 /**
  * Two measures over the same days, on one axis.
  *
- * One axis is deliberate: coins staked and coins won are the same unit, so they belong
+ * One axis is deliberate: Rupees staked and Rupees won are the same unit, so they belong
  * on the same scale and the gap between the lines is the house result, readable directly.
  * A second scale would let that gap mean nothing.
  */
@@ -21,7 +21,7 @@ export function TimeSeries({
   labels,
   series,
   height = 260,
-  formatValue = coins,
+  formatValue = Rupees,
 }: {
   labels: string[];
   series: Series[];

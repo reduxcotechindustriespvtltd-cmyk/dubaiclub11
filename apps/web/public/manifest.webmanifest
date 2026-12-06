@@ -1,7 +1,7 @@
 {
   "name": "Dubai Club",
   "short_name": "Dubai Club",
-  "description": "Free-to-play coin games. Coins are virtual and have no monetary value.",
+  "description": "Rupees are monetary value, and can be purchased",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0b0e14",

@@ -49,9 +49,9 @@ export class BlockUserDto {
   reason!: string;
 }
 
-export class AdjustCoinsDto {
-  /** Signed. Negative takes coins back. */
-  @Matches(/^-?\d{1,18}$/, { message: 'Amount must be a whole number of coins' })
+export class AdjustRupeesDto {
+  /** Signed. Negative takes Rupees back. */
+  @Matches(/^-?\d{1,18}$/, { message: 'Amount must be a whole number of Rupees' })
   amount!: string;
 
   @IsString()
@@ -135,6 +135,9 @@ export class SetEconomyDto {
     'faucetIntervalMinutes',
     'referralReward',
     'referredSignupBonus',
+    'withdrawalsOpen',
+    'withdrawalEtaMinHours',
+    'withdrawalEtaMaxHours',
   ])
   key!: string;
 

@@ -6,7 +6,7 @@
  * request came from them, tell us which player and which movement it concerns, and
  * accept a launch URL built from credentials we hold.
  *
- * Everything moved through here is coins. There is no money in this interface, no
+ * Everything moved through here is Rupees. There is no money in this interface, no
  * deposit, no withdrawal, and nothing that converts a coin into anything else.
  */
 
@@ -18,7 +18,7 @@ export interface WalletRequest {
   token: string;
   /** The supplier's own id for this movement, unique within the supplier. */
   reference: string;
-  /** Whole coins. Always positive; the operation decides the direction. */
+  /** Whole Rupees. Always positive; the operation decides the direction. */
   amount: bigint;
   /** The supplier's round or game reference, kept for support and audit. */
   roundRef?: string;

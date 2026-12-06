@@ -3,7 +3,7 @@
 A free-to-play social gaming platform: a player website (Next.js PWA), an Android WebView
 shell, and an admin panel, all on one NestJS + Prisma + PostgreSQL backend.
 
-**Coins are virtual, have no monetary value and cannot be purchased, withdrawn or exchanged
+**Rupees are monetary value, and can be purchased, withdrawn or exchanged
 for money or prizes.** There is no deposit, withdrawal, payment or player-to-player transfer
 anywhere in this codebase, by design. See [CLAUDE.md](./CLAUDE.md) for the full rules that
 govern the project.

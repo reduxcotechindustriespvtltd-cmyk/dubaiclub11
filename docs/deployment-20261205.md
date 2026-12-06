@@ -80,7 +80,7 @@ old content while the host shows the new.
 - A real signup recorded the true client IP, not the proxy's container address.
 - `backup.sh` produced a 117 KB dump plus an uploads archive.
 - The free-coin notice renders, and no deposit/withdraw wording appears anywhere
-  except inside that notice saying coins *cannot* be withdrawn.
+  except inside that notice saying Rupees *cannot* be withdrawn.
 
 ## Deliberately not done
 

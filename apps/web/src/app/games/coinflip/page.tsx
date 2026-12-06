@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
@@ -106,7 +106,7 @@ export default function CoinflipPage() {
           <Stat label="Pays" value={`${quoted.toFixed(2)}×`} />
           <Stat
             label="To win"
-            value={formatCoins(BigInt(Math.floor(Number(amount) * quoted)))}
+            value={formatRupees(BigInt(Math.floor(Number(amount) * quoted)))}
           />
         </div>
 
@@ -127,13 +127,13 @@ export default function CoinflipPage() {
           onClick={() => void play({ amount: amount.toString(), call, streak })}
           className="btn-primary w-full py-4"
         >
-          Flip {formatCoins(amount)} on {streak} × {call.toLowerCase()}
+          Flip {formatRupees(amount)} on {streak} × {call.toLowerCase()}
         </ActionButton>
 
         {won !== undefined ? (
           <Outcome tone={won ? 'win' : 'loss'}>
             {won
-              ? `${playedStreak} in a row — won ${formatCoins(result?.payout ?? '0')}`
+              ? `${playedStreak} in a row — won ${formatRupees(result?.payout ?? '0')}`
               : `${matched} of ${playedStreak} before it broke`}
           </Outcome>
         ) : null}

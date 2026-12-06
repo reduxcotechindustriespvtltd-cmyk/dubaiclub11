@@ -1,5 +1,5 @@
 /**
- * Seeds the catalogue, content and default missions. It never seeds balances: coins may
+ * Seeds the catalogue, content and default missions. It never seeds balances: Rupees may
  * only enter through the ledger, so a fresh database starts with none.
  */
 import { PrismaClient } from '@prisma/client';
@@ -28,13 +28,16 @@ const GAMES = [
   { slug: 'hilo', name: 'Hi-Lo', category: 'originals', displayOrder: 18 },
   { slug: 'coinflip', name: 'Coin Flip', category: 'originals', displayOrder: 19 },
   { slug: 'jhandi-munda', name: 'Jhandi Munda', category: 'table', displayOrder: 20 },
+  { slug: 'fruit-blast', name: 'Fruit Blast', category: 'slot', displayOrder: 21 },
+  { slug: 'temple-riches', name: 'Temple Riches', category: 'slot', displayOrder: 22 },
+  { slug: 'neon-777', name: 'Neon 777', category: 'slot', displayOrder: 23 },
 ];
 
 const PAGES = [
   {
     slug: 'terms',
     title: 'Terms of Use',
-    body: `${COIN_NOTICE}\n\nDubai Club is a free-to-play social gaming platform. You must be 18 or older to play.`,
+    body: `Dubai Club is a free-to-play social gaming platform. You must be 18 or older to play.`,
   },
   {
     slug: 'privacy',
@@ -58,7 +61,7 @@ const MISSIONS = [
     description: 'Place 10 bets in any game today.',
     cadence: 'DAILY' as const,
     rule: { event: 'BET', target: 10 },
-    rewardCoins: 100n,
+    rewardRupees: 100n,
     displayOrder: 1,
   },
   {
@@ -67,7 +70,7 @@ const MISSIONS = [
     description: 'Play three different games today.',
     cadence: 'DAILY' as const,
     rule: { event: 'DISTINCT_GAMES', target: 3 },
-    rewardCoins: 150n,
+    rewardRupees: 150n,
     displayOrder: 2,
   },
   {
@@ -76,7 +79,7 @@ const MISSIONS = [
     description: 'Place 200 bets this week.',
     cadence: 'WEEKLY' as const,
     rule: { event: 'BET', target: 200 },
-    rewardCoins: 1_000n,
+    rewardRupees: 1_000n,
     displayOrder: 3,
   },
   {
@@ -87,16 +90,16 @@ const MISSIONS = [
     description: 'Rotate your game seeds once to reveal a server seed you can verify.',
     cadence: 'ONE_OFF' as const,
     rule: { event: 'ROTATE_SEEDS', target: 1 },
-    rewardCoins: 250n,
+    rewardRupees: 250n,
     displayOrder: 4,
   },
   {
     slug: 'daily-win-1000',
-    title: 'Win 1,000 coins',
-    description: 'Win 1,000 coins across any games today.',
+    title: 'Win 1,000 Rupees',
+    description: 'Win 1,000 Rupees across any games today.',
     cadence: 'DAILY' as const,
     rule: { event: 'WIN_AMOUNT', target: 1000 },
-    rewardCoins: 200n,
+    rewardRupees: 200n,
     displayOrder: 5,
   },
 ];
@@ -122,7 +125,6 @@ async function main(): Promise<void> {
     });
   }
 
-  
   // The vendor our own games belong to. A catalogue can carry others later without a
   // schema change; this one is what the lobby ships with.
   const house = await prisma.gameVendor.upsert({
@@ -148,6 +150,7 @@ async function main(): Promise<void> {
     'tower',
     'desert-gold',
     'andar-bahar',
+    'temple-riches',
   ]);
 
   const catalogue = await prisma.gameCatalogEntry.findMany();

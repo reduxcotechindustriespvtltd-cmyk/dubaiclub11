@@ -15,10 +15,13 @@ export function ImageUpload({
   value,
   onChange,
   height = 96,
+  width,
 }: {
   value?: string;
   onChange?: (url: string) => void;
   height?: number;
+  /** Fixed preview width, for artwork that is not meant to run the full column. */
+  width?: number;
 }) {
   const { message } = App.useApp();
   const [busy, setBusy] = useState(false);
@@ -57,7 +60,7 @@ export function ImageUpload({
           alt=""
           style={{
             height,
-            width: '100%',
+            width: width ?? '100%',
             objectFit: 'cover',
             borderRadius: 8,
             border: '1px solid rgba(255,255,255,0.12)',
@@ -85,8 +88,8 @@ export function ImageUpload({
         </Upload>
       </Space.Compact>
       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-        PNG, JPEG, WebP or GIF, up to 3 MB. Wide artwork suits the carousel; square suits a game
-        tile.
+        PNG, JPEG, WebP or GIF, up to 3 MB. Lobby banners are 9:16 portrait (1080×1920 is plenty); a
+        game tile suits square or landscape artwork.
       </Typography.Text>
     </Space>
   );

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
-import { formatCoins, svgCoord } from '@/lib/format';
+import { formatRupees, svgCoord } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
@@ -191,13 +191,13 @@ export default function FortunePage() {
           onClick={() => void play({ amount: amount.toString(), segments, risk })}
           className="btn-primary w-full py-4"
         >
-          Spin {formatCoins(amount)}
+          Spin {formatRupees(amount)}
         </ActionButton>
 
         {landed !== undefined && multiplier !== undefined ? (
           <Outcome tone={multiplier >= 1 ? 'win' : multiplier > 0 ? 'neutral' : 'loss'}>
             {multiplier > 0
-              ? `Landed on ${multiplier}× — ${formatCoins(result?.payout ?? '0')} coins`
+              ? `Landed on ${multiplier}× — ${formatRupees(result?.payout ?? '0')} Rupees`
               : 'Landed on an empty segment'}
           </Outcome>
         ) : null}

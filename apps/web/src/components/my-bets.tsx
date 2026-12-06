@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
-import { formatCoins, formatTime } from '@/lib/format';
+import { formatRupees, formatTime } from '@/lib/format';
 
 interface BetRow {
   id: string;
@@ -67,7 +67,7 @@ export function MyBets({
               </p>
             </div>
             <div className="shrink-0 text-right tabular">
-              <p className="text-ink-muted">-{formatCoins(bet.amount)}</p>
+              <p className="text-ink-muted">-{formatRupees(bet.amount)}</p>
               <p
                 className={
                   bet.status === 'WON'
@@ -80,7 +80,7 @@ export function MyBets({
                 {bet.status === 'PLACED'
                   ? 'In play'
                   : bet.status === 'WON'
-                    ? `+${formatCoins(bet.payout)}`
+                    ? `+${formatRupees(bet.payout)}`
                     : 'Lost'}
               </p>
             </div>

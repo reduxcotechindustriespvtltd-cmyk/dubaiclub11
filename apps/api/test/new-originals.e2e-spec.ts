@@ -141,7 +141,7 @@ describe('tower, wheel, roulette and the card games', () => {
     it('the slot stops its reels where the seeds stopped them, and pays its own table', async () => {
       const player = await createPlayer(prisma, 1_000n);
       const pair = await seeds.active(player.id);
-      const bet = await originals.slot(player.id, 100n);
+      const bet = await originals.slot(player.id, 'SLOT', 100n);
 
       const triple = { serverSeed: pair.serverSeed, clientSeed: pair.clientSeed, nonce: bet.nonce };
       const { grid, stops } = slotSpin(triple);
@@ -163,7 +163,9 @@ describe('tower, wheel, roulette and the card games', () => {
       const bet = await originals.tower(player.id, 100n, 'EASY', path);
       expect((bet.outcome as { survived: boolean }).survived).toBe(true);
       expect(bet.multiplier).toBe(towerMultiplier('EASY', 3));
-      expect(bet.payout).toBe(((100n * BigInt(Math.round(bet.multiplier * 100))) / 100n).toString());
+      expect(bet.payout).toBe(
+        ((100n * BigInt(Math.round(bet.multiplier * 100))) / 100n).toString(),
+      );
     });
 
     it('takes the whole roulette table as one stake and settles each chip on its own', async () => {
@@ -194,7 +196,7 @@ describe('tower, wheel, roulette and the card games', () => {
         () => originals.andarBahar(player.id, 100n, 'BAHAR'),
         () => originals.dragonTiger(player.id, 100n, 'DRAGON'),
         () => originals.lucky7(player.id, 100n, 'DOWN'),
-        () => originals.slot(player.id, 100n),
+        () => originals.slot(player.id, 'SLOT', 100n),
       ]) {
         const settled = await bet();
         expected = expected - 100n + BigInt(settled.payout);
@@ -209,9 +211,9 @@ describe('tower, wheel, roulette and the card games', () => {
   describe('bets the rules do not allow cost nothing', () => {
     it('refuses a tower path that is taller than the tower', async () => {
       const player = await createPlayer(prisma, 1_000n);
-      await expect(
-        originals.tower(player.id, 100n, 'MASTER', [0, 0, 0, 0, 0, 0]),
-      ).rejects.toThrow(/rows high/);
+      await expect(originals.tower(player.id, 100n, 'MASTER', [0, 0, 0, 0, 0, 0])).rejects.toThrow(
+        /rows high/,
+      );
       await expect(originals.tower(player.id, 100n, 'HARD', [2])).rejects.toThrow(/tiles 0 to 1/);
       expect(await cachedBalance(prisma, player.id)).toBe(1_000n);
     });
@@ -228,9 +230,9 @@ describe('tower, wheel, roulette and the card games', () => {
       await expect(
         originals.roulette(player.id, [{ type: 'DOZEN', selection: 4, amount: 10n }]),
       ).rejects.toThrow();
-      await expect(
-        originals.roulette(player.id, [{ type: 'RED', amount: 0n }]),
-      ).rejects.toThrow(/stake/);
+      await expect(originals.roulette(player.id, [{ type: 'RED', amount: 0n }])).rejects.toThrow(
+        /stake/,
+      );
       expect(await cachedBalance(prisma, player.id)).toBe(100_000n);
     });
 
@@ -243,7 +245,7 @@ describe('tower, wheel, roulette and the card games', () => {
     it('holds every new game to the configured bet limits', async () => {
       const player = await createPlayer(prisma, 100_000n);
       await expect(originals.lucky7(player.id, 9n, 'UP')).rejects.toThrow(/between 10/);
-      await expect(originals.slot(player.id, 10_001n)).rejects.toThrow(/between 10/);
+      await expect(originals.slot(player.id, 'SLOT', 10_001n)).rejects.toThrow(/between 10/);
     });
   });
 });

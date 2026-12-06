@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { hidesSiteHeader } from '@/lib/chrome';
 import { useAuth } from '@/lib/auth-context';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 import { BrandMark, CoinIcon } from './icons';
 
 
@@ -38,7 +38,7 @@ export function SiteHeader() {
             className="flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-soft py-1.5 pl-3 pr-1.5 text-sm font-bold tabular text-brand"
           >
             <CoinIcon className="h-[17px] w-[17px]" />
-            {formatCoins(player.balance)}
+            {formatRupees(player.balance)}
             <span
               aria-hidden
               className="grid h-6 w-6 place-items-center rounded-full bg-brand text-white"

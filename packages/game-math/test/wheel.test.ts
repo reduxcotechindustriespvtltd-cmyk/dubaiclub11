@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_WHEEL,
   assertWheel,
-  wheelExpectedCoins,
+  wheelExpectedRupees,
   wheelPrize,
   wheelSpin,
   type WheelSegment,
@@ -30,15 +30,15 @@ describe('wheel', () => {
 
   it('pays what the segment it landed on says', () => {
     for (let nonce = 0; nonce < 50; nonce += 1) {
-      const { index, coins } = wheelPrize(seeds(nonce));
-      expect(coins).toBe(BigInt((DEFAULT_WHEEL[index] as WheelSegment).coins));
+      const { index, Rupees } = wheelPrize(seeds(nonce));
+      expect(Rupees).toBe(BigInt((DEFAULT_WHEEL[index] as WheelSegment).Rupees));
     }
   });
 
   it('lands on every segment in proportion to its weight', () => {
     const wheel: WheelSegment[] = [
-      { coins: 10, weight: 3 },
-      { coins: 20, weight: 1 },
+      { Rupees: 10, weight: 3 },
+      { Rupees: 20, weight: 1 },
     ];
     const counts = [0, 0];
     const spins = 20_000;
@@ -55,32 +55,32 @@ describe('wheel', () => {
   });
 
   it('refuses a wheel that is not a wheel', () => {
-    expect(() => assertWheel([{ coins: 10, weight: 1 }])).toThrow(/at least two/);
-    expect(() => assertWheel([{ coins: -1, weight: 1 }, { coins: 2, weight: 1 }])).toThrow(/never a negative/);
-    expect(() => assertWheel([{ coins: 1.5, weight: 1 }, { coins: 2, weight: 1 }])).toThrow(/whole number/);
-    expect(() => assertWheel([{ coins: 1, weight: 0 }, { coins: 2, weight: 1 }])).toThrow(/positive/);
-    expect(() => assertWheel([{ coins: 1, weight: Number.NaN }, { coins: 2, weight: 1 }])).toThrow(/positive/);
-    expect(() => assertWheel([{ coins: Number.POSITIVE_INFINITY, weight: 1 }, { coins: 2, weight: 1 }])).toThrow(
+    expect(() => assertWheel([{ Rupees: 10, weight: 1 }])).toThrow(/at least two/);
+    expect(() => assertWheel([{ Rupees: -1, weight: 1 }, { Rupees: 2, weight: 1 }])).toThrow(/never a negative/);
+    expect(() => assertWheel([{ Rupees: 1.5, weight: 1 }, { Rupees: 2, weight: 1 }])).toThrow(/whole number/);
+    expect(() => assertWheel([{ Rupees: 1, weight: 0 }, { Rupees: 2, weight: 1 }])).toThrow(/positive/);
+    expect(() => assertWheel([{ Rupees: 1, weight: Number.NaN }, { Rupees: 2, weight: 1 }])).toThrow(/positive/);
+    expect(() => assertWheel([{ Rupees: Number.POSITIVE_INFINITY, weight: 1 }, { Rupees: 2, weight: 1 }])).toThrow(
       /whole number/,
     );
-    expect(() => wheelSpin(seeds(1), [{ coins: 1, weight: 1 }])).toThrow(/at least two/);
+    expect(() => wheelSpin(seeds(1), [{ Rupees: 1, weight: 1 }])).toThrow(/at least two/);
   });
 
   it('allows a blank segment', () => {
     const wheel: WheelSegment[] = [
-      { coins: 0, weight: 1 },
-      { coins: 100, weight: 1 },
+      { Rupees: 0, weight: 1 },
+      { Rupees: 100, weight: 1 },
     ];
     expect(() => assertWheel(wheel)).not.toThrow();
-    expect(wheelExpectedCoins(wheel)).toBe(50);
+    expect(wheelExpectedRupees(wheel)).toBe(50);
   });
 
   it('reports what a spin is worth on average', () => {
     const wheel: WheelSegment[] = [
-      { coins: 100, weight: 3 },
-      { coins: 500, weight: 1 },
+      { Rupees: 100, weight: 3 },
+      { Rupees: 500, weight: 1 },
     ];
-    expect(wheelExpectedCoins(wheel)).toBe(200);
-    expect(wheelExpectedCoins()).toBeGreaterThan(0);
+    expect(wheelExpectedRupees(wheel)).toBe(200);
+    expect(wheelExpectedRupees()).toBeGreaterThan(0);
   });
 });

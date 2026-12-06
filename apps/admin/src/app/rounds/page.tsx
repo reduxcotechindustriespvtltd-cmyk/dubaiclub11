@@ -28,7 +28,7 @@ interface CrashRound {
   betsOpenAt: string;
 }
 
-const coins = (value: string) => Number(value).toLocaleString('en-US');
+const Rupees = (value: string) => Number(value).toLocaleString('en-US');
 const short = (value: string | null) => (value ? `${value.slice(0, 12)}…` : '—');
 
 export default function RoundsPage() {
@@ -90,8 +90,8 @@ export default function RoundsPage() {
                     { title: 'Seed hash', dataIndex: 'seedHash', render: short },
                     { title: 'Seed', dataIndex: 'seed', render: short },
                     { title: 'Bets', dataIndex: 'betCount' },
-                    { title: 'Staked', dataIndex: 'totalStaked', render: coins },
-                    { title: 'Paid', dataIndex: 'totalPaid', render: coins },
+                    { title: 'Staked', dataIndex: 'totalStaked', render: Rupees },
+                    { title: 'Paid', dataIndex: 'totalPaid', render: Rupees },
                   ]}
                 />
               </Card>
@@ -123,8 +123,8 @@ export default function RoundsPage() {
                     },
                     { title: 'Round hash', dataIndex: 'roundHash', render: short },
                     { title: 'Bets', dataIndex: 'betCount' },
-                    { title: 'Staked', dataIndex: 'totalStaked', render: coins },
-                    { title: 'Paid', dataIndex: 'totalPaid', render: coins },
+                    { title: 'Staked', dataIndex: 'totalStaked', render: Rupees },
+                    { title: 'Paid', dataIndex: 'totalPaid', render: Rupees },
                   ]}
                 />
               </Card>

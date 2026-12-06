@@ -21,8 +21,8 @@ export const CHART_INK = {
   surface: '#141414',
 } as const;
 
-/** Coins are integers held as strings; never parse one into a float for arithmetic. */
-export function coins(value: string | number): string {
+/** Rupees are integers held as strings; never parse one into a float for arithmetic. */
+export function Rupees(value: string | number): string {
   return Number(value).toLocaleString('en-US');
 }
 

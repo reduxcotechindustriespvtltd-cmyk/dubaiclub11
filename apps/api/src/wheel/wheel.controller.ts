@@ -14,7 +14,7 @@ export class WheelController {
     return this.wheel.state(user.id);
   }
 
-  // A spin is cheap to serve but credits coins; rate-limited like any other reward.
+  // A spin is cheap to serve but credits Rupees; rate-limited like any other reward.
   @Post('spin')
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   spin(@CurrentUser() user: { id: string }) {

@@ -1,5 +1,5 @@
-/** Coins are integers held as strings end to end; never parse them into a float. */
-export function formatCoins(value: string | bigint): string {
+/** Rupees are integers held as strings end to end; never parse them into a float. */
+export function formatRupees(value: string | bigint): string {
   const digits = typeof value === 'bigint' ? value.toString() : value;
   const negative = digits.startsWith('-');
   const body = negative ? digits.slice(1) : digits;

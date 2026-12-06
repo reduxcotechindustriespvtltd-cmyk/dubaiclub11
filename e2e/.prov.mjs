@@ -15,7 +15,7 @@ const wallet = (body, headers) => post('/providers/DEMO/wallet', body, headers ?
 const username = 'prov' + Date.now().toString().slice(-6);
 const reg = await post('/auth/register', { username, password: 'Str0ngPass!23', acceptedTerms: true, confirmedAge: true });
 const auth = { Authorization: `Bearer ${reg.body.accessToken}` };
-check('player created with 1,000 coins', reg.body.balance === '1000', reg.body.balance);
+check('player created with 1,000 Rupees', reg.body.balance === '1000', reg.body.balance);
 
 // 2. An admin would add the supplier and its game through the panel; this is that row.
 const launch = await post('/games/provider/demo-slot/launch', { returnUrl: '/' }, auth);

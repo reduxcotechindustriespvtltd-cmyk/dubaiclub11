@@ -6,7 +6,7 @@ import { ChevronRight, Copy, HelpCircle, UserRoundPlus } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { play } from '@/lib/feedback';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 import { useAuthSheet } from '@/components/auth-sheet';
 import { GradientHeader } from '@/components/gradient-header';
 
@@ -22,7 +22,7 @@ interface Rewards {
 interface Referrals {
   referralCode: string;
   totalReferred: number;
-  coinsEarned: string;
+  RupeesEarned: string;
   referrals: Array<{ username: string; joinedAt: string }>;
 }
 
@@ -37,9 +37,9 @@ interface Referrals {
 const RULES = [
   'Referrals are one level deep. Friends you invite are yours. Friends they invite are theirs — there is no downline beneath that, and nobody earns a commission on anyone else’s play.',
   'Share your invite code, or the link that carries it. Your friend enters it when they create their account.',
-  'Both of you are paid in coins the moment their account is created. There is nothing to claim afterwards and nothing to wait for.',
-  'Coins only. There are no deposits on this platform, so there is nothing to take a percentage of, and coins cannot be bought, withdrawn or exchanged for money or prizes.',
-  'One person, one account. Accounts that share a device or a network are flagged for a human to review, and referral coins from accounts made to game this are reversed.',
+  'Both of you are paid in Rupees the moment their account is created. There is nothing to claim afterwards and nothing to wait for.',
+  'Rupees only. There are no deposits on this platform, so there is nothing to take a percentage of, and Rupees cannot be bought, withdrawn or exchanged for money or prizes.',
+  'One person, one account. Accounts that share a device or a network are flagged for a human to review, and referral Rupees from accounts made to game this are reversed.',
 ];
 
 export default function PromotionPage() {
@@ -87,7 +87,7 @@ export default function PromotionPage() {
           {player && referrals ? (
             <>
               <p className="mt-1.5 text-sm text-ink-muted">
-                Your invite code, who has joined, and the coins it has paid you.
+                Your invite code, who has joined, and the Rupees it has paid you.
               </p>
 
               <code className="mt-4 block rounded-lg bg-surface-sunken px-3 py-3.5 font-mono text-xl tracking-[0.2em]">
@@ -113,9 +113,9 @@ export default function PromotionPage() {
                   <p className="text-xl font-extrabold tabular">{referrals.totalReferred}</p>
                 </div>
                 <div className="rounded-lg bg-surface-sunken p-3">
-                  <p className="label-muted">Coins earned</p>
+                  <p className="label-muted">Rupees earned</p>
                   <p className="text-xl font-extrabold tabular text-brand">
-                    {formatCoins(referrals.coinsEarned)}
+                    {formatRupees(referrals.RupeesEarned)}
                   </p>
                 </div>
               </div>
@@ -178,12 +178,12 @@ export default function PromotionPage() {
             }}
           >
             <span>Who</span>
-            <span className="text-right">Coins paid, once</span>
+            <span className="text-right">Rupees paid, once</span>
           </div>
 
           {[
-            { who: 'You, for each friend who joins', coins: rewards?.referral },
-            { who: 'Your friend, on top of their signup bonus', coins: rewards?.referredSignup },
+            { who: 'You, for each friend who joins', Rupees: rewards?.referral },
+            { who: 'Your friend, on top of their signup bonus', Rupees: rewards?.referredSignup },
           ].map((row) => (
             <div
               key={row.who}
@@ -191,13 +191,13 @@ export default function PromotionPage() {
             >
               <span className="min-w-0 text-ink-muted">{row.who}</span>
               <span className="text-right text-lg font-extrabold tabular text-brand">
-                {row.coins ? formatCoins(row.coins) : '—'}
+                {row.Rupees ? formatRupees(row.Rupees) : '—'}
               </span>
             </div>
           ))}
         </div>
         <p className="mt-2 text-center text-xs text-ink-muted">
-          Coins only. These figures are the economy as it stands today.
+          Rupees only. These figures are the economy as it stands today.
         </p>
       </section>
 

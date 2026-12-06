@@ -17,12 +17,15 @@ import { adminApi } from '@/lib/api';
 
 const KEYS = [
   { value: 'signupBonus', label: 'Signup bonus', fallback: 1000 },
-  { value: 'dailyReward', label: 'Daily reward', fallback: 200 },
-  { value: 'faucetAmount', label: 'Free top-up amount', fallback: 50 },
-  { value: 'faucetBalanceThreshold', label: 'Free top-up threshold', fallback: 100 },
-  { value: 'faucetIntervalMinutes', label: 'Free top-up interval (minutes)', fallback: 60 },
+  { value: 'dailyReward', label: 'Deposit Money', fallback: 200 },
+  { value: 'faucetAmount', label: 'Withdraw Money amount', fallback: 50 },
+  { value: 'faucetBalanceThreshold', label: 'Withdraw Money threshold', fallback: 100 },
+  { value: 'faucetIntervalMinutes', label: 'Withdraw Money interval (minutes)', fallback: 60 },
   { value: 'referralReward', label: 'Referral reward (referrer)', fallback: 500 },
   { value: 'referredSignupBonus', label: 'Referral reward (new player)', fallback: 250 },
+  { value: 'withdrawalsOpen', label: 'Withdrawals accepted (1 = yes, 0 = no)', fallback: 1 },
+  { value: 'withdrawalEtaMinHours', label: 'Payout window, from (hours)', fallback: 4 },
+  { value: 'withdrawalEtaMaxHours', label: 'Payout window, to (hours)', fallback: 6 },
 ];
 
 interface ConfigRow {
@@ -67,8 +70,8 @@ export default function EconomyPage() {
         type="info"
         showIcon
         style={{ marginBottom: 16 }}
-        message="Coins only"
-        description="These settings control how many free coins a player receives. Coins cannot be bought, sold, transferred or exchanged, so there is nothing here with a cash value."
+        message="Rupees only"
+        description="These settings control how many free Rupees a player receives. Rupees cannot be bought, sold, transferred or exchanged, so there is nothing here with a cash value."
       />
 
       <Card style={{ marginBottom: 16 }}>

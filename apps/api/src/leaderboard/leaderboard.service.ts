@@ -9,11 +9,11 @@ export interface LeaderboardRow {
   username: string;
   displayName: string | null;
   avatarUrl: string | null;
-  coinsWon: string;
+  RupeesWon: string;
 }
 
 /**
- * Leaderboards rank by coins won in the window, read straight from the ledger.
+ * Leaderboards rank by Rupees won in the window, read straight from the ledger.
  *
  * "Won" means WIN entries only — bonuses, the faucet and mission rewards are not play, so
  * they do not count. Blocked accounts are excluded.
@@ -56,13 +56,13 @@ export class LeaderboardService {
         username: string;
         displayName: string | null;
         avatarUrl: string | null;
-        coinsWon: bigint;
+        RupeesWon: bigint;
       }>
     >`
       SELECT u.username,
              u."displayName",
              u."avatarUrl",
-             SUM(l.amount)::bigint AS "coinsWon"
+             SUM(l.amount)::bigint AS "RupeesWon"
       FROM "LedgerEntry" l
       JOIN "User" u ON u.id = l."userId"
       WHERE l.type = 'WIN'
@@ -78,7 +78,7 @@ export class LeaderboardService {
       username: row.username,
       displayName: row.displayName,
       avatarUrl: row.avatarUrl,
-      coinsWon: row.coinsWon.toString(),
+      RupeesWon: row.RupeesWon.toString(),
     }));
   }
 
@@ -86,13 +86,13 @@ export class LeaderboardService {
   async positionOf(userId: string, window: LeaderboardWindow, at = new Date()) {
     const since = this.since(window, at);
 
-    const [mine] = await this.prisma.$queryRaw<Array<{ coinsWon: bigint | null }>>`
-      SELECT SUM(amount)::bigint AS "coinsWon"
+    const [mine] = await this.prisma.$queryRaw<Array<{ RupeesWon: bigint | null }>>`
+      SELECT SUM(amount)::bigint AS "RupeesWon"
       FROM "LedgerEntry"
       WHERE "userId" = ${userId} AND type = 'WIN' AND "createdAt" >= ${since}
     `;
-    const coinsWon = mine?.coinsWon ?? 0n;
-    if (coinsWon === 0n) return { rank: null, coinsWon: '0' };
+    const RupeesWon = mine?.RupeesWon ?? 0n;
+    if (RupeesWon === 0n) return { rank: null, RupeesWon: '0' };
 
     const [ahead] = await this.prisma.$queryRaw<Array<{ count: bigint }>>`
       SELECT COUNT(*)::bigint AS count FROM (
@@ -101,10 +101,10 @@ export class LeaderboardService {
         JOIN "User" u ON u.id = l."userId"
         WHERE l.type = 'WIN' AND l."createdAt" >= ${since} AND u.status = 'ACTIVE'
         GROUP BY l."userId"
-        HAVING SUM(l.amount) > ${coinsWon}
+        HAVING SUM(l.amount) > ${RupeesWon}
       ) AS better
     `;
 
-    return { rank: Number(ahead?.count ?? 0n) + 1, coinsWon: coinsWon.toString() };
+    return { rank: Number(ahead?.count ?? 0n) + 1, RupeesWon: RupeesWon.toString() };
   }
 }

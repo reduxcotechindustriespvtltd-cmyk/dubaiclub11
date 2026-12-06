@@ -29,7 +29,7 @@ import {
 import { adminApi } from '@/lib/api';
 
 /**
- * A segment plus a key that belongs to the row rather than its contents: coins and
+ * A segment plus a key that belongs to the row rather than its contents: Rupees and
  * weight both change while somebody types, and two segments are allowed to be
  * identical, so neither can identify a row. The key never leaves this file.
  */
@@ -125,16 +125,16 @@ export default function PayoutsPage() {
   const worst = Math.max(...rtps.map((entry) => entry.rtp));
 
   const totalWeight = wheel.reduce((sum, segment) => sum + segment.weight, 0);
-  const expectedCoins =
+  const expectedRupees =
     totalWeight > 0
-      ? wheel.reduce((sum, segment) => sum + segment.coins * segment.weight, 0) / totalWeight
+      ? wheel.reduce((sum, segment) => sum + segment.Rupees * segment.weight, 0) / totalWeight
       : 0;
   const wheelValid =
     wheel.length >= 2 &&
     totalWeight > 0 &&
     wheel.every(
       (segment) =>
-        Number.isInteger(segment.coins) && segment.coins >= 0 && segment.weight > 0,
+        Number.isInteger(segment.Rupees) && segment.Rupees >= 0 && segment.weight > 0,
     );
 
   return (
@@ -272,8 +272,8 @@ export default function PayoutsPage() {
         <Row gutter={16} style={{ marginBottom: 12 }}>
           <Col>
             <Statistic
-              title="Average coins per spin"
-              value={expectedCoins}
+              title="Average Rupees per spin"
+              value={expectedRupees}
               precision={0}
               valueStyle={{ fontSize: 20 }}
             />
@@ -294,8 +294,8 @@ export default function PayoutsPage() {
           dataSource={wheel}
           columns={[
             {
-              title: 'Coins',
-              dataIndex: 'coins',
+              title: 'Rupees',
+              dataIndex: 'Rupees',
               width: 160,
               render: (value: number, _row, index: number) => (
                 <InputNumber
@@ -306,7 +306,7 @@ export default function PayoutsPage() {
                   onChange={(next) =>
                     setWheel((current) =>
                       current.map((segment, i) =>
-                        i === index ? { ...segment, coins: next ?? 0 } : segment,
+                        i === index ? { ...segment, Rupees: next ?? 0 } : segment,
                       ),
                     )
                   }
@@ -377,7 +377,7 @@ export default function PayoutsPage() {
           icon={<PlusOutlined />}
           style={{ marginTop: 12 }}
           onClick={() =>
-            setWheel((current) => [...current, ...withKeys([{ coins: 100, weight: 1, label: '100' }])])
+            setWheel((current) => [...current, ...withKeys([{ Rupees: 100, weight: 1, label: '100' }])])
           }
         >
           Add a segment
@@ -389,7 +389,7 @@ export default function PayoutsPage() {
             showIcon
             style={{ marginTop: 12 }}
             message="This wheel will not be accepted"
-            description="A wheel needs at least two segments, whole numbers of coins, and a weight above zero on every segment. The server refuses anything else, and falls back to the default wheel rather than running a broken one."
+            description="A wheel needs at least two segments, whole numbers of Rupees, and a weight above zero on every segment. The server refuses anything else, and falls back to the default wheel rather than running a broken one."
           />
         ) : null}
 

@@ -17,7 +17,7 @@ export interface MissionView {
   title: string;
   description: string;
   cadence: MissionCadence;
-  rewardCoins: string;
+  rewardRupees: string;
   target: number;
   progress: number;
   complete: boolean;
@@ -26,10 +26,10 @@ export interface MissionView {
 }
 
 /**
- * Missions pay coins for playing. Nothing here can pay anything else.
+ * Missions pay Rupees for playing. Nothing here can pay anything else.
  *
  * Progress is **derived** from what the player actually did — bets placed, games tried,
- * coins won — rather than maintained as a counter that game code has to remember to
+ * Rupees won — rather than maintained as a counter that game code has to remember to
  * increment. A derived number cannot drift out of step with reality, and a mission added
  * later immediately reflects play that already happened.
  */
@@ -99,7 +99,7 @@ export class MissionsService {
       title: mission.title,
       description: mission.description,
       cadence: mission.cadence,
-      rewardCoins: mission.rewardCoins.toString(),
+      rewardRupees: mission.rewardRupees.toString(),
       target: rule.target,
       progress: Math.min(progress, rule.target),
       complete: progress >= rule.target,
@@ -192,13 +192,13 @@ export class MissionsService {
 
       const entry = await this.ledger.apply(tx, {
         userId,
-        delta: mission.rewardCoins,
+        delta: mission.rewardRupees,
         type: 'MISSION',
         idempotencyKey: `mission:${userId}:${mission.id}:${view.periodKey}`,
         ref: `mission:${mission.slug}`,
       });
 
-      return { reward: mission.rewardCoins.toString(), balance: entry.balanceAfter.toString() };
+      return { reward: mission.rewardRupees.toString(), balance: entry.balanceAfter.toString() };
     });
   }
 }

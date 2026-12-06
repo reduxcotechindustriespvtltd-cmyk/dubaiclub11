@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
   Bell,
   ChartNoAxesColumn,
   ChevronRight,
@@ -26,7 +28,8 @@ import {
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { play } from '@/lib/feedback';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
+import { DEPOSIT_CASHBACK_PERCENT, MIN_WITHDRAW, WITHDRAW_LOCKED_MESSAGE } from '@/lib/upi';
 import { useAuthSheet } from '@/components/auth-sheet';
 import { Field } from '@/components/field';
 import { GradientHeader, IconTile } from '@/components/gradient-header';
@@ -35,8 +38,8 @@ import { ThemeToggle } from '@/components/theme-toggle';
 
 interface Stats {
   betsPlaced: number;
-  coinsStaked: string;
-  coinsWon: string;
+  RupeesStaked: string;
+  RupeesWon: string;
 }
 
 interface HistoryRow {
@@ -50,7 +53,7 @@ interface HistoryRow {
 }
 
 /**
- * Tiers are cosmetic and earned by playing. They carry no coins and no entitlement —
+ * Tiers are cosmetic and earned by playing. They carry no Rupees and no entitlement —
  * nothing here may imply a reward the economy cannot actually pay.
  */
 const TIERS = [
@@ -90,8 +93,6 @@ export default function AccountPage() {
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [unread, setUnread] = useState(0);
   const [displayName, setDisplayName] = useState('');
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -187,12 +188,37 @@ export default function AccountPage() {
         <section className="card -mt-4 p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="label-muted">Total coins</p>
-              <p className="text-2xl font-extrabold tabular">{formatCoins(player.balance)}</p>
+              <p className="label-muted">Total Rupees</p>
+              <p className="text-2xl font-extrabold tabular">{formatRupees(player.balance)}</p>
             </div>
-            <Link href="/wallet" className="btn-primary px-5 py-2.5 text-sm">
+            <Link href="/wallet" className="btn-secondary px-4 py-2.5 text-sm">
               Open wallet
             </Link>
+          </div>
+
+          {/* The two movements of money, given the weight they have on this screen: a
+              player opens the account page to put Rupees in or take them out far more
+              often than for anything else below. Both figures come from the constants
+              the wallet screens price against, so the three cannot disagree. */}
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <MoneyAction
+              href="/wallet/deposit"
+              icon={<ArrowDownToLine className="h-7 w-7" />}
+              label="Deposit"
+              note={`${DEPOSIT_CASHBACK_PERCENT}% cashback`}
+              tone="linear-gradient(118deg, #34d399, #059669)"
+            />
+            <MoneyAction
+              href="/wallet/withdraw"
+              icon={<ArrowUpFromLine className="h-7 w-7" />}
+              label="Withdraw"
+              note={
+                Number(player.balance) < MIN_WITHDRAW
+                  ? WITHDRAW_LOCKED_MESSAGE
+                  : `Min ${formatRupees(String(MIN_WITHDRAW))}`
+              }
+              tone="linear-gradient(118deg, #60a5fa, #2563eb)"
+            />
           </div>
 
           <div className="mt-4 flex justify-around border-t border-line pt-4">
@@ -236,22 +262,42 @@ export default function AccountPage() {
               />
             </div>
             <p className="mt-1.5 text-[11px] text-ink-muted">
-              Tiers are for show — they pay no coins and unlock nothing to cash out.
+              Tiers are for show — they pay no Rupees and unlock nothing to cash out.
             </p>
           </div>
         </section>
 
         <section className="grid grid-cols-2 gap-3">
-          <Card2 icon={<Dices className="h-6 w-6 text-[#9333ea]" />} title="Game history" sub={`${rounds} rounds`} href="#play" />
-          <Card2 icon={<History className="h-6 w-6 text-[#059669]" />} title="Coin history" sub="Every movement" href="/wallet#history" />
-          <Card2 icon={<ShieldCheck className="h-6 w-6 text-[#2563eb]" />} title="Seeds" sub="Check any result" href="/profile/seeds" />
-          <Card2 icon={<Trophy className="h-6 w-6 text-[#d97706]" />} title="Leaderboard" sub="Where you rank" href="/leaderboard" />
+          <Card2
+            icon={<Dices className="h-6 w-6 text-[#9333ea]" />}
+            title="Game history"
+            sub={`${rounds} rounds`}
+            href="#play"
+          />
+          <Card2
+            icon={<History className="h-6 w-6 text-[#059669]" />}
+            title="Coin history"
+            sub="Every movement"
+            href="/wallet#history"
+          />
+          <Card2
+            icon={<ShieldCheck className="h-6 w-6 text-[#2563eb]" />}
+            title="Seeds"
+            sub="Check any result"
+            href="/profile/seeds"
+          />
+          <Card2
+            icon={<Trophy className="h-6 w-6 text-[#d97706]" />}
+            title="Leaderboard"
+            sub="Where you rank"
+            href="/leaderboard"
+          />
         </section>
 
         <section className="grid grid-cols-2 gap-3">
-          <Stat label="Coins staked" value={formatCoins(stats?.coinsStaked ?? '0')} />
-          <Stat label="Coins won" value={formatCoins(stats?.coinsWon ?? '0')} tone />
-          <Stat label="Best win" value={formatCoins(best.payout)} tone />
+          <Stat label="Rupees staked" value={formatRupees(stats?.RupeesStaked ?? '0')} />
+          <Stat label="Rupees won" value={formatRupees(stats?.RupeesWon ?? '0')} tone />
+          <Stat label="Best win" value={formatRupees(best.payout)} tone />
           <Stat
             label="Best multiplier"
             value={best.multiplier > 0 ? `${best.multiplier.toFixed(2)}×` : '—'}
@@ -260,19 +306,49 @@ export default function AccountPage() {
         </section>
 
         <nav className="card divide-y divide-line">
-          <Row href="/notifications" icon={<Bell className="h-5 w-5 text-brand" />} label="Notifications" badge={unread} />
-          <Row href="/missions" icon={<Gift className="h-5 w-5 text-brand" />} label="Missions and rewards" />
-          <Row href="/leaderboard" icon={<ChartNoAxesColumn className="h-5 w-5 text-brand" />} label="Game statistics" />
-          <Row href="/help" icon={<Globe className="h-5 w-5 text-brand" />} label="Language" value="English" />
+          <Row
+            href="/notifications"
+            icon={<Bell className="h-5 w-5 text-brand" />}
+            label="Notifications"
+            badge={unread}
+          />
+          <Row
+            href="/missions"
+            icon={<Gift className="h-5 w-5 text-brand" />}
+            label="Missions and rewards"
+          />
+          <Row
+            href="/leaderboard"
+            icon={<ChartNoAxesColumn className="h-5 w-5 text-brand" />}
+            label="Game statistics"
+          />
+          <Row
+            href="/help"
+            icon={<Globe className="h-5 w-5 text-brand" />}
+            label="Language"
+            value="English"
+          />
         </nav>
 
         <section className="card p-4">
           <h2 className="mb-3 text-[15px] font-extrabold">Service centre</h2>
           <div className="grid grid-cols-3 gap-y-5">
             <Service icon={<Settings className="h-6 w-6" />} label="Settings" href="#settings" />
-            <Service icon={<MessageSquare className="h-6 w-6" />} label="Feedback" href="/help/contact" />
-            <Service icon={<Megaphone className="h-6 w-6" />} label="Announcements" href="/notifications" />
-            <Service icon={<ShieldCheck className="h-6 w-6" />} label="Provably fair" href="/help/fairness" />
+            <Service
+              icon={<MessageSquare className="h-6 w-6" />}
+              label="Feedback"
+              href="/help/contact"
+            />
+            <Service
+              icon={<Megaphone className="h-6 w-6" />}
+              label="Announcements"
+              href="/notifications"
+            />
+            <Service
+              icon={<ShieldCheck className="h-6 w-6" />}
+              label="Provably fair"
+              href="/help/fairness"
+            />
             <Service icon={<Info className="h-6 w-6" />} label="Help" href="/help" />
             <Service icon={<Info className="h-6 w-6" />} label="Terms" href="/help/terms" />
           </div>
@@ -289,7 +365,10 @@ export default function AccountPage() {
               {history.slice(0, 12).map((row) => {
                 const won = Number(row.payout) > 0;
                 return (
-                  <li key={row.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                  <li
+                    key={row.id}
+                    className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
+                  >
                     <div className="min-w-0">
                       <p className="font-semibold capitalize">{row.game}</p>
                       <p className="truncate text-[11px] text-ink-muted">
@@ -297,9 +376,9 @@ export default function AccountPage() {
                       </p>
                     </div>
                     <div className="shrink-0 text-right tabular">
-                      <p className="text-[11px] text-ink-muted">-{formatCoins(row.amount)}</p>
+                      <p className="text-[11px] text-ink-muted">-{formatRupees(row.amount)}</p>
                       <p className={won ? 'font-bold text-game-green' : 'text-ink-muted'}>
-                        {won ? `+${formatCoins(row.payout)}` : 'Lost'}
+                        {won ? `+${formatRupees(row.payout)}` : 'Lost'}
                       </p>
                     </div>
                   </li>
@@ -325,27 +404,6 @@ export default function AccountPage() {
           <Field label="Shown on leaderboards" value={displayName} onChange={setDisplayName} />
           <button type="button" onClick={saveProfile} className="btn-primary w-full py-2.5">
             Save
-          </button>
-        </section>
-
-        <section className="card space-y-3 p-4">
-          <h2 className="text-sm font-semibold">Change password</h2>
-          <Field
-            label="Current password"
-            value={currentPassword}
-            onChange={setCurrentPassword}
-            type="password"
-            autoComplete="current-password"
-          />
-          <Field
-            label="New password"
-            value={newPassword}
-            onChange={setNewPassword}
-            type="password"
-            autoComplete="new-password"
-          />
-          <button type="button" onClick={changePassword} className="btn-primary w-full py-2.5">
-            Change password
           </button>
         </section>
 
@@ -375,21 +433,40 @@ export default function AccountPage() {
       setMessage(cause instanceof Error ? cause.message : 'Could not save');
     }
   }
+}
 
-  async function changePassword() {
-    setMessage(null);
-    try {
-      await api('/auth/change-password', {
-        method: 'POST',
-        body: JSON.stringify({ currentPassword, newPassword }),
-      });
-      setMessage('Password changed — other devices have been signed out');
-      setCurrentPassword('');
-      setNewPassword('');
-    } catch (cause) {
-      setMessage(cause instanceof Error ? cause.message : 'Could not change your password');
-    }
-  }
+/**
+ * One of the two money actions at the top of the account page: a filled tile, sized to
+ * be the first thing a thumb reaches. The note under the label carries the one fact
+ * that decides whether the tap is worth making — the cashback on offer, or the figure
+ * a withdrawal needs.
+ */
+function MoneyAction({
+  href,
+  icon,
+  label,
+  note,
+  tone,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  label: string;
+  note: string;
+  tone: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex items-center gap-3 rounded-xl px-4 py-3.5 text-white transition-transform active:scale-[0.98]"
+      style={{ backgroundImage: tone }}
+    >
+      <span className="shrink-0">{icon}</span>
+      <span className="min-w-0">
+        <span className="block text-[16px] font-extrabold leading-tight">{label}</span>
+        <span className="block truncate text-[11px] leading-snug text-white/85">{note}</span>
+      </span>
+    </Link>
+  );
 }
 
 function Card2({

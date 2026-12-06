@@ -5,7 +5,7 @@ test.describe('getting around', () => {
   test('the coin notice is in the footer on every page', async ({ page }) => {
     for (const path of ['/', '/help', '/leaderboard', '/verify']) {
       await page.goto(path);
-      await expect(page.getByText(/Coins are virtual, have no monetary value/i).first()).toBeVisible();
+      await expect(page.getByText(/Rupees are monetary/i).first()).toBeVisible();
     }
   });
 
@@ -69,7 +69,7 @@ test.describe('getting around', () => {
       .getByRole('button', { name: 'Claim' });
     await expect(claim).toBeEnabled();
     await claim.click();
-    await expect(page.getByText('+250 coins')).toBeVisible();
+    await expect(page.getByText('+250 Rupees')).toBeVisible();
   });
 
   test('profile shows play history and stats', async ({ page }) => {
@@ -85,7 +85,7 @@ test.describe('getting around', () => {
 
   test('the leaderboard loads and explains what it counts', async ({ page }) => {
     await page.goto('/leaderboard');
-    await expect(page.getByText(/Bonuses and free top-ups do not count/i)).toBeVisible();
+    await expect(page.getByText(/Bonuses and Withdraw Moneys do not count/i)).toBeVisible();
   });
 
   test('help pages are reachable', async ({ page }) => {

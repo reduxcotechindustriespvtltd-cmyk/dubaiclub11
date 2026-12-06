@@ -7,32 +7,32 @@ import { ChevronLeft, CircleHelp, ScrollText, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { play, playSpin } from '@/lib/feedback';
-import { formatCoins, formatTime } from '@/lib/format';
+import { formatRupees, formatTime } from '@/lib/format';
 import { useAuthSheet } from '@/components/auth-sheet';
 import { WheelArt } from '@/components/wheel-art';
 import { WinBurst } from '@/components/win-burst';
 
 /** What the wheel pays, which anybody may see — it is what the wheel advertises. */
 interface WheelPrizes {
-  segments: Array<{ coins: number; label: string }>;
+  segments: Array<{ Rupees: number; label: string }>;
   averagePrize: number;
 }
 
 interface WheelState {
-  segments: Array<{ coins: number; label: string }>;
+  segments: Array<{ Rupees: number; label: string }>;
   spinsAvailable: number;
   spinsEarned: number;
   spinsTaken: number;
   spinsPerReferral: number;
   averagePrize: number;
   fairness: { serverSeedHash: string; clientSeed: string; nextNonce: number };
-  history: Array<{ id: string; segmentIndex: number; coins: string; at: string }>;
+  history: Array<{ id: string; segmentIndex: number; Rupees: string; at: string }>;
 }
 
 interface SpinResult {
   spinId: string;
   segmentIndex: number;
-  coins: string;
+  Rupees: string;
   balance: string;
   spinsAvailable: number;
 }
@@ -102,7 +102,7 @@ export default function WheelPage() {
         setSpinning(false);
         setWon(result);
         setBalance(result.balance);
-        play(BigInt(result.coins) >= 1000n ? 'bigWin' : 'win');
+        play(BigInt(result.Rupees) >= 1000n ? 'bigWin' : 'win');
         void load();
       }, 4100);
     } catch (cause) {
@@ -153,7 +153,7 @@ export default function WheelPage() {
         <p className="text-sm text-white/80">Spins available</p>
         <p className="text-5xl font-extrabold tabular drop-shadow">{spins}</p>
         <p className="mt-1 text-sm text-white/80">
-          Every prize is coins, paid straight to your balance.
+          Every prize is Rupees, paid straight to your balance.
         </p>
 
         <div className="mt-6">
@@ -193,13 +193,13 @@ export default function WheelPage() {
 
         {won ? (
           <p className="mt-4 text-lg font-extrabold drop-shadow">
-            {BigInt(won.coins) > 0n ? `You won ${formatCoins(won.coins)} coins` : 'No prize that time'}
+            {BigInt(won.Rupees) > 0n ? `You won ${formatRupees(won.Rupees)} Rupees` : 'No prize that time'}
           </p>
         ) : null}
 
         <p className="mt-4 text-[13px] leading-snug text-white/75">
           One spin for every friend who joins with your code. A spin averages{' '}
-          {formatCoins(String(averagePrize))} coins, and where it stops comes from your own
+          {formatRupees(String(averagePrize))} Rupees, and where it stops comes from your own
           seeds —{' '}
           <Link href="/profile/seeds" className="font-semibold underline">
             check it yourself
@@ -223,7 +223,7 @@ export default function WheelPage() {
               >
                 <span className="text-ink-muted">{formatTime(spin.at)}</span>
                 <span className="font-bold tabular text-brand">
-                  +{formatCoins(spin.coins)}
+                  +{formatRupees(spin.Rupees)}
                 </span>
               </li>
             ))}
@@ -231,7 +231,7 @@ export default function WheelPage() {
         )}
       </section>
 
-      <WinBurst token={won && BigInt(won.coins) > 0n ? won.spinId : null} big />
+      <WinBurst token={won && BigInt(won.Rupees) > 0n ? won.spinId : null} big />
       {rulesOpen ? <Rules onClose={() => setRulesOpen(false)} /> : null}
     </div>
   );
@@ -247,8 +247,7 @@ export default function WheelPage() {
 const RULES = [
   'Every friend who creates an account with your invite code gives you one spin. There is no other way to get one, and no way to buy one.',
   'Where the wheel stops is decided by the same published algorithm as every other game here, from your own seed pair. Rotate your seeds on the fairness screen and you can recompute any spin yourself.',
-  'The prize is coins, credited to your balance the moment the wheel stops. Nothing is held back and there is nothing to claim afterwards.',
-  'Coins are virtual. They have no monetary value and cannot be purchased, withdrawn or exchanged for money or prizes — the wheel included.',
+  'The prize is Rupees, credited to your balance the moment the wheel stops. Nothing is held back and there is nothing to claim afterwards.',
   'Spins do not expire and are not reset. A spin you have earned stays until you take it.',
 ];
 

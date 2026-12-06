@@ -18,7 +18,7 @@ export function WheelArt({
   onSpin,
   size = 310,
 }: {
-  segments: Array<{ coins: number; label: string }>;
+  segments: Array<{ Rupees: number; label: string }>;
   rotation: number;
   spinning: boolean;
   spinsAvailable: number;
@@ -116,10 +116,10 @@ export function WheelArt({
           {segments.map((segment, index) => {
             const from = index * slice - 90;
             const mid = from + slice / 2;
-            // The amount sits out near the rim with the coins below it: a prize wheel is
+            // The amount sits out near the rim with the Rupees below it: a prize wheel is
             // read value first, then what it pays in.
             const label = polar(100, 100, 57, mid);
-            const coins = polar(100, 100, 38, mid);
+            const Rupees = polar(100, 100, 38, mid);
             return (
               <g key={index}>
                 <path
@@ -140,8 +140,8 @@ export function WheelArt({
                 >
                   {segment.label}
                 </text>
-                <g transform={`translate(${coins.x} ${coins.y}) rotate(${mid + 90})`}>
-                  <CoinStack tall={segment.coins >= 1000} />
+                <g transform={`translate(${Rupees.x} ${Rupees.y}) rotate(${mid + 90})`}>
+                  <Rupeestack tall={segment.Rupees >= 1000} />
                 </g>
               </g>
             );
@@ -213,11 +213,11 @@ export function WheelArt({
 }
 
 /**
- * The little pile of coins under each amount. A bigger prize gets a taller stack, so the
- * wheel reads at a glance without anybody comparing the numbers — and it says coins,
+ * The little pile of Rupees under each amount. A bigger prize gets a taller stack, so the
+ * wheel reads at a glance without anybody comparing the numbers — and it says Rupees,
  * which is what the prize actually is.
  */
-function CoinStack({ tall }: { tall: boolean }) {
+function Rupeestack({ tall }: { tall: boolean }) {
   const rows = tall ? [2.6, 0, -2.6] : [1.4, -1.4];
   const top = rows[rows.length - 1] as number;
   return (

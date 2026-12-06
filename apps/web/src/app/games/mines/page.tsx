@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { minesMultiplier } from '@gamezone/game-math';
 import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
@@ -87,7 +87,7 @@ export default function MinesPage() {
           <Stat label="Pays" value={`${multiplier.toFixed(2)}×`} />
           <Stat
             label="To win"
-            value={formatCoins(BigInt(Math.floor(Number(amount) * multiplier)))}
+            value={formatRupees(BigInt(Math.floor(Number(amount) * multiplier)))}
           />
         </div>
 
@@ -135,14 +135,14 @@ export default function MinesPage() {
             onClick={() => void reveal()}
             className="btn-primary flex-1 py-3"
           >
-            Open {picked.length || ''} for {formatCoins(amount)}
+            Open {picked.length || ''} for {formatRupees(amount)}
           </ActionButton>
         </div>
 
         {revealed ? (
           <Outcome tone={survived ? 'win' : 'loss'}>
             {survived
-              ? `All clear — won ${formatCoins(result?.payout ?? '0')}`
+              ? `All clear — won ${formatRupees(result?.payout ?? '0')}`
               : `Hit a mine on tile ${hitTile}`}
           </Outcome>
         ) : null}

@@ -5,7 +5,7 @@ export type TransactionClient = Prisma.TransactionClient;
 
 export interface ApplyLedgerInput {
   userId: string;
-  /** Signed. Negative takes coins (a stake), positive gives them. */
+  /** Signed. Negative takes Rupees (a stake), positive gives them. */
   delta: bigint;
   type: LedgerType;
   /**
@@ -26,7 +26,7 @@ export class InsufficientBalanceError extends Error {
     readonly balance: bigint,
     readonly delta: bigint,
   ) {
-    super('Not enough coins');
+    super('Not enough Rupees');
     this.name = 'InsufficientBalanceError';
   }
 }

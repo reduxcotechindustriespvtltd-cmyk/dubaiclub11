@@ -26,7 +26,7 @@ import {
   jhandiRtp,
   jhandiSymbolIndex,
   jhandiThrow,
-  type CoinSide,
+  type Rupeeside,
   type HiloPick,
   type JhandiSymbol,
 } from '../src/index.js';
@@ -155,7 +155,7 @@ describe('coin flip', () => {
 
   it('counts the matches up to the first flip that broke the streak', () => {
     for (let nonce = 0; nonce < 300; nonce += 1) {
-      const call: CoinSide = nonce % 2 === 0 ? 'HEADS' : 'TAILS';
+      const call: Rupeeside = nonce % 2 === 0 ? 'HEADS' : 'TAILS';
       const result = coinflipFlip(seedsAt(nonce), call, 5);
       const expected = result.flips.findIndex((flip) => flip !== call);
       expect(result.matched).toBe(expected === -1 ? 5 : expected);
@@ -181,10 +181,10 @@ describe('coin flip', () => {
 
   it('pays only a streak that survived', () => {
     const won = coinflipFlip(seedsAt(11), 'HEADS', 1);
-    const call: CoinSide = won.flips[0] as CoinSide;
+    const call: Rupeeside = won.flips[0] as Rupeeside;
     const result = coinflipFlip(seedsAt(11), call, 1);
     expect(coinflipPayout(1_000n, 1, result)).toBe(1_980n);
-    const other: CoinSide = call === 'HEADS' ? 'TAILS' : 'HEADS';
+    const other: Rupeeside = call === 'HEADS' ? 'TAILS' : 'HEADS';
     expect(coinflipPayout(1_000n, 1, coinflipFlip(seedsAt(11), other, 1))).toBe(0n);
   });
 

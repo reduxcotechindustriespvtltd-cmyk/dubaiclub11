@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { kenoTable, type KenoRisk } from '@gamezone/game-math';
 import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
@@ -148,12 +148,12 @@ export default function KenoPage() {
           onClick={() => void play({ amount: amount.toString(), picks, risk })}
           className="btn-primary w-full py-4"
         >
-          Play {formatCoins(amount)}
+          Play {formatRupees(amount)}
         </ActionButton>
 
         {result && complete ? (
           <Outcome tone={Number(result.payout) > 0 ? 'win' : 'neutral'}>
-            {hits} hit{hits === 1 ? '' : 's'} — {formatCoins(result.payout)} coins
+            {hits} hit{hits === 1 ? '' : 's'} — {formatRupees(result.payout)} Rupees
           </Outcome>
         ) : null}
         {error ? <p className="text-sm font-semibold text-game-red">{error}</p> : null}

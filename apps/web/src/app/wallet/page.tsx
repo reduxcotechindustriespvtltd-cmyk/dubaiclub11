@@ -2,12 +2,21 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Gift, History, Target, Trophy, Wallet as WalletIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Gift,
+  History,
+  Target,
+  Trophy,
+  Wallet as WalletIcon,
+} from 'lucide-react';
 import { COIN_NOTICE, type WalletSummary } from '@gamezone/shared';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { play } from '@/lib/feedback';
-import { formatCoins, formatWait } from '@/lib/format';
+import { formatRupees, formatWait } from '@/lib/format';
 import { useAuthSheet } from '@/components/auth-sheet';
 import { Donut, GradientHeader, IconTile } from '@/components/gradient-header';
 
@@ -33,11 +42,12 @@ const LABEL: Record<string, string> = {
   ADMIN_ADJUST: 'Adjustment',
 };
 
-/** Where coins came from, as opposed to what was staked and won playing. */
+/** Where Rupees came from, as opposed to what was staked and won playing. */
 const GIVEN = new Set(['SIGNUP_BONUS', 'DAILY_BONUS', 'FAUCET', 'MISSION', 'REFERRAL']);
 
 export default function WalletPage() {
   const { player, loading, setBalance } = useAuth();
+  const router = useRouter();
   const { openLogin } = useAuthSheet();
   const [summary, setSummary] = useState<WalletSummary | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -69,7 +79,7 @@ export default function WalletPage() {
     try {
       const result = await api<{ amount: string }>(`/wallet/${kind}`, { method: 'POST' });
       play('win');
-      setMessage(`+${formatCoins(result.amount)} coins`);
+      setMessage(`+${formatRupees(result.amount)} Rupees`);
       await load();
     } catch (cause) {
       setMessage(cause instanceof Error ? cause.message : 'Could not claim that');
@@ -79,7 +89,7 @@ export default function WalletPage() {
   if (!player) {
     return (
       <div className="px-4 py-10 text-center">
-        <p className="text-sm text-ink-muted">Your coins live behind a sign-in.</p>
+        <p className="text-sm text-ink-muted">Your Rupees live behind a sign-in.</p>
       </div>
     );
   }
@@ -89,23 +99,29 @@ export default function WalletPage() {
   const won = sum(entries.filter((entry) => entry.type === 'WIN' || entry.type === 'REFUND'));
   const total = given + won;
 
+  const dailyReady = !summary?.dailyRewardAvailableAt;
+  const faucetReady = !summary?.faucetAvailableAt && !summary?.faucetBlockedByBalance;
+
   return (
     <div className="min-h-dvh">
-      <GradientHeader title="Wallet">
+      {/* The wallet is reached from the tab bar and from its own sub-screens, so
+          router.back() bounces between them: wallet -> withdraw -> back -> wallet ->
+          back -> withdraw. Home is the one place "back" from the wallet always means. */}
+      <GradientHeader title="Wallet" onBack={() => router.push('/')}>
         <div className="pt-4 text-center">
           <WalletIcon className="mx-auto h-9 w-9 opacity-90" />
           <p data-testid="wallet-balance" className="mt-2 text-4xl font-extrabold tabular">
-            {formatCoins(player.balance)}
+            {formatRupees(player.balance)}
           </p>
-          <p className="text-sm text-white/85">Total coins</p>
+          <p className="text-sm text-white/85">Total Rupees</p>
 
           <div className="mt-5 grid grid-cols-2 divide-x divide-white/25">
             <div>
-              <p className="text-xl font-bold tabular">{formatCoins(String(given))}</p>
+              <p className="text-xl font-bold tabular">{formatRupees(String(given))}</p>
               <p className="text-[13px] text-white/80">Given to you, free</p>
             </div>
             <div>
-              <p className="text-xl font-bold tabular">{formatCoins(String(won))}</p>
+              <p className="text-xl font-bold tabular">{formatRupees(String(won))}</p>
               <p className="text-[13px] text-white/80">Won playing</p>
             </div>
           </div>
@@ -118,34 +134,32 @@ export default function WalletPage() {
             <Donut
               percent={total > 0 ? (given / total) * 100 : 0}
               colour="rgb(var(--brand))"
-              value={formatCoins(String(given))}
-              label="Free coins"
+              value={formatRupees(String(given))}
+              label="Free Rupees"
             />
             <Donut
               percent={total > 0 ? (won / total) * 100 : 0}
               colour="#16c784"
-              value={formatCoins(String(won))}
+              value={formatRupees(String(won))}
               label="Winnings"
             />
           </div>
           <p className="mt-3 text-center text-[11px] leading-snug text-ink-muted">
-            Of the coins that have reached this account, in the last {entries.length} movements.
+            Of the Rupees that have reached this account, in the last {entries.length} movements.
           </p>
 
           <div className="mt-5 flex justify-around">
             <IconTile
-              icon={<Gift className="h-7 w-7" />}
-              label={'Daily\nreward'}
+              icon={<ArrowDownToLine className="h-7 w-7" />}
+              label={'Deposit'}
               tone="from-[#34d399] to-[#059669]"
-              onClick={() => void claim('daily')}
-              disabled={Boolean(summary?.dailyRewardAvailableAt)}
+              href="/wallet/deposit"
             />
             <IconTile
-              icon={<WalletIcon className="h-7 w-7" />}
-              label={'Free\ntop-up'}
+              icon={<ArrowUpFromLine className="h-7 w-7" />}
+              label={'Withdraw'}
               tone="from-[#60a5fa] to-[#2563eb]"
-              onClick={() => void claim('faucet')}
-              disabled={Boolean(summary?.faucetAvailableAt) || summary?.faucetBlockedByBalance}
+              href="/wallet/withdraw"
             />
             <IconTile
               icon={<Target className="h-7 w-7" />}
@@ -159,23 +173,6 @@ export default function WalletPage() {
               tone="from-[#fbbf24] to-[#d97706]"
               href="#history"
             />
-          </div>
-
-          <div className="mt-4 space-y-1.5 rounded-lg bg-surface-sunken p-3 text-[12px] text-ink-muted">
-            <p>
-              Daily reward:{' '}
-              {summary?.dailyRewardAvailableAt
-                ? `ready in ${formatWait(new Date(summary.dailyRewardAvailableAt).getTime() - Date.now())}`
-                : `ready now${summary ? ` · ${formatCoins(summary.rewards.daily)} coins` : ''}`}
-            </p>
-            <p>
-              Free top-up:{' '}
-              {summary?.faucetBlockedByBalance
-                ? `for when you drop below ${formatCoins(summary.rewards.faucetBelowBalance)} coins`
-                : summary?.faucetAvailableAt
-                  ? `ready in ${formatWait(new Date(summary.faucetAvailableAt).getTime() - Date.now())}`
-                  : `ready now${summary ? ` · ${formatCoins(summary.rewards.faucet)} coins` : ''}`}
-            </p>
           </div>
 
           {message ? (
@@ -220,10 +217,10 @@ export default function WalletPage() {
                     <div className="shrink-0 text-right tabular">
                       <p className={positive ? 'font-bold text-game-green' : 'font-semibold'}>
                         {positive ? '+' : ''}
-                        {formatCoins(entry.amount)}
+                        {formatRupees(entry.amount)}
                       </p>
                       <p className="text-[11px] text-ink-muted">
-                        {formatCoins(entry.balanceAfter)}
+                        {formatRupees(entry.balanceAfter)}
                       </p>
                     </div>
                   </li>

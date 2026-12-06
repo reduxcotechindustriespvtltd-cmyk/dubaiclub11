@@ -360,6 +360,9 @@ enum OriginalGame {
   HILO
   COINFLIP
   JHANDI_MUNDA
+  SLOT_FRUIT
+  SLOT_TEMPLE
+  SLOT_NEON
 }
 
 /// One active seed pair per user. Rotating creates a new row and reveals the old server seed.
@@ -492,7 +495,7 @@ model WheelSpin {
   seedPairId     String
   nonce          Int
   segmentIndex   Int
-  coins          BigInt
+  Rupees          BigInt
   serverSeedHash String
   clientSeed     String
   createdAt      DateTime @default(now())
@@ -564,7 +567,7 @@ model Mission {
   cadence      MissionCadence
   /// Rule the progress counter is evaluated against, e.g. { event: "BET", game: "colour", target: 10 }.
   rule         Json
-  rewardCoins  BigInt
+  rewardRupees  BigInt
   enabled      Boolean        @default(true)
   displayOrder Int            @default(0)
   createdAt    DateTime       @default(now())

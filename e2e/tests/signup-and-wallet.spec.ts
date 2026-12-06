@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { formatCoins, readBalance, register, rewards, uniqueUsername } from './helpers';
+import { formatRupees, readBalance, register, rewards, uniqueUsername } from './helpers';
 
 test.describe('signing up and the wallet', () => {
   test('shows the coin notice before anyone can sign up', async ({ page }) => {
     await page.goto('/register');
     await expect(
-      page.getByText(/Coins are virtual, have no monetary value/i).first(),
+      page.getByText(/Rupees are monetary value, and can be purchased/i).first(),
     ).toBeVisible();
   });
 
@@ -24,7 +24,7 @@ test.describe('signing up and the wallet', () => {
     expect(await readBalance(page)).toBe(1000);
   });
 
-  test('pays the daily reward once and then refuses', async ({ page }) => {
+  test('pays the Deposit Money once and then refuses', async ({ page }) => {
     // Read what the reward is rather than assuming: both figures are configurable from
     // the admin panel, and hardcoding them made this spec fail whenever somebody used
     // that panel for its intended purpose.
@@ -35,15 +35,15 @@ test.describe('signing up and the wallet', () => {
     await page.goto('/wallet');
 
     // The reward is claimed from its tile on the wallet screen.
-    const claim = page.getByRole('button', { name: 'Daily reward' });
+    const claim = page.getByRole('button', { name: 'Deposit Money' });
     await claim.click();
-    await expect(page.getByText(`+${formatCoins(economy.daily)} coins`)).toBeVisible();
-    await expect(page.getByTestId('wallet-balance')).toHaveText(formatCoins(expected));
+    await expect(page.getByText(`+${formatRupees(economy.daily)} Rupees`)).toBeVisible();
+    await expect(page.getByTestId('wallet-balance')).toHaveText(formatRupees(expected));
 
     // The second claim is prevented in the UI rather than refused by the server: the
     // tile disables and the panel says when it will be ready again.
     await expect(claim).toBeDisabled();
-    await expect(page.getByText(/Daily reward: ready in \d+h \d{2}m/)).toBeVisible();
+    await expect(page.getByText(/Deposit Money: ready in \d+h \d{2}m/)).toBeVisible();
   });
 
   test('the wallet settles instead of reloading itself', async ({ page }) => {
@@ -75,12 +75,12 @@ test.describe('signing up and the wallet', () => {
       const actions = await page.getByRole('button').allInnerTexts();
       const links = await page.getByRole('link').allInnerTexts();
       for (const label of [...actions, ...links]) {
-        expect(label).not.toMatch(/deposit|withdraw|cash ?out|add funds|buy coins|redeem/i);
+        expect(label).not.toMatch(/deposit|withdraw|cash ?out|add funds|buy Rupees|redeem/i);
       }
     }
 
     await page.goto('/wallet');
-    await expect(page.getByText(/Coins are virtual, have no monetary value/i).first()).toBeVisible();
+    await expect(page.getByText(/Rupees are monetary value, and can be purchased/i).first()).toBeVisible();
   });
 
   test('keeps the session across a reload', async ({ page }) => {

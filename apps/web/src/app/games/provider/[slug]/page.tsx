@@ -6,7 +6,7 @@ import { useParams } from 'next/navigation';
 import { ChevronLeft, Info, RotateCcw } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 
 interface Launch {
   url: string;
@@ -26,7 +26,7 @@ interface CatalogueGame {
  * A supplier's game, in a frame.
  *
  * The supplier runs the game and decides its results on its own servers; we hold the
- * coins and move them when it asks. That difference is stated on the screen rather than
+ * Rupees and move them when it asks. That difference is stated on the screen rather than
  * buried, because every other game here publishes a seed the player can check and this
  * one cannot.
  */
@@ -61,7 +61,7 @@ export default function ProviderGamePage() {
     void open();
   }, [open]);
 
-  // The supplier moves coins through our wallet while the game is open, so the balance
+  // The supplier moves Rupees through our wallet while the game is open, so the balance
   // in the header is refreshed as the player comes back to it.
   useEffect(() => {
     const onFocus = () => void refreshPlayer().catch(() => undefined);
@@ -87,7 +87,7 @@ export default function ProviderGamePage() {
         </div>
         {player ? (
           <span className="shrink-0 text-sm font-bold tabular text-brand">
-            {formatCoins(player.balance)}
+            {formatRupees(player.balance)}
           </span>
         ) : null}
       </div>
@@ -120,8 +120,8 @@ export default function ProviderGamePage() {
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
           <span>
             {game.vendorCode ?? 'The supplier'} runs this game and decides its results on
-            their own servers, so it cannot be checked with your Dubai Club seeds. Your coins
-            still move through the same ledger as everything else, and are still coins —{' '}
+            their own servers, so it cannot be checked with your Dubai Club seeds. Your Rupees
+            still move through the same ledger as everything else, and are still Rupees —{' '}
             <Link href="/help/fairness" className="font-semibold text-brand">
               how our own games prove their results
             </Link>

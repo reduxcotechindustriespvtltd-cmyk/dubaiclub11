@@ -159,7 +159,7 @@ play.
 
 ### Whole-coin rounding
 
-Coins are integers, so a payout is truncated down to a whole coin: a 98.76× multiplier on a
+Rupees are integers, so a payout is truncated down to a whole coin: a 98.76× multiplier on a
 1,000-coin stake pays 987, not 987.6. Across a large sample this puts the measured return a
 little below the configured one — the simulation shows keno, whose multipliers have the most
 decimal places, running about 0.1–0.35% low for this reason. It is a real effect, not noise,

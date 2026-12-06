@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
@@ -109,7 +109,7 @@ export default function JhandiMundaPage() {
           <Stat label="Pays per die" value={`${perDie.toFixed(2)}×`} />
           <Stat
             label="If all six land"
-            value={formatCoins(
+            value={formatRupees(
               BigInt(Math.floor(Number(amount) * (rules?.multipliers['6'] ?? 0))),
             )}
           />
@@ -132,13 +132,13 @@ export default function JhandiMundaPage() {
           onClick={() => void play({ amount: amount.toString(), symbol })}
           className="btn-primary w-full py-4"
         >
-          Throw {formatCoins(amount)} on {symbol.toLowerCase()}
+          Throw {formatRupees(amount)} on {symbol.toLowerCase()}
         </ActionButton>
 
         {won !== undefined ? (
           <Outcome tone={won ? 'win' : 'loss'}>
             {won
-              ? `${count} of six showed ${playedSymbol.toLowerCase()} — won ${formatCoins(result?.payout ?? '0')}`
+              ? `${count} of six showed ${playedSymbol.toLowerCase()} — won ${formatRupees(result?.payout ?? '0')}`
               : `no die showed ${playedSymbol.toLowerCase()}`}
           </Outcome>
         ) : null}

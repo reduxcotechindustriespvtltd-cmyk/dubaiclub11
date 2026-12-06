@@ -12,7 +12,7 @@ export {
   Trophy as RanksIcon,
   Wallet as WalletIcon,
   User as ProfileIcon,
-  Coins as CoinIcon,
+  IndianRupee as CoinIcon,
   Sun as SunIcon,
   Moon as MoonIcon,
   ShieldCheck as FairIcon,

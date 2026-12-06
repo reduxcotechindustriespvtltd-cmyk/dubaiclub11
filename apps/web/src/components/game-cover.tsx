@@ -27,6 +27,9 @@ export type GameKey =
   | 'dragon-tiger'
   | 'lucky7'
   | 'desert-gold'
+  | 'fruit-blast'
+  | 'temple-riches'
+  | 'neon-777'
   | 'hilo'
   | 'coinflip'
   | 'jhandi-munda';
@@ -117,18 +120,36 @@ const modeBadge = (label: string) => (
   </g>
 );
 
-const colourCover = (label: string): Cover['scene'] => (id) => (
-  <>
-    {colourScene(id)}
-    {modeBadge(label)}
-  </>
-);
+const colourCover =
+  (label: string): Cover['scene'] =>
+  (id) => (
+    <>
+      {colourScene(id)}
+      {modeBadge(label)}
+    </>
+  );
 
 const COVERS: Record<GameKey, Cover> = {
-  'colour-30s': { wash: ['#1d1b4b', '#0f766e'], tagline: 'Thirty-second rounds', scene: colourCover('30s') },
-  'colour-1m': { wash: ['#3b0764', '#9333ea'], tagline: 'One-minute rounds', scene: colourCover('1 min') },
-  'colour-3m': { wash: ['#172554', '#581c87'], tagline: 'Three-minute rounds', scene: colourCover('3 min') },
-  'colour-5m': { wash: ['#312e81', '#9d174d'], tagline: 'Five-minute rounds', scene: colourCover('5 min') },
+  'colour-30s': {
+    wash: ['#1d1b4b', '#0f766e'],
+    tagline: 'Thirty-second rounds',
+    scene: colourCover('30s'),
+  },
+  'colour-1m': {
+    wash: ['#3b0764', '#9333ea'],
+    tagline: 'One-minute rounds',
+    scene: colourCover('1 min'),
+  },
+  'colour-3m': {
+    wash: ['#172554', '#581c87'],
+    tagline: 'Three-minute rounds',
+    scene: colourCover('3 min'),
+  },
+  'colour-5m': {
+    wash: ['#312e81', '#9d174d'],
+    tagline: 'Five-minute rounds',
+    scene: colourCover('5 min'),
+  },
 
   skyward: {
     wash: ['#0b1437', '#b45309'],
@@ -566,7 +587,15 @@ const COVERS: Record<GameKey, Cover> = {
               />
             );
           })}
-          <ellipse cx="0" cy="0" rx="46" ry="26" fill="#1f2937" stroke="#d4a017" strokeWidth="2.5" />
+          <ellipse
+            cx="0"
+            cy="0"
+            rx="46"
+            ry="26"
+            fill="#1f2937"
+            stroke="#d4a017"
+            strokeWidth="2.5"
+          />
           <ellipse cx="0" cy="0" rx="14" ry="8" fill="#d4a017" />
           {/* The ball, caught on the rim. */}
           <circle cx="-62" cy="-28" r="7" fill="#f8fafc" />
@@ -780,6 +809,168 @@ const COVERS: Record<GameKey, Cover> = {
     ),
   },
 
+  'fruit-blast': {
+    wash: ['#7f1d1d', '#f43f5e'],
+    tagline: 'Three reels, five lines, frequent wins',
+    scene: (id) => (
+      <>
+        {glow(id, 160, 54, 118, '#fecdd3', 0.5)}
+
+        {/* A squat three-reel cabinet, wider cells than the five-reel machines. */}
+        <rect x="46" y="40" width="228" height="120" rx="14" fill="#450a0a" fillOpacity="0.5" />
+        <rect
+          x="46"
+          y="40"
+          width="228"
+          height="120"
+          rx="14"
+          fill="none"
+          stroke="#fda4af"
+          strokeWidth="3"
+        />
+
+        {[0, 1, 2].map((reel) => (
+          <rect
+            key={reel}
+            x={60 + reel * 72}
+            y="52"
+            width="64"
+            height="96"
+            rx="10"
+            fill="#fff"
+            fillOpacity="0.12"
+          />
+        ))}
+
+        <path d="M 56 100 H 264" stroke="#fda4af" strokeOpacity="0.55" strokeWidth="2.5" />
+
+        {/* A cherry, a melon and a bell: the fruit the cabinet is named for. */}
+        <g transform="translate(92 100)">
+          <circle cx="-9" cy="7" r="12" fill="#ef4444" />
+          <circle cx="11" cy="10" r="10" fill="#dc2626" />
+          <path d="M -9 -5 Q 2 -22 13 0" fill="none" stroke="#166534" strokeWidth="3.5" />
+        </g>
+        <g transform="translate(164 100)">
+          <circle r="23" fill="#16a34a" />
+          <path d="M -23 0 A 23 23 0 0 0 23 0 Z" fill="#ef4444" />
+          {[-12, 0, 12].map((x) => (
+            <circle key={x} cx={x} cy="9" r="2.6" fill="#1c1917" />
+          ))}
+        </g>
+        <g transform="translate(236 100)">
+          <path d="M -17 10 Q -17 -16 0 -16 Q 17 -16 17 10 Z" fill="#fbbf24" />
+          <rect x="-20" y="10" width="40" height="5" rx="2.5" fill="#f59e0b" />
+          <circle cy="19" r="4.5" fill="#f59e0b" />
+        </g>
+      </>
+    ),
+  },
+
+  'temple-riches': {
+    wash: ['#064e3b', '#10b981'],
+    tagline: 'Five reels, twenty lines',
+    scene: (id) => (
+      <>
+        {glow(id, 160, 52, 124, '#a7f3d0', 0.5)}
+
+        {/* The temple face behind the reels. */}
+        <path d="M 160 22 L 288 74 H 32 Z" fill="#065f46" fillOpacity="0.75" />
+        <rect x="34" y="74" width="252" height="96" rx="10" fill="#064e3b" fillOpacity="0.6" />
+
+        {/* Five narrow reels, as the machine actually has. */}
+        {[0, 1, 2, 3, 4].map((reel) => (
+          <rect
+            key={reel}
+            x={46 + reel * 46}
+            y="84"
+            width="38"
+            height="76"
+            rx="7"
+            fill="#fff"
+            fillOpacity="0.12"
+          />
+        ))}
+
+        {/* Several lines lit at once — the point of twenty of them. */}
+        <path d="M 42 110 H 278" stroke="#6ee7b7" strokeOpacity="0.6" strokeWidth="2" />
+        <path d="M 42 134 H 278" stroke="#6ee7b7" strokeOpacity="0.4" strokeWidth="2" />
+        <path
+          d="M 42 96 L 160 150 L 278 96"
+          stroke="#fcd34d"
+          strokeOpacity="0.5"
+          strokeWidth="2"
+          fill="none"
+        />
+
+        {/* A stone idol on the middle reel, and coins either side. */}
+        <g transform="translate(160 122)">
+          <rect x="-15" y="-22" width="30" height="44" rx="7" fill="#d6d3d1" />
+          <circle cy="-9" r="8" fill="#a8a29e" />
+          <path d="M -15 6 H 15" stroke="#a8a29e" strokeWidth="3" />
+        </g>
+        {[69, 251].map((cx) => (
+          <g key={cx} transform={`translate(${cx} 122)`}>
+            <circle r="15" fill="#fbbf24" />
+            <circle r="9" fill="none" stroke="#b45309" strokeWidth="2.5" />
+          </g>
+        ))}
+      </>
+    ),
+  },
+
+  'neon-777': {
+    wash: ['#2e1065', '#ec4899'],
+    tagline: 'Rare, and large when it lands',
+    scene: (id) => (
+      <>
+        {glow(id, 160, 70, 130, '#f0abfc', 0.55)}
+
+        {/* A neon-tubed cabinet: double stroke, bright on dark. */}
+        <rect x="40" y="34" width="240" height="132" rx="18" fill="#1e1b4b" fillOpacity="0.72" />
+        <rect
+          x="40"
+          y="34"
+          width="240"
+          height="132"
+          rx="18"
+          fill="none"
+          stroke="#f472b6"
+          strokeWidth="3"
+        />
+        <rect
+          x="48"
+          y="42"
+          width="224"
+          height="116"
+          rx="13"
+          fill="none"
+          stroke="#22d3ee"
+          strokeOpacity="0.65"
+          strokeWidth="2"
+        />
+
+        {/* The three sevens the cabinet is named for, in neon. */}
+        {[0, 1, 2].map((at) => (
+          <g key={at} transform={`translate(${94 + at * 66} 100)`}>
+            <circle r="29" fill="#4c1d95" />
+            <circle r="29" fill="none" stroke="#22d3ee" strokeOpacity="0.75" strokeWidth="2.5" />
+            <text
+              x="0"
+              y="13"
+              textAnchor="middle"
+              fontSize="38"
+              fontWeight="800"
+              fill="#f0abfc"
+              fontFamily="system-ui, sans-serif"
+            >
+              7
+            </text>
+          </g>
+        ))}
+      </>
+    ),
+  },
+
   hilo: {
     wash: ['#1e1b4b', '#7e22ce'],
     tagline: 'Higher, lower, or dead on',
@@ -791,15 +982,45 @@ const COVERS: Record<GameKey, Cover> = {
         {/* The card already face up. */}
         <g transform="translate(112 96) rotate(-9)">
           <rect x="-40" y="-56" width="80" height="112" rx="10" fill="#f8fafc" />
-          <text x="-26" y="-28" fontSize="26" fontWeight="800" fill="#be123c" fontFamily="system-ui, sans-serif">7</text>
-          <text x="-26" y="-6" fontSize="20" fill="#be123c" fontFamily="system-ui, sans-serif">&#9830;</text>
-          <text x="0" y="22" textAnchor="middle" fontSize="44" fill="#be123c" fontFamily="system-ui, sans-serif">&#9830;</text>
+          <text
+            x="-26"
+            y="-28"
+            fontSize="26"
+            fontWeight="800"
+            fill="#be123c"
+            fontFamily="system-ui, sans-serif"
+          >
+            7
+          </text>
+          <text x="-26" y="-6" fontSize="20" fill="#be123c" fontFamily="system-ui, sans-serif">
+            &#9830;
+          </text>
+          <text
+            x="0"
+            y="22"
+            textAnchor="middle"
+            fontSize="44"
+            fill="#be123c"
+            fontFamily="system-ui, sans-serif"
+          >
+            &#9830;
+          </text>
         </g>
 
         {/* The one still face down, with the call written over it. */}
         <g transform="translate(206 92) rotate(7)">
           <rect x="-40" y="-56" width="80" height="112" rx="10" fill="#4c1d95" />
-          <rect x="-32" y="-48" width="64" height="96" rx="7" fill="none" stroke="#f0b90b" strokeWidth="2" strokeOpacity="0.7" />
+          <rect
+            x="-32"
+            y="-48"
+            width="64"
+            height="96"
+            rx="7"
+            fill="none"
+            stroke="#f0b90b"
+            strokeWidth="2"
+            strokeOpacity="0.7"
+          />
           <path d="M0 -26 L16 -6 L-16 -6 Z" fill="#34d399" />
           <path d="M0 26 L16 6 L-16 6 Z" fill="#fb7185" />
         </g>
@@ -851,7 +1072,10 @@ const COVERS: Record<GameKey, Cover> = {
           [170, 142, -7, '#f0b90b', '\u2691'],
           [242, 134, 12, '#fcd34d', '\u263a'],
         ].map(([x, y, rotate, colour, glyph]) => (
-          <g key={`${id}-${String(x)}-${String(y)}`} transform={`translate(${String(x)} ${String(y)}) rotate(${String(rotate)})`}>
+          <g
+            key={`${id}-${String(x)}-${String(y)}`}
+            transform={`translate(${String(x)} ${String(y)}) rotate(${String(rotate)})`}
+          >
             <rect x="-27" y="-27" width="54" height="54" rx="13" fill="#faf5ff" />
             <rect x="-27" y="-27" width="54" height="54" rx="13" fill="#000" fillOpacity="0.06" />
             <text
@@ -881,6 +1105,8 @@ const COVERS: Record<GameKey, Cover> = {
  */
 const BUNDLED: Partial<Record<GameKey, { tile: string; banner: string }>> = {
   fortune: { tile: '/art/fortune-tile.jpg', banner: '/art/fortune-banner.jpg' },
+  tower: { tile: '/art/tower-tile.jpg', banner: '/art/tower-banner.jpg' },
+  lucky7: { tile: '/art/lucky7-tile.jpg', banner: '/art/lucky7-banner.jpg' },
 };
 
 export function gameTagline(game: string): string | null {

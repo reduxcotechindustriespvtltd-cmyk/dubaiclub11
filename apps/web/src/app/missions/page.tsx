@@ -7,7 +7,7 @@ import type { WalletSummary } from '@gamezone/shared';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { play } from '@/lib/feedback';
-import { formatCoins, formatWait } from '@/lib/format';
+import { formatRupees, formatWait } from '@/lib/format';
 import { useAuthSheet } from '@/components/auth-sheet';
 import { Donut, GradientHeader, IconTile } from '@/components/gradient-header';
 
@@ -16,7 +16,7 @@ interface Mission {
   title: string;
   description: string;
   cadence: 'DAILY' | 'WEEKLY' | 'ONE_OFF';
-  rewardCoins: string;
+  rewardRupees: string;
   target: number;
   progress: number;
   complete: boolean;
@@ -26,7 +26,7 @@ interface Mission {
 interface Referrals {
   referralCode: string;
   totalReferred: number;
-  coinsEarned: string;
+  RupeesEarned: string;
   referrals: Array<{ username: string; joinedAt: string }>;
 }
 
@@ -80,7 +80,7 @@ export default function ActivityPage() {
       });
       setBalance(result.balance);
       play('win');
-      setMessage(`+${formatCoins(result.reward)} coins`);
+      setMessage(`+${formatRupees(result.reward)} Rupees`);
       await load();
     } catch (cause) {
       setMessage(cause instanceof Error ? cause.message : 'Could not claim that');
@@ -89,12 +89,12 @@ export default function ActivityPage() {
 
   const claimed = missions.filter((mission) => mission.claimed).length;
   const ready = missions.filter((mission) => mission.complete && !mission.claimed);
-  const waiting = ready.reduce((total, mission) => total + Number(mission.rewardCoins), 0);
+  const waiting = ready.reduce((total, mission) => total + Number(mission.rewardRupees), 0);
   // Everything still unclaimed, whether or not it is finished: what the board is worth
   // to this player if they work through it.
   const onOffer = missions
     .filter((mission) => !mission.claimed)
-    .reduce((total, mission) => total + Number(mission.rewardCoins), 0);
+    .reduce((total, mission) => total + Number(mission.rewardRupees), 0);
   const percent = missions.length > 0 ? (claimed / missions.length) * 100 : 0;
 
   return (
@@ -111,7 +111,7 @@ export default function ActivityPage() {
 
             <div className="mt-5 grid grid-cols-2 divide-x divide-white/25">
               <div>
-                <p className="text-xl font-bold tabular">{formatCoins(String(waiting))}</p>
+                <p className="text-xl font-bold tabular">{formatRupees(String(waiting))}</p>
                 <p className="text-[13px] text-white/80">Waiting to claim</p>
               </div>
               <div>
@@ -123,7 +123,7 @@ export default function ActivityPage() {
         ) : (
           <div className="pt-5 text-center">
             <p className="text-sm text-white/90">
-              Everything here pays coins. Nothing here costs anything.
+              Everything here pays Rupees. Nothing here costs anything.
             </p>
             <button
               type="button"
@@ -142,8 +142,8 @@ export default function ActivityPage() {
             <Donut
               percent={percent}
               colour="rgb(var(--brand))"
-              value={formatCoins(String(onOffer))}
-              label="Coins still on offer"
+              value={formatRupees(String(onOffer))}
+              label="Rupees still on offer"
             />
             <div className="min-w-0 flex-1 space-y-1.5 text-[13px] text-ink-muted">
               <p>
@@ -170,11 +170,11 @@ export default function ActivityPage() {
         <InfoCard
           tone="from-[#ede9fe] to-[#ddd6fe]"
           icon={<Gift className="h-10 w-10 text-brand" />}
-          title="Daily reward"
+          title="Deposit Money"
           body={
             wallet
-              ? `${formatCoins(wallet.rewards.daily)} coins once a day, free.`
-              : 'Free coins once a day, every day.'
+              ? `${formatRupees(wallet.rewards.daily)} Rupees once a day, free.`
+              : 'Free Rupees once a day, every day.'
           }
           footer={
             wallet?.dailyRewardAvailableAt
@@ -189,10 +189,10 @@ export default function ActivityPage() {
           title="Top-up faucet"
           body={
             wallet
-              ? `${formatCoins(wallet.rewards.faucet)} coins when you drop below ${formatCoins(
+              ? `${formatRupees(wallet.rewards.faucet)} Rupees when you drop below ${formatRupees(
                   wallet.rewards.faucetBelowBalance,
                 )}.`
-              : 'A top-up when you are nearly out of coins.'
+              : 'A top-up when you are nearly out of Rupees.'
           }
           footer="Hourly"
           href="/wallet"
@@ -306,7 +306,7 @@ function MissionCard({ mission, onClaim }: { mission: Mission; onClaim: () => vo
           <div className="flex items-start justify-between gap-3">
             <h3 className="text-[15px] font-extrabold leading-tight">{mission.title}</h3>
             <span className="shrink-0 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-bold text-brand">
-              +{formatCoins(mission.rewardCoins)}
+              +{formatRupees(mission.rewardRupees)}
             </span>
           </div>
           <p className="mt-0.5 text-[13px] leading-snug text-ink-muted">{mission.description}</p>
@@ -363,11 +363,11 @@ function ReferralCard({
         >
           <p className="text-lg font-extrabold">
             {wallet
-              ? `${formatCoins(wallet.rewards.referral)} coins per friend`
-              : 'Coins for every friend who joins'}
+              ? `${formatRupees(wallet.rewards.referral)} Rupees per friend`
+              : 'Rupees for every friend who joins'}
           </p>
           <p className="mt-1 text-sm text-white/90">
-            They get a bonus too. Coins only — nothing here converts to money.
+            They get a bonus too. Rupees only — nothing here converts to money.
           </p>
         </div>
 
@@ -399,9 +399,9 @@ function ReferralCard({
               <p className="text-xl font-extrabold tabular">{referrals.totalReferred}</p>
             </div>
             <div className="rounded-lg bg-surface-sunken p-3">
-              <p className="label-muted">Coins earned</p>
+              <p className="label-muted">Rupees earned</p>
               <p className="text-xl font-extrabold tabular text-brand">
-                {formatCoins(referrals.coinsEarned)}
+                {formatRupees(referrals.RupeesEarned)}
               </p>
             </div>
           </div>

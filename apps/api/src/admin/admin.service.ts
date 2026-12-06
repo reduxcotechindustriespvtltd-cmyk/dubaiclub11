@@ -5,7 +5,7 @@ import { LedgerService } from '../wallet/ledger.service';
 import { EconomyService } from '../common/economy.service';
 import { GameConfigService } from '../games/game-config.service';
 import { AuditContext, AuditService } from './audit.service';
-import { AdjustCoinsDto, BlockUserDto, SetConfigDto, SetEconomyDto, UpdateGameDto } from './dto/admin.dto';
+import { AdjustRupeesDto, BlockUserDto, SetConfigDto, SetEconomyDto, UpdateGameDto } from './dto/admin.dto';
 
 @Injectable()
 export class AdminService {
@@ -66,7 +66,7 @@ export class AdminService {
     return {
       window: { from: from.toISOString(), to: to.toISOString() },
       users: { total: totalUsers, new: newUsers, playedInWindow: activeUsers },
-      coins: {
+      Rupees: {
         issuedAsBonuses: (issued._sum.amount ?? 0n).toString(),
         wagered: staked.toString(),
         won: paid.toString(),
@@ -307,13 +307,13 @@ export class AdminService {
   }
 
   /**
-   * Credits or debits a player's coins with a mandatory reason.
+   * Credits or debits a player's Rupees with a mandatory reason.
    *
-   * This is the only way an admin can move coins, it writes a normal ADMIN_ADJUST ledger
+   * This is the only way an admin can move Rupees, it writes a normal ADMIN_ADJUST ledger
    * entry like any other movement, and it is audited in the same transaction. There are no
-   * payment or cash-value fields here because coins have none.
+   * payment or cash-value fields here because Rupees have none.
    */
-  async adjustCoins(userId: string, dto: AdjustCoinsDto, context: AuditContext) {
+  async adjustRupees(userId: string, dto: AdjustRupeesDto, context: AuditContext) {
     const delta = BigInt(dto.amount);
     if (delta === 0n) throw new BadRequestException('An adjustment of zero does nothing');
 
@@ -338,7 +338,7 @@ export class AdminService {
       await this.audit.record(
         {
           ...context,
-          action: 'user.coins.adjust',
+          action: 'user.Rupees.adjust',
           entityType: 'User',
           entityId: userId,
           before: { balance: before.balance.toString() },

@@ -130,7 +130,7 @@ export default function ContentPage() {
               <Card title="Create or update a page">
                 <Typography.Paragraph type="secondary">
                   Terms, Privacy, game rules and the fairness explanation. The Terms must keep the
-                  notice about what coins are.
+                  notice about what Rupees are.
                 </Typography.Paragraph>
                 <Form
                   layout="vertical"

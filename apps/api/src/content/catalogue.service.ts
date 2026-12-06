@@ -183,7 +183,13 @@ const HREF: Record<string, string> = {
   'andar-bahar': '/games/andar-bahar',
   'dragon-tiger': '/games/dragon-tiger',
   lucky7: '/games/lucky7',
+  hilo: '/games/hilo',
+  coinflip: '/games/coinflip',
+  'jhandi-munda': '/games/jhandi-munda',
   'desert-gold': '/games/desert-gold',
+  'fruit-blast': '/games/fruit-blast',
+  'temple-riches': '/games/temple-riches',
+  'neon-777': '/games/neon-777',
 };
 
 /**

@@ -50,7 +50,13 @@ export class AuthController {
   @Public()
   @Post('refresh')
   @HttpCode(200)
-  @Throttle({ default: { limit: 60, ttl: 900_000 } })
+  // Unlike login, this guesses nothing: it presents a cookie that is either a live
+  // token or not, and a replayed one already revokes the whole family. The limit is
+  // only here to cap the cost of a flood, so it has to sit well above honest traffic —
+  // every reload, every new tab and every app resume spends one, and a mobile network
+  // or an office puts hundreds of players behind a single address. The old 60 per
+  // quarter hour was below that, which signed real players out mid-session.
+  @Throttle({ default: { limit: 600, ttl: 900_000 } })
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const presented = (req.cookies?.[REFRESH_COOKIE] as string | undefined) ?? '';
     const { user, tokens } = await this.auth.refresh(presented, contextOf(req));

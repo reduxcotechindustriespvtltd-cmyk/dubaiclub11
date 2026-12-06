@@ -14,11 +14,11 @@ export const COINFLIP_RTP = 0.99;
 
 export const MAX_STREAK = 12;
 
-export type CoinSide = 'HEADS' | 'TAILS';
+export type Rupeeside = 'HEADS' | 'TAILS';
 
 export interface CoinflipResult {
   /** Every flip of the round, in order, whether or not the streak survived. */
-  flips: CoinSide[];
+  flips: Rupeeside[];
   /** How many flips matched the call before the first one that did not. */
   matched: number;
   won: boolean;
@@ -47,10 +47,10 @@ export function coinflipRtp(streak: number, rtp = COINFLIP_RTP): number {
  * Flips the whole streak, not just up to the first miss. Showing every flip costs
  * nothing and means the player can check the published seeds against what they saw.
  */
-export function coinflipFlip(seeds: SeedTriple, call: CoinSide, streak: number): CoinflipResult {
+export function coinflipFlip(seeds: SeedTriple, call: Rupeeside, streak: number): CoinflipResult {
   assertStreak(streak);
   const stream = floatStream(seeds.serverSeed, seeds.clientSeed, seeds.nonce);
-  const flips: CoinSide[] = [];
+  const flips: Rupeeside[] = [];
   for (let i = 0; i < streak; i += 1) {
     flips.push((stream.next().value as number) < 0.5 ? 'HEADS' : 'TAILS');
   }

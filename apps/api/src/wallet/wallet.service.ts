@@ -64,7 +64,7 @@ export class WalletService {
   }
 
   /**
-   * Daily reward. The idempotency key contains the UTC day, so a double-tap or a retried
+   * Deposit Money. The idempotency key contains the UTC day, so a double-tap or a retried
    * request on the same day returns the same ledger entry instead of paying twice.
    */
   async claimDaily(userId: string, now = new Date()): Promise<{ amount: bigint; balance: bigint }> {
@@ -77,7 +77,7 @@ export class WalletService {
       });
       if (!user) throw new NotFoundException('User not found');
       if (user.lastDailyClaim !== null && dayKey(user.lastDailyClaim) === dayKey(now)) {
-        throw new BadRequestException('Daily reward already claimed today');
+        throw new BadRequestException('Deposit Money already claimed today');
       }
 
       const entry = await this.ledger.apply(tx, {
@@ -93,7 +93,7 @@ export class WalletService {
   }
 
   /**
-   * Hourly faucet. It only tops up a player who is nearly out of coins, so it tops a
+   * Hourly faucet. It only tops up a player who is nearly out of Rupees, so it tops a
    * player back up rather than acting as an income stream.
    */
   async claimFaucet(userId: string, now = new Date()): Promise<{ amount: bigint; balance: bigint }> {
@@ -109,7 +109,7 @@ export class WalletService {
       if (!user) throw new NotFoundException('User not found');
       if (user.balance >= threshold) {
         throw new BadRequestException(
-          `The free coin top-up is only available below ${threshold} coins`,
+          `The free coin top-up is only available below ${threshold} Rupees`,
         );
       }
       if (

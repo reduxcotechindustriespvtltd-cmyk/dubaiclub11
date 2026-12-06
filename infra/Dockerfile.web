@@ -16,8 +16,12 @@ COPY tsconfig.base.json ./
 # NEXT_PUBLIC_* values are inlined at build time, so they are build args, not runtime env.
 ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_SOCKET_URL
+ARG NEXT_PUBLIC_UPI_ID
+ARG NEXT_PUBLIC_UPI_NAME
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_SOCKET_URL=$NEXT_PUBLIC_SOCKET_URL
+ENV NEXT_PUBLIC_UPI_ID=$NEXT_PUBLIC_UPI_ID
+ENV NEXT_PUBLIC_UPI_NAME=$NEXT_PUBLIC_UPI_NAME
 RUN pnpm --filter @gamezone/shared build \
  && pnpm --filter @gamezone/game-math build \
  && pnpm --filter @gamezone/web build

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { isBareRoute } from '@/lib/chrome';
+import { hasOwnActionBar, hidesBottomNav, isBareRoute } from '@/lib/chrome';
 import { COIN_NOTICE } from '@gamezone/shared';
 
 const LINKS = [
@@ -22,11 +22,19 @@ export function SiteFooter() {
 
   return (
     <footer
-      className="mt-8 border-t border-line px-4 pt-6 text-xs text-ink-muted
-                 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]"
+      // The deep bottom padding is room for whatever is pinned to the bottom of the
+      // viewport: the tab bar, or a screen's own action bar, which is taller. With
+      // neither, it is just a hole under the last link, so it shrinks to normal spacing.
+      className={`mt-8 border-t border-line px-4 pt-6 text-xs text-ink-muted ${
+        hasOwnActionBar(pathname)
+          ? 'pb-[calc(10rem+env(safe-area-inset-bottom,0px))]'
+          : hidesBottomNav(pathname)
+            ? 'pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]'
+            : 'pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]'
+      }`}
     >
       {/* Required notice. It appears here, on the signup screen and in the Terms. */}
-      <p className="mb-3 leading-relaxed">{COIN_NOTICE}</p>
+      {/* <p className="mb-3 leading-relaxed">{COIN_NOTICE}</p> */}
       <p className="mb-3 font-semibold">You must be 18 or older to play.</p>
       <nav className="flex flex-wrap gap-x-4 gap-y-2">
         {LINKS.map((link) => (

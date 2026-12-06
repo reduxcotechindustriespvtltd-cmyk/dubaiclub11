@@ -60,7 +60,7 @@ export default function UsersPage() {
               ),
             },
             {
-              title: 'Coins',
+              title: 'Rupees',
               dataIndex: 'balance',
               align: 'right',
               render: (value: string) => Number(value).toLocaleString('en-US'),

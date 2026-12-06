@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
@@ -85,7 +85,7 @@ export default function DragonTigerPage() {
           <Stat label="Pays" value={`${(rules?.multipliers[pick] ?? 0).toFixed(2)}×`} />
           <Stat
             label="To win"
-            value={formatCoins(
+            value={formatRupees(
               BigInt(Math.floor(Number(amount) * (rules?.multipliers[pick] ?? 0))),
             )}
           />
@@ -108,13 +108,13 @@ export default function DragonTigerPage() {
           onClick={() => void play({ amount: amount.toString(), pick })}
           className="btn-primary w-full py-4"
         >
-          Deal {formatCoins(amount)} on {pick.toLowerCase()}
+          Deal {formatRupees(amount)} on {pick.toLowerCase()}
         </ActionButton>
 
         {winner ? (
           <Outcome tone={won ? 'win' : 'loss'}>
             {won
-              ? `${winner.toLowerCase()} — won ${formatCoins(result?.payout ?? '0')}`
+              ? `${winner.toLowerCase()} — won ${formatRupees(result?.payout ?? '0')}`
               : `${winner.toLowerCase()} took the hand`}
           </Outcome>
         ) : null}

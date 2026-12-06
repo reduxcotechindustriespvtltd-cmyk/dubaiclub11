@@ -24,7 +24,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { ReferralsService } from '../missions/referrals.service';
 import { AdminGuard, AllowDuringEnrolment, RequireRole, type AdminRequest } from './admin.guard';
 import {
-  AdjustCoinsDto,
+  AdjustRupeesDto,
   AdminLoginDto,
   AdminReasonDto,
   AnnouncementDto,
@@ -164,11 +164,11 @@ export class AdminController {
     return this.admin.setBlocked(id, dto, contextOf(req));
   }
 
-  @Post('users/:id/coins')
+  @Post('users/:id/Rupees')
   @HttpCode(200)
   @RequireRole(AdminRole.SUPPORT)
-  adjust(@Param('id') id: string, @Body() dto: AdjustCoinsDto, @Req() req: AdminRequest) {
-    return this.admin.adjustCoins(id, dto, contextOf(req));
+  adjust(@Param('id') id: string, @Body() dto: AdjustRupeesDto, @Req() req: AdminRequest) {
+    return this.admin.adjustRupees(id, dto, contextOf(req));
   }
 
   @Get('abuse/multi-accounts')

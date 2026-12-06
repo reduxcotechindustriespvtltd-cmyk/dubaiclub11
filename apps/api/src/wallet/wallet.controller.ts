@@ -7,8 +7,8 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 /**
- * The wallet has exactly four operations: look at your coins, see where they came from,
- * and claim the two free top-ups. There is no deposit or withdrawal route, by design.
+ * The wallet has exactly four operations: look at your Rupees, see where they came from,
+ * and claim the two Withdraw Moneys. There is no deposit or withdrawal route, by design.
  */
 @Controller('wallet')
 @UseGuards(JwtAuthGuard)

@@ -145,11 +145,34 @@ export class OriginalsController {
     return this.originals.lucky7(user.id, BigInt(dto.amount), dto.pick);
   }
 
+  // One cabinet per route. The machine a spin is settled on comes from the route, never
+  // from the body, so a request cannot pick a paytable to be paid against.
   @Post('desert-gold')
   @HttpCode(200)
   @Throttle(BET_THROTTLE)
   slot(@CurrentUser() user: { id: string }, @Body() dto: SlotBetDto) {
-    return this.originals.slot(user.id, BigInt(dto.amount));
+    return this.originals.slot(user.id, 'SLOT', BigInt(dto.amount));
+  }
+
+  @Post('fruit-blast')
+  @HttpCode(200)
+  @Throttle(BET_THROTTLE)
+  fruitBlast(@CurrentUser() user: { id: string }, @Body() dto: SlotBetDto) {
+    return this.originals.slot(user.id, 'SLOT_FRUIT', BigInt(dto.amount));
+  }
+
+  @Post('temple-riches')
+  @HttpCode(200)
+  @Throttle(BET_THROTTLE)
+  templeRiches(@CurrentUser() user: { id: string }, @Body() dto: SlotBetDto) {
+    return this.originals.slot(user.id, 'SLOT_TEMPLE', BigInt(dto.amount));
+  }
+
+  @Post('neon-777')
+  @HttpCode(200)
+  @Throttle(BET_THROTTLE)
+  neon777(@CurrentUser() user: { id: string }, @Body() dto: SlotBetDto) {
+    return this.originals.slot(user.id, 'SLOT_NEON', BigInt(dto.amount));
   }
 
   @Post('hilo')

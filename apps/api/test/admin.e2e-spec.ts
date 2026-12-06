@@ -147,11 +147,11 @@ describe('admin', () => {
   });
 
   describe('coin adjustments', () => {
-    it('moves coins through the ledger and records who and why', async () => {
+    it('moves Rupees through the ledger and records who and why', async () => {
       const operator = await makeAdmin('ops@test.local', true);
       const player = await createPlayer(prisma, 1_000n);
 
-      const result = await admin.adjustCoins(
+      const result = await admin.adjustRupees(
         player.id,
         { amount: '250', reason: 'Goodwill after a failed round' },
         { ...context, adminId: operator.id },
@@ -168,17 +168,17 @@ describe('admin', () => {
       expect(entry.reason).toBe('Goodwill after a failed round');
       expect(entry.createdById).toBe(operator.id);
 
-      const log = await audit.list({ entityId: player.id, action: 'user.coins.adjust' });
+      const log = await audit.list({ entityId: player.id, action: 'user.Rupees.adjust' });
       expect(log[0]?.before).toEqual({ balance: '1000' });
       expect(log[0]?.after).toEqual({ balance: '1250' });
     });
 
-    it('can take coins back, but never below zero', async () => {
+    it('can take Rupees back, but never below zero', async () => {
       const operator = await makeAdmin('clawback@test.local', true);
       const player = await createPlayer(prisma, 100n);
 
       await expect(
-        admin.adjustCoins(
+        admin.adjustRupees(
           player.id,
           { amount: '-500', reason: 'Reversing a duplicated reward' },
           { ...context, adminId: operator.id },
@@ -191,7 +191,7 @@ describe('admin', () => {
     it('refuses an adjustment of zero', async () => {
       const player = await createPlayer(prisma, 100n);
       await expect(
-        admin.adjustCoins(player.id, { amount: '0', reason: 'does nothing at all' }, context),
+        admin.adjustRupees(player.id, { amount: '0', reason: 'does nothing at all' }, context),
       ).rejects.toThrow(/does nothing/);
     });
 
@@ -200,7 +200,7 @@ describe('admin', () => {
       const player = await createPlayer(prisma, 10n);
 
       await admin
-        .adjustCoins(
+        .adjustRupees(
           player.id,
           { amount: '-999', reason: 'This one cannot succeed' },
           { ...context, adminId: operator.id },
@@ -594,7 +594,7 @@ describe('admin', () => {
     it('accepts a list, which is what the invite wheel is', async () => {
       // @IsObject() lived here and refuses arrays, so the one setting that is a list
       // could not be saved through the admin route at all.
-      expect(await errorsFor([{ coins: 50, weight: 30 }])).toEqual([]);
+      expect(await errorsFor([{ Rupees: 50, weight: 30 }])).toEqual([]);
     });
 
     it('still accepts an object, which every other setting is', async () => {
@@ -609,8 +609,8 @@ describe('admin', () => {
 
     it('reads a saved wheel back as a wheel', async () => {
       const segments = [
-        { coins: 10, weight: 1, label: '10' },
-        { coins: 20, weight: 1, label: '20' },
+        { Rupees: 10, weight: 1, label: '10' },
+        { Rupees: 20, weight: 1, label: '20' },
       ];
       await admin.setConfig(
         { game: 'wheel', key: 'segments', value: segments, note: 'Test wheel' },
@@ -623,14 +623,14 @@ describe('admin', () => {
 
     it('falls back to the default rather than running a broken wheel', async () => {
       await admin.setConfig(
-        { game: 'wheel', key: 'segments', value: [{ coins: -5, weight: 0 }], note: 'Broken' },
+        { game: 'wheel', key: 'segments', value: [{ Rupees: -5, weight: 0 }], note: 'Broken' },
         { adminId: null, ip: '::1' },
       );
 
       const config = new GameConfigService(prisma as unknown as PrismaService);
       const wheel = await config.wheelSegments();
       expect(wheel.length).toBeGreaterThan(1);
-      expect(wheel.every((segment) => segment.coins >= 0 && segment.weight > 0)).toBe(true);
+      expect(wheel.every((segment) => segment.Rupees >= 0 && segment.weight > 0)).toBe(true);
     });
   });
 });

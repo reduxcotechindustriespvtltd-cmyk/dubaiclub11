@@ -20,14 +20,14 @@ describe('missions, referrals and leaderboards', () => {
   async function mission(slug: string, rule: object, reward: bigint, cadence: 'DAILY' | 'WEEKLY' | 'ONE_OFF') {
     return prisma.mission.upsert({
       where: { slug },
-      update: { rule, rewardCoins: reward, cadence, enabled: true },
+      update: { rule, rewardRupees: reward, cadence, enabled: true },
       create: {
         slug,
         title: slug,
         description: slug,
         cadence,
         rule,
-        rewardCoins: reward,
+        rewardRupees: reward,
       },
     });
   }
@@ -172,13 +172,13 @@ describe('missions, referrals and leaderboards', () => {
 
       const summary = await referrals.summary(referrer.id);
       expect(summary.totalReferred).toBe(1);
-      expect(summary.coinsEarned).toBe('500');
+      expect(summary.RupeesEarned).toBe('500');
       expect(summary.referrals[0]?.username).toBe(invited.username);
     });
   });
 
   describe('leaderboards', () => {
-    it('ranks by coins won and ignores bonuses', async () => {
+    it('ranks by Rupees won and ignores bonuses', async () => {
       await prisma.ledgerEntry.deleteMany({ where: { type: 'WIN' } });
 
       const big = await createPlayer(prisma, 0n);
@@ -204,7 +204,7 @@ describe('missions, referrals and leaderboards', () => {
 
       const top = await leaderboard.top('daily', 10);
       expect(top[0]?.username).toBe(big.username);
-      expect(top[0]?.coinsWon).toBe('5000');
+      expect(top[0]?.RupeesWon).toBe('5000');
       expect(top[1]?.username).toBe(small.username);
       expect(top.map((row) => row.username)).not.toContain(bonusOnly.username);
     });
@@ -230,7 +230,7 @@ describe('missions, referrals and leaderboards', () => {
       const player = await createPlayer(prisma, 0n);
       expect(await leaderboard.positionOf(player.id, 'daily')).toEqual({
         rank: null,
-        coinsWon: '0',
+        RupeesWon: '0',
       });
 
       await prisma.ledgerEntry.create({
@@ -244,7 +244,7 @@ describe('missions, referrals and leaderboards', () => {
       });
 
       const position = await leaderboard.positionOf(player.id, 'daily');
-      expect(position.coinsWon).toBe('2000');
+      expect(position.RupeesWon).toBe('2000');
       expect(position.rank).toBeGreaterThan(0);
     });
   });

@@ -90,7 +90,7 @@ export class ColourService {
 
     if (input.amount < limits.minBet || input.amount > limits.maxBet) {
       throw new BadRequestException(
-        `Bets must be between ${limits.minBet} and ${limits.maxBet} coins`,
+        `Bets must be between ${limits.minBet} and ${limits.maxBet} Rupees`,
       );
     }
     if (!(await this.gameConfig.isEnabled(`colour-${MODE_TO_SLUG[input.mode]}`))) {

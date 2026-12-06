@@ -19,7 +19,7 @@ export class LedgerExceptionFilter implements ExceptionFilter {
       response.status(400).json({
         statusCode: 400,
         error: 'INSUFFICIENT_BALANCE',
-        message: 'Not enough coins for that bet',
+        message: 'Not enough Rupees for that bet',
         balance: error.balance.toString(),
       });
       return;

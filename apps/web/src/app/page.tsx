@@ -19,7 +19,7 @@ import { COIN_NOTICE } from '@gamezone/shared';
 import { api } from '@/lib/api';
 import { assetUrl } from '@/lib/config';
 import { useAuth } from '@/lib/auth-context';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 import { GameCover, gameTagline } from '@/components/game-cover';
 import { useAuthSheet } from '@/components/auth-sheet';
 import { BannerCarousel, type Banner } from '@/components/banner-carousel';
@@ -54,7 +54,7 @@ interface LeaderRow {
   rank: number;
   username: string;
   displayName: string | null;
-  coinsWon: string;
+  RupeesWon: string;
 }
 
 /** What each section is called on screen; an unknown one shows its own name. */
@@ -133,12 +133,8 @@ export default function LobbyPage() {
 
       <Tagline />
       <AnnouncementBar announcement={announcements[0]} />
-      {banners.length > 0 ? (
         <BannerCarousel banners={banners} />
-      ) : (
-        <HouseBanner signedIn={signedIn} />
-      )}
-      {player ? <WalletStrip balance={player.balance} /> : null}
+      {/* {player ? <WalletStrip balance={player.balance} /> : null} */}
       <QuickTiles />
       <CategoryStrip sections={sections} active={category} onChange={setCategory} />
 
@@ -214,7 +210,7 @@ function AnnouncementBar({ announcement }: { announcement?: Announcement }) {
       <p className="min-w-0 flex-1 truncate text-ink-muted">
         {announcement
           ? `${announcement.title} — ${announcement.body}`
-          : 'Coins are free here: a signup bonus, a daily reward, missions and referrals.'}
+          : 'Rupees are free here: a signup bonus, a Deposit Money, missions and referrals.'}
       </p>
       <Link href="/notifications" aria-label="Notifications" className="relative shrink-0">
         <Mail className="h-5 w-5 text-ink-muted" />
@@ -227,23 +223,23 @@ function AnnouncementBar({ announcement }: { announcement?: Announcement }) {
 }
 
 /** Shown when no banner has been uploaded: our own promotion, in words we can stand behind. */
-/** The balance and the two routes to more coins, for somebody already signed in. */
-function WalletStrip({ balance }: { balance: string }) {
-  return (
-    <section className="mx-4 flex items-center gap-2.5 rounded-xl bg-surface-raised p-4">
-      <div className="min-w-0 flex-1">
-        <p className="label-muted">Wallet balance</p>
-        <p className="truncate text-2xl font-extrabold tabular">{formatCoins(balance)}</p>
-      </div>
-      <Link href="/wallet" className="btn-secondary shrink-0 px-4 py-2.5 text-sm">
-        Free coins
-      </Link>
-      <Link href="/wheel" className="btn-primary shrink-0 px-4 py-2.5 text-sm">
-        Spin
-      </Link>
-    </section>
-  );
-}
+/** The balance and the two routes to more Rupees, for somebody already signed in. */
+// function WalletStrip({ balance }: { balance: string }) {
+//   return (
+//     <section className="mx-4 flex items-center gap-2.5 rounded-xl bg-surface-raised p-4">
+//       <div className="min-w-0 flex-1">
+//         <p className="label-muted">Wallet balance</p>
+//         <p className="truncate text-2xl font-extrabold tabular">{formatRupees(balance)}</p>
+//       </div>
+//       <Link href="/wallet" className="btn-secondary shrink-0 px-4 py-2.5 text-sm">
+//         Free Rupees
+//       </Link>
+//       <Link href="/wheel" className="btn-primary shrink-0 px-4 py-2.5 text-sm">
+//         Spin
+//       </Link>
+//     </section>
+//   );
+// }
 
 /**
  * The brand line.
@@ -281,13 +277,13 @@ function HouseBanner({ signedIn }: { signedIn: boolean }) {
           Free to play
         </p>
         <p className="mt-1 text-2xl font-extrabold leading-tight drop-shadow">
-          1,000 coins to start
+          1,000 Rupees to start
         </p>
         <p className="mt-1 text-sm text-white/90">
           Then 200 more every day, plus missions and referrals.
         </p>
         <span className="mt-3 inline-block rounded-full bg-white px-4 py-2 text-sm font-bold text-brand">
-          {signedIn ? 'Collect your coins' : 'Create an account'}
+          {signedIn ? 'Collect your Rupees' : 'Create an account'}
         </span>
         <Gift aria-hidden className="absolute -right-3 -top-3 h-28 w-28 text-white/15" />
       </Link>
@@ -500,7 +496,7 @@ function Winners({ leaders }: { leaders: LeaderRow[] | null }) {
         <div className="grid grid-cols-[1fr_1fr_auto] gap-3 border-b border-line px-4 py-3 text-sm font-bold">
           <span>Player</span>
           <span>Window</span>
-          <span className="text-right">Coins won</span>
+          <span className="text-right">Rupees won</span>
         </div>
         {leaders === null ? (
           <div className="space-y-2 p-3" aria-busy>
@@ -521,7 +517,7 @@ function Winners({ leaders }: { leaders: LeaderRow[] | null }) {
               <span className="min-w-0 truncate text-ink-muted">{row.displayName ?? row.username}</span>
               <span className="text-ink-muted">Today</span>
               <span className="text-right font-bold tabular text-brand">
-                {formatCoins(row.coinsWon)}
+                {formatRupees(row.RupeesWon)}
               </span>
             </div>
           ))
@@ -559,7 +555,7 @@ function Podium({ leaders }: { leaders: LeaderRow[] | null }) {
                   {step.row?.displayName ?? step.row?.username}
                 </p>
                 <p className="truncate text-[11px] font-bold tabular text-brand">
-                  {formatCoins(step.row?.coinsWon ?? '0')}
+                  {formatRupees(step.row?.RupeesWon ?? '0')}
                 </p>
               </div>
             </div>
@@ -577,7 +573,7 @@ function Podium({ leaders }: { leaders: LeaderRow[] | null }) {
                 {(row.displayName ?? row.username).slice(0, 1).toUpperCase()}
               </span>
               <span className="min-w-0 flex-1 truncate">{row.displayName ?? row.username}</span>
-              <span className="font-bold tabular text-brand">{formatCoins(row.coinsWon)}</span>
+              <span className="font-bold tabular text-brand">{formatRupees(row.RupeesWon)}</span>
             </li>
           ))}
         </ul>
@@ -597,7 +593,7 @@ function Blurb() {
           Dubai Club runs colour prediction, a crash game and five originals. Every result comes
           from a published algorithm you can recompute yourself on the verification page.
         </li>
-        <li>{COIN_NOTICE}</li>
+        {/* <li>{COIN_NOTICE}</li> */}
         <li className="font-semibold text-brand">
           You must be 18 or older to play. Play for fun, not as a way to earn.
         </li>

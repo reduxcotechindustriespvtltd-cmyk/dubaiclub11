@@ -30,6 +30,23 @@ export interface TowerShape {
   rows: number;
 }
 
+/**
+ * One slot cabinet, as the server describes it. Every machine answers in this shape, so
+ * one screen can render any of them: the grid, the lines and the paytable all come from
+ * here rather than from anything the page assumes about a particular machine.
+ */
+export interface SlotRules extends Limits {
+  name: string;
+  reels: number;
+  rows: number;
+  /** The fewest matching reels, from the left, that pay anything. */
+  minMatch: number;
+  symbols: string[];
+  lines: number[][];
+  paytable: number[][];
+  returnToPlayer: number;
+}
+
 export interface OriginalsRules {
   dice: Limits;
   mines: Limits & { ladders: Record<string, number[]> };
@@ -58,12 +75,10 @@ export interface OriginalsRules {
   };
   'dragon-tiger': Limits & { multipliers: Record<string, number> };
   lucky7: Limits & { multipliers: Record<string, number> };
-  'desert-gold': Limits & {
-    symbols: string[];
-    lines: number[][];
-    paytable: number[][];
-    returnToPlayer: number;
-  };
+  'desert-gold': SlotRules;
+  'fruit-blast': SlotRules;
+  'temple-riches': SlotRules;
+  'neon-777': SlotRules;
   /** One row per base rank: a pick with no cards behind it comes back as null. */
   hilo: Limits & {
     ranks: Array<{
@@ -96,6 +111,9 @@ const REVEALS: Partial<Record<keyof OriginalsRules, number>> = {
   fortune: 2_600,
   roulette: 2_600,
   'desert-gold': 1_400,
+  'fruit-blast': 1_400,
+  'temple-riches': 1_400,
+  'neon-777': 1_400,
   'andar-bahar': 1_200,
   'dragon-tiger': 700,
   lucky7: 700,
@@ -155,5 +173,13 @@ export function useOriginals<Game extends keyof OriginalsRules>(game: Game) {
     [game, setBalance],
   );
 
-  return { rules: rules?.[game] ?? null, allRules: rules, result, error, busy, play: bet, celebrate };
+  return {
+    rules: rules?.[game] ?? null,
+    allRules: rules,
+    result,
+    error,
+    busy,
+    play: bet,
+    celebrate,
+  };
 }

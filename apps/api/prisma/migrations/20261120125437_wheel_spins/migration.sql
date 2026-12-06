@@ -5,7 +5,7 @@ CREATE TABLE "WheelSpin" (
     "seedPairId" TEXT NOT NULL,
     "nonce" INTEGER NOT NULL,
     "segmentIndex" INTEGER NOT NULL,
-    "coins" BIGINT NOT NULL,
+    "Rupees" BIGINT NOT NULL,
     "serverSeedHash" TEXT NOT NULL,
     "clientSeed" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,

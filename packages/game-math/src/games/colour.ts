@@ -88,7 +88,7 @@ export function colourMultiplier(
 }
 
 /**
- * Payout in whole coins for a settled bet. Rounded down so the house never pays a
+ * Payout in whole Rupees for a settled bet. Rounded down so the house never pays a
  * fraction of a coin out of thin air; 0 means the bet lost.
  */
 export function colourPayout(

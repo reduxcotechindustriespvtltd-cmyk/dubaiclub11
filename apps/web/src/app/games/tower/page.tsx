@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
@@ -146,7 +146,7 @@ export default function TowerPage() {
           <Stat label="Pays" value={`${multiplier.toFixed(2)}×`} />
           <Stat
             label="To win"
-            value={formatCoins(BigInt(Math.floor(Number(amount) * multiplier)))}
+            value={formatRupees(BigInt(Math.floor(Number(amount) * multiplier)))}
           />
         </div>
 
@@ -176,14 +176,14 @@ export default function TowerPage() {
             onClick={() => void play({ amount: amount.toString(), difficulty, path })}
             className="btn-primary flex-1 py-3"
           >
-            Climb {path.length || ''} for {formatCoins(amount)}
+            Climb {path.length || ''} for {formatRupees(amount)}
           </ActionButton>
         </div>
 
         {layout ? (
           <Outcome tone={survived ? 'win' : 'loss'}>
             {survived
-              ? `Cleared ${cleared} rows — won ${formatCoins(result?.payout ?? '0')}`
+              ? `Cleared ${cleared} rows — won ${formatRupees(result?.payout ?? '0')}`
               : `An egg on row ${cleared + 1}`}
           </Outcome>
         ) : null}

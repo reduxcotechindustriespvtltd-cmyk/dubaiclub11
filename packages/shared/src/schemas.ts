@@ -39,7 +39,7 @@ export const placeColourBetSchema = z.object({
   mode: z.enum(COLOUR_MODE_SLUGS),
   period: z.string().regex(/^\d{8}(30S|01M|03M|05M)\d{4}$/),
   pick: colourPickSchema,
-  /** Coins are integers; the client sends a string so large values survive JSON. */
+  /** Rupees are integers; the client sends a string so large values survive JSON. */
   amount: z.string().regex(/^\d+$/),
 });
 

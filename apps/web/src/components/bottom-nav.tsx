@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { isBareRoute } from '@/lib/chrome';
+import { hidesBottomNav } from '@/lib/chrome';
 import { Gift, House, Target, UserRound } from 'lucide-react';
 import { WheelBadge } from './wheel-art';
 import { useAuth } from '@/lib/auth-context';
@@ -21,7 +21,7 @@ export function BottomNav() {
   const { player, loading } = useAuth();
   const { openLogin } = useAuthSheet();
 
-  if (isBareRoute(pathname)) return null;
+  if (hidesBottomNav(pathname)) return null;
 
   const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
 

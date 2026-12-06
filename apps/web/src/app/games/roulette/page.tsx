@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
 import { ActionButton } from '@/components/spinner';
@@ -144,7 +144,7 @@ export default function RoulettePage() {
               placed('STRAIGHT', 0) > 0n ? 'ring-2 ring-white' : ''
             }`}
           >
-            0 {placed('STRAIGHT', 0) > 0n ? `· ${formatCoins(placed('STRAIGHT', 0))}` : ''}
+            0 {placed('STRAIGHT', 0) > 0n ? `· ${formatRupees(placed('STRAIGHT', 0))}` : ''}
           </button>
 
           <div className="grid grid-cols-3 gap-1.5">
@@ -162,7 +162,7 @@ export default function RoulettePage() {
                   {number}
                   {on > 0n ? (
                     <span className="absolute -right-1 -top-1 rounded-full bg-game-gold px-1 text-[9px] font-extrabold text-slate-900">
-                      {formatCoins(on)}
+                      {formatRupees(on)}
                     </span>
                   ) : null}
                 </button>
@@ -200,7 +200,7 @@ export default function RoulettePage() {
                   {bet.label} · {bet.pays}
                   {on > 0n ? (
                     <span className="block text-[10px] font-semibold text-ink-muted">
-                      {formatCoins(on)}
+                      {formatRupees(on)}
                     </span>
                   ) : null}
                 </button>
@@ -223,7 +223,7 @@ export default function RoulettePage() {
                     : 'border border-line bg-surface-sunken text-ink-muted'
                 }`}
               >
-                {formatCoins(size)}
+                {formatRupees(size)}
               </button>
             ))}
           </div>
@@ -231,8 +231,8 @@ export default function RoulettePage() {
 
         <div className="grid grid-cols-3 gap-3">
           <Stat label="Chips" value={`${chips.length}/${maxBets}`} />
-          <Stat label="Staked" value={formatCoins(total)} />
-          <Stat label="Balance" value={formatCoins(player?.balance ?? '0')} />
+          <Stat label="Staked" value={formatRupees(total)} />
+          <Stat label="Balance" value={formatRupees(player?.balance ?? '0')} />
         </div>
 
         <div className="flex gap-2">
@@ -249,7 +249,7 @@ export default function RoulettePage() {
             onClick={() => void spin()}
             className="btn-primary flex-1 py-3"
           >
-            Spin {formatCoins(total)}
+            Spin {formatRupees(total)}
           </ActionButton>
         </div>
 
@@ -273,7 +273,7 @@ export default function RoulettePage() {
         {pocket !== undefined ? (
           <Outcome tone={BigInt(result?.payout ?? '0') > 0n ? 'win' : 'loss'}>
             {BigInt(result?.payout ?? '0') > 0n
-              ? `Number ${pocket} — won ${formatCoins(result?.payout ?? '0')}`
+              ? `Number ${pocket} — won ${formatRupees(result?.payout ?? '0')}`
               : `Number ${pocket} — nothing on the table`}
           </Outcome>
         ) : null}

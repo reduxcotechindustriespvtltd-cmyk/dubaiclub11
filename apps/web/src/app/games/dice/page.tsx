@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { diceMultiplier, diceWinChance } from '@gamezone/game-math';
 import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
-import { formatCoins } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
 import { GameShell } from '@/components/game-shell';
@@ -162,12 +162,12 @@ export default function DicePage() {
           onClick={() => void play({ amount: amount.toString(), target, direction })}
           className="btn-primary w-full py-4"
         >
-          Roll {formatCoins(amount)}
+          Roll {formatRupees(amount)}
         </ActionButton>
 
         {result ? (
           <Outcome tone={won ? 'win' : 'neutral'}>
-            {won ? `Won ${formatCoins(result.payout)}` : 'No win this time'}
+            {won ? `Won ${formatRupees(result.payout)}` : 'No win this time'}
           </Outcome>
         ) : null}
         {error ? <p className="text-sm font-semibold text-game-red">{error}</p> : null}

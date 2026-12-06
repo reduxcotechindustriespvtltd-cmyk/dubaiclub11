@@ -46,7 +46,7 @@ interface LedgerRow {
   createdAt: string;
 }
 
-const coins = (value: string) => Number(value).toLocaleString('en-US');
+const Rupees = (value: string) => Number(value).toLocaleString('en-US');
 
 export default function UserDetailPage() {
   const { message } = App.useApp();
@@ -74,7 +74,7 @@ export default function UserDetailPage() {
 
   async function adjust(values: { amount: number; reason: string }) {
     try {
-      await adminApi(`/admin/users/${id}/coins`, {
+      await adminApi(`/admin/users/${id}/Rupees`, {
         method: 'POST',
         body: JSON.stringify({ amount: String(values.amount), reason: values.reason }),
       });
@@ -111,7 +111,7 @@ export default function UserDetailPage() {
           showIcon
           style={{ marginBottom: 16 }}
           message="This player's cached balance does not match their ledger"
-          description={`Cached ${coins(user.balance)} against a ledger sum of ${coins(user.ledgerSum)}. Something wrote a balance outside the ledger service — investigate before adjusting.`}
+          description={`Cached ${Rupees(user.balance)} against a ledger sum of ${Rupees(user.ledgerSum)}. Something wrote a balance outside the ledger service — investigate before adjusting.`}
         />
       ) : null}
 
@@ -125,8 +125,8 @@ export default function UserDetailPage() {
                 <Tag color={user.status === 'ACTIVE' ? 'green' : 'red'}>{user.status}</Tag>
                 {user.blockedReason ? ` ${user.blockedReason}` : ''}
               </Descriptions.Item>
-              <Descriptions.Item label="Coins">{coins(user.balance)}</Descriptions.Item>
-              <Descriptions.Item label="Ledger sum">{coins(user.ledgerSum)}</Descriptions.Item>
+              <Descriptions.Item label="Rupees">{Rupees(user.balance)}</Descriptions.Item>
+              <Descriptions.Item label="Ledger sum">{Rupees(user.ledgerSum)}</Descriptions.Item>
               <Descriptions.Item label="Referral code">{user.referralCode}</Descriptions.Item>
               <Descriptions.Item label="Players referred">{user.referralCount}</Descriptions.Item>
               <Descriptions.Item label="Last IP">{user.lastSeenIp ?? '—'}</Descriptions.Item>
@@ -138,15 +138,15 @@ export default function UserDetailPage() {
         </Col>
 
         <Col xs={24} lg={10}>
-          <Card title="Adjust coins" style={{ marginBottom: 16 }}>
+          <Card title="Adjust Rupees" style={{ marginBottom: 16 }}>
             <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-              Creates an ADMIN_ADJUST ledger entry and an audit record. Coins have no cash value;
+              Creates an ADMIN_ADJUST ledger entry and an audit record. Rupees have no cash value;
               this is for support goodwill and error correction only.
             </Typography.Paragraph>
             <Form layout="vertical" onFinish={adjust}>
               <Form.Item
                 name="amount"
-                label="Amount (negative takes coins back)"
+                label="Amount (negative takes Rupees back)"
                 rules={[{ required: true }]}
               >
                 <InputNumber style={{ width: '100%' }} precision={0} />
@@ -196,11 +196,11 @@ export default function UserDetailPage() {
               align: 'right',
               render: (value: string) => (
                 <span style={{ color: value.startsWith('-') ? '#ea3943' : '#16c784' }}>
-                  {coins(value)}
+                  {Rupees(value)}
                 </span>
               ),
             },
-            { title: 'Balance after', dataIndex: 'balanceAfter', align: 'right', render: coins },
+            { title: 'Balance after', dataIndex: 'balanceAfter', align: 'right', render: Rupees },
             { title: 'Reference', dataIndex: 'ref', render: (value) => value ?? '—' },
             { title: 'Reason', dataIndex: 'reason', render: (value) => value ?? '—' },
             {

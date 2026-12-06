@@ -153,7 +153,7 @@ describe('dice', () => {
     expect(() => diceWinChance(99.99, 'OVER')).toThrow(RangeError);
   });
 
-  it('settles a bet in whole coins', () => {
+  it('settles a bet in whole Rupees', () => {
     expect(diceWins(10, 50, 'UNDER')).toBe(true);
     expect(diceWins(60, 50, 'UNDER')).toBe(false);
     expect(diceWins(60, 50, 'OVER')).toBe(true);
@@ -302,7 +302,7 @@ describe('plinko', () => {
     }
   });
 
-  it('settles a bucket in whole coins', () => {
+  it('settles a bucket in whole Rupees', () => {
     expect(plinkoPayout(100n, 4, 8, 'MEDIUM')).toBe(37n);
     expect(() => plinkoPayout(100n, 9, 8, 'MEDIUM')).toThrow(RangeError);
   });
@@ -361,7 +361,7 @@ describe('keno', () => {
     expect(table.slice(0, kenoPayingThreshold(10))).toEqual([0, 0, 0, 0, 0]);
   });
 
-  it('settles a ticket in whole coins', () => {
+  it('settles a ticket in whole Rupees', () => {
     const draw = kenoDraw(SEEDS);
     expect(kenoPayout(100n, [2], draw, 'CLASSIC')).toBe(396n);
     expect(kenoPayout(100n, [1], draw, 'CLASSIC')).toBe(0n);

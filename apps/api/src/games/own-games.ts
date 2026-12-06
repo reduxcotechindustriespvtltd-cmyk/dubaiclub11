@@ -1,4 +1,5 @@
 import {
+  SLOT_MACHINES,
   ANDAR_BAHAR_RTP,
   CRASH_SURVIVAL,
   DICE_HOUSE_EDGE,
@@ -11,7 +12,6 @@ import {
   PLINKO_RTP,
   ROULETTE_RTP,
   TOWER_RTP,
-  slotRtp,
 } from '@gamezone/game-math';
 
 /**
@@ -40,7 +40,8 @@ export const OWN_GAME_SLUGS = new Set([
   'andar-bahar',
   'dragon-tiger',
   'lucky7',
-  'desert-gold',
+  // Every slot cabinet, so the set cannot fall behind the machines that exist.
+  ...SLOT_MACHINES.map((machine) => machine.id),
 ]);
 
 export const OWN_GAME_RTP: Record<string, number> = {
@@ -56,7 +57,11 @@ export const OWN_GAME_RTP: Record<string, number> = {
   'andar-bahar': ANDAR_BAHAR_RTP * 100,
   'dragon-tiger': DRAGON_TIGER_RTP * 100,
   lucky7: LUCKY7_RTP * 100,
-  'desert-gold': slotRtp() * 100,
+  // Taken from the rounded paytable each machine actually pays against, not from the
+  // figure it was configured for, so a listing cannot advertise a return it will not pay.
+  ...Object.fromEntries(
+    SLOT_MACHINES.map((machine) => [machine.id, machine.actualRtp * 100] as const),
+  ),
 };
 
 /** The lobby sections a vendor or a game may be filed under. */

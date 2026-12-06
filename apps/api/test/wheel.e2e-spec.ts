@@ -54,9 +54,9 @@ describe('invite wheel', () => {
     await inviteFriends(player.id, 1);
 
     const result = await wheel.spin(player.id);
-    const prize = BigInt(result.coins);
+    const prize = BigInt(result.Rupees);
 
-    expect(DEFAULT_WHEEL.map((segment) => segment.coins)).toContain(Number(prize));
+    expect(DEFAULT_WHEEL.map((segment) => segment.Rupees)).toContain(Number(prize));
     expect(BigInt(result.balance)).toBe(100n + prize);
     expect(await ledgerSum(prisma, player.id)).toBe(100n + prize);
     expect(await cachedBalance(prisma, player.id)).toBe(100n + prize);
@@ -93,7 +93,7 @@ describe('invite wheel', () => {
     );
 
     expect(result.segmentIndex).toBe(expected.index);
-    expect(BigInt(result.coins)).toBe(expected.coins);
+    expect(BigInt(result.Rupees)).toBe(expected.Rupees);
   });
 
   it('records the spin against the seeds that decided it', async () => {
@@ -119,7 +119,7 @@ describe('invite wheel', () => {
 
   it('falls back to the default wheel when the configured one is nonsense', async () => {
     await prisma.gameConfig.create({
-      data: { game: 'wheel', key: 'segments', value: [{ coins: -5, weight: 0 }] },
+      data: { game: 'wheel', key: 'segments', value: [{ Rupees: -5, weight: 0 }] },
     });
 
     // A bad edit must not take the wheel down, and must never pay a negative prize.

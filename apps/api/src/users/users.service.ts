@@ -105,8 +105,8 @@ export class UsersService {
     return {
       betsPlaced: colour + crash + originals,
       // BET entries are negative; report the amount staked as a positive number.
-      coinsStaked: (-(staked._sum.amount ?? 0n)).toString(),
-      coinsWon: (won._sum.amount ?? 0n).toString(),
+      RupeesStaked: (-(staked._sum.amount ?? 0n)).toString(),
+      RupeesWon: (won._sum.amount ?? 0n).toString(),
     };
   }
 
