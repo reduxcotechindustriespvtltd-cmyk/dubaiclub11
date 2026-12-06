@@ -21,6 +21,7 @@ import { formatRupees } from '@/lib/format';
 import { GameCover, gameTagline } from '@/components/game-cover';
 import { useAuthSheet } from '@/components/auth-sheet';
 import { BannerCarousel, type Banner } from '@/components/banner-carousel';
+import { RechargeNudge } from '@/components/recharge-nudge';
 import { SectionSkeleton, Skeleton } from '@/components/skeleton';
 
 interface CatalogEntry {
@@ -128,6 +129,10 @@ export default function LobbyPage() {
       <Suspense fallback={null}>
         <GateHandoff signedIn={signedIn} loading={loading} />
       </Suspense>
+
+      {/* Only on the lobby: this is the screen a player lands on, and a prompt that
+          followed them onto every other one would be an interruption rather than a nudge. */}
+      <RechargeNudge />
 
       <Tagline />
       <AnnouncementBar announcement={announcements[0]} />
