@@ -5,8 +5,7 @@ import { usePathname } from 'next/navigation';
 import { hidesSiteHeader } from '@/lib/chrome';
 import { useAuth } from '@/lib/auth-context';
 import { formatRupees } from '@/lib/format';
-import { BrandMark, CoinIcon } from './icons';
-
+import { BrandMark, BrandName, CoinIcon } from './icons';
 
 /**
  * Brand on the left, and on the right the one thing that matters: a balance, or the two
@@ -22,10 +21,8 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-surface-raised px-4 py-2.5 shadow-[0_1px_0_rgb(var(--line))]">
       <Link href="/" className="flex min-w-0 items-center gap-2">
-        <BrandMark className="h-8 w-8 shrink-0" />
-        <span className="truncate text-[18px] font-extrabold tracking-tight text-brand">
-          Dubai Club
-        </span>
+        <BrandMark className="h-9 w-9 shrink-0" />
+        <BrandName className="truncate text-[18px]" />
       </Link>
 
       <div className="flex shrink-0 items-center gap-2">

@@ -25,8 +25,7 @@ export function AuthScreen({
       <header
         className="px-4 pb-8 pt-3 text-white"
         style={{
-          backgroundImage:
-            'linear-gradient(100deg, rgb(var(--brand-from)), rgb(var(--brand-to)))',
+          backgroundImage: 'linear-gradient(100deg, rgb(var(--brand-from)), rgb(var(--brand-to)))',
         }}
       >
         <div className="flex items-center justify-between">
@@ -39,7 +38,7 @@ export function AuthScreen({
             <ChevronLeft className="h-6 w-6" />
           </button>
           <Link href="/" className="flex items-center gap-2" aria-label="Dubai Club home">
-            <BrandMark className="h-7 w-7" />
+            <BrandMark className="h-8 w-8" />
             <span className="text-lg font-extrabold tracking-tight">Dubai Club</span>
           </Link>
           <span className="h-9 w-9" aria-hidden />
