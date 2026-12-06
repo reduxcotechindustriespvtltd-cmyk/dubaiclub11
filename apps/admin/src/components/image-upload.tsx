@@ -61,7 +61,7 @@ export function ImageUpload({
           style={{
             height,
             width: width ?? '100%',
-            objectFit: 'cover',
+            objectFit: 'contain',
             borderRadius: 8,
             border: '1px solid rgba(255,255,255,0.12)',
           }}
@@ -88,8 +88,9 @@ export function ImageUpload({
         </Upload>
       </Space.Compact>
       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-        PNG, JPEG, WebP or GIF, up to 3 MB. Lobby banners are 9:16 portrait (1080×1920 is plenty); a
-        game tile suits square or landscape artwork.
+        PNG, JPEG, WebP or GIF, up to 3 MB. The lobby carousel takes its shape from the first
+        banner, so cut every banner to the same aspect ratio — any shape works, but one that differs
+        is cropped to match the first.
       </Typography.Text>
     </Space>
   );

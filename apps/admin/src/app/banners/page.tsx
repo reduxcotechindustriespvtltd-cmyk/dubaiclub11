@@ -86,7 +86,7 @@ export default function BannersPage() {
         showIcon
         style={{ marginBottom: 16 }}
         message="These are the slides in the carousel at the top of the lobby"
-        description="Upload artwork in 9:16 portrait — it is cropped to that frame, so anything else loses its edges. They show in the order below, and the carousel advances on its own. Whatever a banner says has to be true: check an offer against the wallet screens before promoting it."
+        description="The carousel is full width and takes its shape from the first banner below, so cut them all to the same aspect ratio — one that differs is cropped to match. They show in the order below and advance on their own. Whatever a banner says has to be true: check an offer against the wallet screens before promoting it."
       />
 
       <Card
@@ -104,13 +104,13 @@ export default function BannersPage() {
           columns={[
             {
               title: 'Artwork',
-              width: 90,
+              width: 140,
               render: (_, row: Banner) => (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={assetUrl(row.imageUrl)}
                   alt=""
-                  style={{ width: 54, height: 96, objectFit: 'cover', borderRadius: 6 }}
+                  style={{ width: 120, height: 72, objectFit: 'contain', borderRadius: 6 }}
                 />
               ),
             },
@@ -178,8 +178,8 @@ export default function BannersPage() {
             <Input placeholder="Shown to screen readers, and in this list" />
           </Form.Item>
           <Form.Item name="imageUrl" label="Artwork" rules={[{ required: true }]}>
-            {/* Previewed in the 9:16 frame the lobby crops it to. */}
-            <ImageUpload height={248} width={140} />
+            {/* Shown whole, so the shape being uploaded is the shape you can see. */}
+            <ImageUpload height={200} />
           </Form.Item>
           <Form.Item
             name="linkUrl"

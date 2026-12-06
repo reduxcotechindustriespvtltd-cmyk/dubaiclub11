@@ -13,22 +13,27 @@ export interface Banner {
 
 const ADVANCE_MS = 5_000;
 
+/** Until the first image reports its own shape, reserve a landscape strip. */
+const FALLBACK_RATIO = 16 / 9;
+
 /**
  * The promotion carousel.
  *
- * Slides come from the banners an operator uploads, in the order they set. It advances
- * on its own, stops while a finger is on it, and can be swiped. With one banner it is
- * just a picture: no dots, no timer running for nothing.
+ * One banner per view, full width, advancing on its own and swipeable.
  *
- * Artwork is 9:16 portrait, so a slide is a tall card rather than a letterbox strip. It
- * is deliberately narrower than the rail: the next card showing at the edge is what
- * tells a thumb there is more to swipe to, and a full-width 9:16 slide would be taller
- * than the phone it is read on.
+ * The frame takes its shape from the first banner that loads rather than from a ratio
+ * written in here. Operators upload whatever their designer cut — these have been
+ * landscape and portrait at different times — and a fixed frame crops the difference
+ * off, which costs the banner exactly the words it was made to say. Measuring instead
+ * means a 9:16 creative and a 16:9 one each render whole.
  */
 export function BannerCarousel({ banners }: { banners: Banner[] }) {
   const [index, setIndex] = useState(0);
+  const [ratio, setRatio] = useState(FALLBACK_RATIO);
   const rail = useRef<HTMLDivElement>(null);
   const held = useRef(false);
+  /** Set while we are scrolling the rail ourselves, so onScroll does not fight back. */
+  const steering = useRef(false);
 
   // Advance on a timer, unless there is nothing to advance to or a finger is down.
   useEffect(() => {
@@ -39,13 +44,20 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
     return () => clearInterval(timer);
   }, [banners.length]);
 
-  // Follow the index, and let a swipe move it the other way. Measured off the slide
-  // itself rather than the rail's width, because a slide is narrower than the rail.
+  // Follow the index. A smooth scroll fires a run of scroll events, and letting those
+  // set the index again turns one advance into a tug of war, so the handler is muted
+  // for the length of the animation.
   useEffect(() => {
     const node = rail.current;
     const slide = node?.children[index] as HTMLElement | undefined;
     if (!node || !slide) return;
+
+    steering.current = true;
     node.scrollTo({ left: slide.offsetLeft, behavior: 'smooth' });
+    const settled = setTimeout(() => {
+      steering.current = false;
+    }, 600);
+    return () => clearTimeout(settled);
   }, [index]);
 
   if (banners.length === 0) return null;
@@ -60,26 +72,29 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
         onPointerUp={() => {
           held.current = false;
         }}
-        onScroll={(event) => {
-          // Whichever slide starts nearest the left edge is the one on show.
-          const node = event.currentTarget;
-          const slides = Array.from(node.children) as HTMLElement[];
-          let at = 0;
-          let best = Infinity;
-          slides.forEach((slide, position) => {
-            const distance = Math.abs(slide.offsetLeft - node.scrollLeft);
-            if (distance < best) {
-              best = distance;
-              at = position;
-            }
-          });
-          if (at !== index) setIndex(at);
+        onPointerCancel={() => {
+          held.current = false;
         }}
-        className="rail snap-x snap-mandatory gap-3"
+        onScroll={(event) => {
+          if (steering.current) return;
+          // Whichever slide sits nearest the left edge is the one on show.
+          const node = event.currentTarget;
+          const at = Math.round(node.scrollLeft / Math.max(1, node.clientWidth));
+          if (at !== index && at >= 0 && at < banners.length) setIndex(at);
+        }}
+        className="rail snap-x snap-mandatory gap-0 rounded-xl"
         style={{ scrollbarWidth: 'none' }}
       >
-        {banners.map((banner) => (
-          <Slide key={banner.id} banner={banner} />
+        {banners.map((banner, at) => (
+          <Slide
+            key={banner.id}
+            banner={banner}
+            ratio={ratio}
+            // Only the first banner sets the frame; the rest fill it. Mixed shapes in
+            // one carousel cannot all be whole, and the first is the one on screen
+            // before anybody swipes.
+            onRatio={at === 0 ? setRatio : undefined}
+          />
         ))}
       </div>
 
@@ -102,23 +117,38 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
   );
 }
 
-function Slide({ banner }: { banner: Banner }) {
+function Slide({
+  banner,
+  ratio,
+  onRatio,
+}: {
+  banner: Banner;
+  ratio: number;
+  onRatio?: (ratio: number) => void;
+}) {
   const image = (
-    // The operator's artwork, cropped to the 9:16 frame the creatives are cut for.
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={assetUrl(banner.imageUrl)}
       alt={banner.title}
       className="h-full w-full object-cover"
-      loading="lazy"
+      // Eager, not lazy: this is the first thing under the fold line on a phone, and a
+      // lazy banner is the one image on the lobby guaranteed to be wanted immediately.
+      onLoad={(event) => {
+        const { naturalWidth, naturalHeight } = event.currentTarget;
+        if (onRatio && naturalWidth > 0 && naturalHeight > 0) {
+          onRatio(naturalWidth / naturalHeight);
+        }
+      }}
     />
   );
 
   return (
-    // snap-start, not snap-center: a card narrower than the rail should come to rest
-    // against the left edge, with the next one peeking in on the right.
-    <div className="w-[58%] max-w-[260px] shrink-0 snap-start">
-      <div className="aspect-[9/16] overflow-hidden rounded-xl bg-surface-raised">
+    <div className="w-full shrink-0 snap-start">
+      <div
+        className="overflow-hidden rounded-xl bg-surface-raised"
+        style={{ aspectRatio: String(ratio) }}
+      >
         {banner.linkUrl ? (
           <Link href={banner.linkUrl} aria-label={banner.title} className="block h-full">
             {image}
