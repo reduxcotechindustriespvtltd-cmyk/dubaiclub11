@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert, Button, Card, Form, Input, Space, Typography } from 'antd';
+import { QRCodeSVG } from 'qrcode.react';
 import { adminApi, setToken } from '@/lib/api';
 
 type Stage = 'CREDENTIALS' | 'TOTP' | 'ENROL';
@@ -119,15 +120,28 @@ export default function AdminLoginPage() {
         {stage === 'ENROL' && enrolment ? (
           <Form layout="vertical" onFinish={confirmEnrolment} disabled={busy}>
             <Typography.Paragraph>
-              Two-factor authentication is required. Add this secret to your authenticator app, then
+              Two-factor authentication is required. Scan this with your authenticator app, then
               enter the code it shows.
             </Typography.Paragraph>
-            <Space direction="vertical" style={{ width: '100%', marginBottom: 16 }}>
+
+            <Space
+              direction="vertical"
+              align="center"
+              style={{ width: '100%', marginBottom: 16 }}
+              size={12}
+            >
+              {/* On white whatever the panel's theme: a QR inverted by a dark background
+                  is one most scanners refuse, and this is the one moment where a failed
+                  scan locks somebody out of the panel entirely. */}
+              <div style={{ background: '#fff', padding: 12, borderRadius: 8 }}>
+                <QRCodeSVG value={enrolment.otpauthUrl} size={176} level="M" marginSize={0} />
+              </div>
+
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                Can&apos;t scan? Add this key by hand:
+              </Typography.Text>
               <Typography.Text copyable code style={{ fontSize: 16 }}>
                 {enrolment.secret}
-              </Typography.Text>
-              <Typography.Text type="secondary" style={{ fontSize: 12, wordBreak: 'break-all' }}>
-                {enrolment.otpauthUrl}
               </Typography.Text>
             </Space>
             <Form.Item
