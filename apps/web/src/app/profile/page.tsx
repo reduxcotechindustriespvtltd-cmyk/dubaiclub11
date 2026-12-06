@@ -20,19 +20,16 @@ import {
   Megaphone,
   Settings,
   ShieldCheck,
-  Sparkles,
-  Target,
   Trophy,
-  Wallet,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { play } from '@/lib/feedback';
 import { formatRupees } from '@/lib/format';
-import { DEPOSIT_CASHBACK_PERCENT, MIN_WITHDRAW, WITHDRAW_LOCKED_MESSAGE } from '@/lib/upi';
+import { DEPOSIT_CASHBACK_PERCENT, MIN_WITHDRAW } from '@/lib/upi';
 import { useAuthSheet } from '@/components/auth-sheet';
 import { Field } from '@/components/field';
-import { GradientHeader, IconTile } from '@/components/gradient-header';
+import { GradientHeader } from '@/components/gradient-header';
 import { SoundToggle } from '@/components/sound-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 
@@ -186,21 +183,16 @@ export default function AccountPage() {
 
       <div className="space-y-4 px-4 pb-24">
         <section className="card -mt-4 p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="label-muted">Total Rupees</p>
-              <p className="text-2xl font-extrabold tabular">{formatRupees(player.balance)}</p>
-            </div>
-            <Link href="/wallet" className="btn-secondary px-4 py-2.5 text-sm">
-              Open wallet
-            </Link>
+          <div>
+            <p className="label-muted">Total Rupees</p>
+            <p className="text-2xl font-extrabold tabular">{formatRupees(player.balance)}</p>
           </div>
 
           {/* The two movements of money, given the weight they have on this screen: a
               player opens the account page to put Rupees in or take them out far more
               often than for anything else below. Both figures come from the constants
               the wallet screens price against, so the three cannot disagree. */}
-          <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4">
             <MoneyAction
               href="/wallet/deposit"
               icon={<ArrowDownToLine className="h-7 w-7" />}
@@ -214,37 +206,10 @@ export default function AccountPage() {
               label="Withdraw"
               note={
                 Number(player.balance) < MIN_WITHDRAW
-                  ? WITHDRAW_LOCKED_MESSAGE
+                  ? `Unlocks at ${formatRupees(String(MIN_WITHDRAW))}`
                   : `Min ${formatRupees(String(MIN_WITHDRAW))}`
               }
               tone="linear-gradient(118deg, #60a5fa, #2563eb)"
-            />
-          </div>
-
-          <div className="mt-4 flex justify-around border-t border-line pt-4">
-            <IconTile
-              icon={<Wallet className="h-7 w-7" />}
-              label="Wallet"
-              tone="from-[#c084fc] to-[#9333ea]"
-              href="/wallet"
-            />
-            <IconTile
-              icon={<Gift className="h-7 w-7" />}
-              label={'Daily\nreward'}
-              tone="from-[#34d399] to-[#059669]"
-              href="/wallet"
-            />
-            <IconTile
-              icon={<Target className="h-7 w-7" />}
-              label="Missions"
-              tone="from-[#fbbf24] to-[#d97706]"
-              href="/missions"
-            />
-            <IconTile
-              icon={<Sparkles className="h-7 w-7" />}
-              label="Invite"
-              tone="from-[#f472b6] to-[#db2777]"
-              href="/promotion"
             />
           </div>
 
@@ -457,7 +422,7 @@ function MoneyAction({
   return (
     <Link
       href={href}
-      className="flex items-center gap-3 rounded-xl px-4 py-3.5 text-white transition-transform active:scale-[0.98]"
+      className="flex items-center gap-3 rounded-xl px-4 py-4 text-white transition-transform active:scale-[0.98]"
       style={{ backgroundImage: tone }}
     >
       <span className="shrink-0">{icon}</span>
