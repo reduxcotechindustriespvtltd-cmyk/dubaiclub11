@@ -1104,9 +1104,59 @@ const COVERS: Record<GameKey, Cover> = {
  * neither falls back to the scene drawn above.
  */
 const BUNDLED: Partial<Record<GameKey, { tile: string; banner: string }>> = {
-  fortune: { tile: '/art/fortune-tile.jpg', banner: '/art/fortune-banner.jpg' },
-  tower: { tile: '/art/tower-tile.jpg', banner: '/art/tower-banner.jpg' },
-  lucky7: { tile: '/art/lucky7-tile.jpg', banner: '/art/lucky7-banner.jpg' },
+  'colour-30s': {
+    tile: '/art/games/colour-30s-tile.webp',
+    banner: '/art/games/colour-30s-banner.webp',
+  },
+  'colour-1m': {
+    tile: '/art/games/colour-1m-tile.webp',
+    banner: '/art/games/colour-1m-banner.webp',
+  },
+  'colour-3m': {
+    tile: '/art/games/colour-3m-tile.webp',
+    banner: '/art/games/colour-3m-banner.webp',
+  },
+  'colour-5m': {
+    tile: '/art/games/colour-5m-tile.webp',
+    banner: '/art/games/colour-5m-banner.webp',
+  },
+  skyward: { tile: '/art/games/skyward-tile.webp', banner: '/art/games/skyward-banner.webp' },
+  dice: { tile: '/art/games/dice-tile.webp', banner: '/art/games/dice-banner.webp' },
+  mines: { tile: '/art/games/mines-tile.webp', banner: '/art/games/mines-banner.webp' },
+  limbo: { tile: '/art/games/limbo-tile.webp', banner: '/art/games/limbo-banner.webp' },
+  plinko: { tile: '/art/games/plinko-tile.webp', banner: '/art/games/plinko-banner.webp' },
+  keno: { tile: '/art/games/keno-tile.webp', banner: '/art/games/keno-banner.webp' },
+  tower: { tile: '/art/games/tower-tile.webp', banner: '/art/games/tower-banner.webp' },
+  fortune: { tile: '/art/games/fortune-tile.webp', banner: '/art/games/fortune-banner.webp' },
+  roulette: { tile: '/art/games/roulette-tile.webp', banner: '/art/games/roulette-banner.webp' },
+  'andar-bahar': {
+    tile: '/art/games/andar-bahar-tile.webp',
+    banner: '/art/games/andar-bahar-banner.webp',
+  },
+  'dragon-tiger': {
+    tile: '/art/games/dragon-tiger-tile.webp',
+    banner: '/art/games/dragon-tiger-banner.webp',
+  },
+  lucky7: { tile: '/art/games/lucky7-tile.webp', banner: '/art/games/lucky7-banner.webp' },
+  'desert-gold': {
+    tile: '/art/games/desert-gold-tile.webp',
+    banner: '/art/games/desert-gold-banner.webp',
+  },
+  hilo: { tile: '/art/games/hilo-tile.webp', banner: '/art/games/hilo-banner.webp' },
+  coinflip: { tile: '/art/games/coinflip-tile.webp', banner: '/art/games/coinflip-banner.webp' },
+  'jhandi-munda': {
+    tile: '/art/games/jhandi-munda-tile.webp',
+    banner: '/art/games/jhandi-munda-banner.webp',
+  },
+  'fruit-blast': {
+    tile: '/art/games/fruit-blast-tile.webp',
+    banner: '/art/games/fruit-blast-banner.webp',
+  },
+  'temple-riches': {
+    tile: '/art/games/temple-riches-tile.webp',
+    banner: '/art/games/temple-riches-banner.webp',
+  },
+  'neon-777': { tile: '/art/games/neon-777-tile.webp', banner: '/art/games/neon-777-banner.webp' },
 };
 
 export function gameTagline(game: string): string | null {
