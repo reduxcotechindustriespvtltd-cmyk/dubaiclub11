@@ -5,7 +5,7 @@
 // Needs:  npm i qrcode.react
 // Env:    NEXT_PUBLIC_UPI_ID=yourid@bank   NEXT_PUBLIC_UPI_NAME="Name on that bank account"
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
@@ -26,7 +26,7 @@ import { useAuthSheet } from '@/components/auth-sheet';
 import { GradientHeader } from '@/components/gradient-header';
 import { CoinIcon } from '@/components/icons';
 import { formatRupees } from '@/lib/format';
-import { useBackTarget } from '@/lib/use-back-target';
+import { useBackTarget, useNumberParam } from '@/lib/use-back-target';
 import {
   CASHBACK_TIERS,
   MAX_CASHBACK_PERCENT,
@@ -76,6 +76,16 @@ export default function DepositPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const back = useBackTarget('/wallet');
+
+  // A row on the bonus chart opens this screen with its own figure already chosen.
+  // Applied once, and never over something the player has since typed themselves.
+  const preset = useNumberParam('amount');
+  const applied = useRef(false);
+  useEffect(() => {
+    if (preset === null || applied.current) return;
+    applied.current = true;
+    setAmount(String(preset));
+  }, [preset]);
 
   useEffect(() => {
     if (!loading && !player) openLogin('/wallet/deposit', 'adding money', 'area');

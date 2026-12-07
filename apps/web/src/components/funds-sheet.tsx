@@ -135,7 +135,7 @@ function Sheet({
         </span>
 
         <h2 className="mt-4 text-center text-[22px] font-extrabold tracking-tight">
-          You need at least {inrExact(MIN_TO_PLAY)}
+          Min recharge {inrExact(MIN_TO_PLAY)} to enter
         </h2>
 
         <p className="mx-auto mt-2 max-w-[21rem] text-center text-[15px] leading-relaxed text-ink-muted">

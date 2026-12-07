@@ -27,3 +27,21 @@ export function useBackTarget(fallback: string): string {
 
   return target;
 }
+
+/**
+ * A whole-number query parameter, read the same way and for the same reason.
+ *
+ * Returns null until the browser has been read, so a caller can tell "no parameter"
+ * from "not looked yet" and avoid overwriting something the player has already typed.
+ */
+export function useNumberParam(name: string): number | null {
+  const [value, setValue] = useState<number | null>(null);
+
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get(name);
+    const parsed = Number(String(raw ?? '').replace(/[^\d]/g, ''));
+    if (parsed > 0) setValue(parsed);
+  }, [name]);
+
+  return value;
+}
