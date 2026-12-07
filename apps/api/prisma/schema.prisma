@@ -489,21 +489,30 @@ model GameCatalogEntry {
 ///
 /// Kept like any other bet: the seed pair and nonce that decided it are stored, so the
 /// segment can be recomputed once the server seed is revealed.
+/// Where a spin came from. Recorded rather than inferred: the two entitlements are
+/// counted separately, so a free daily spin must not quietly consume a referral one.
+enum WheelSpinSource {
+  REFERRAL
+  DAILY
+}
+
 model WheelSpin {
-  id             String   @id @default(cuid())
+  id             String          @id @default(cuid())
   userId         String
   seedPairId     String
   nonce          Int
   segmentIndex   Int
-  Rupees          BigInt
+  Rupees         BigInt
+  source         WheelSpinSource @default(REFERRAL)
   serverSeedHash String
   clientSeed     String
-  createdAt      DateTime @default(now())
+  createdAt      DateTime        @default(now())
 
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   seedPair SeedPair @relation(fields: [seedPairId], references: [id], onDelete: Restrict)
 
   @@index([userId, createdAt])
+  @@index([userId, source, createdAt])
 }
 
 /// A player's session inside a supplier's game. The token is what the supplier quotes

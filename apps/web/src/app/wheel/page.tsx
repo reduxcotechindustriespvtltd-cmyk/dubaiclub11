@@ -24,6 +24,9 @@ interface WheelState {
   spinsEarned: number;
   spinsTaken: number;
   spinsPerReferral: number;
+  spinsFromReferrals: number;
+  /** The free spin everybody gets, and when the next one unlocks. */
+  dailySpin: { available: boolean; readyAt: string | null; resetHours: number };
   averagePrize: number;
   fairness: { serverSeedHash: string; clientSeed: string; nextNonce: number };
   history: Array<{ id: string; segmentIndex: number; Rupees: string; at: string }>;
@@ -39,6 +42,14 @@ interface SpinResult {
 
 /** Whole turns added before landing, so the wheel reads as spun rather than nudged. */
 const FLOURISH_TURNS = 5;
+
+/** "In 3h 20m", for a free spin that has not come back yet. */
+function untilReady(readyAt: string): string {
+  const minutes = Math.max(0, Math.round((new Date(readyAt).getTime() - Date.now()) / 60_000));
+  if (minutes <= 0) return 'Ready now';
+  const hours = Math.floor(minutes / 60);
+  return hours > 0 ? `In ${hours}h ${minutes % 60}m` : `In ${minutes}m`;
+}
 
 export default function WheelPage() {
   const router = useRouter();
@@ -81,7 +92,11 @@ export default function WheelPage() {
     }
     if (!state || spinning) return;
     if (state.spinsAvailable < 1) {
-      setError('No spins left. Invite a friend and you get another one when they join.');
+      setError(
+        state.dailySpin.readyAt
+          ? `No spins left. Your free spin is back ${untilReady(state.dailySpin.readyAt).toLowerCase()}, or invite a friend for another.`
+          : 'No spins left. Invite a friend and you get another one when they join.',
+      );
       return;
     }
 
@@ -156,6 +171,39 @@ export default function WheelPage() {
           Every prize is Rupees, paid straight to your balance.
         </p>
 
+        {/* Where those spins come from. Two entitlements, counted apart on the server,
+            so they are named apart here rather than summed into one unexplained figure. */}
+        {state ? (
+          <div className="mx-auto mt-4 grid max-w-[20rem] grid-cols-2 gap-2.5 text-left">
+            <div className="rounded-xl bg-white/15 px-3 py-2.5 backdrop-blur">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-white/70">
+                Free daily
+              </p>
+              <p className="mt-0.5 text-[13px] font-bold">
+                {state.dailySpin.available
+                  ? 'Ready now'
+                  : state.dailySpin.readyAt
+                    ? untilReady(state.dailySpin.readyAt)
+                    : '—'}
+              </p>
+              <p className="mt-0.5 text-[11px] text-white/70">
+                1 spin every {state.dailySpin.resetHours}h
+              </p>
+            </div>
+            <div className="rounded-xl bg-white/15 px-3 py-2.5 backdrop-blur">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-white/70">
+                From invites
+              </p>
+              <p className="mt-0.5 text-[13px] font-bold">
+                {state.spinsFromReferrals} spin{state.spinsFromReferrals === 1 ? '' : 's'}
+              </p>
+              <p className="mt-0.5 text-[11px] text-white/70">
+                {state.spinsPerReferral} per friend who joins
+              </p>
+            </div>
+          </div>
+        ) : null}
+
         <div className="mt-6">
           <WheelArt
             segments={segments}
@@ -193,14 +241,16 @@ export default function WheelPage() {
 
         {won ? (
           <p className="mt-4 text-lg font-extrabold drop-shadow">
-            {BigInt(won.Rupees) > 0n ? `You won ${formatRupees(won.Rupees)} Rupees` : 'No prize that time'}
+            {BigInt(won.Rupees) > 0n
+              ? `You won ${formatRupees(won.Rupees)} Rupees`
+              : 'No prize that time'}
           </p>
         ) : null}
 
         <p className="mt-4 text-[13px] leading-snug text-white/75">
           One spin for every friend who joins with your code. A spin averages{' '}
-          {formatRupees(String(averagePrize))} Rupees, and where it stops comes from your own
-          seeds —{' '}
+          {formatRupees(String(averagePrize))} Rupees, and where it stops comes from your own seeds
+          —{' '}
           <Link href="/profile/seeds" className="font-semibold underline">
             check it yourself
           </Link>
@@ -222,9 +272,7 @@ export default function WheelPage() {
                 className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 text-sm last:border-0"
               >
                 <span className="text-ink-muted">{formatTime(spin.at)}</span>
-                <span className="font-bold tabular text-brand">
-                  +{formatRupees(spin.Rupees)}
-                </span>
+                <span className="font-bold tabular text-brand">+{formatRupees(spin.Rupees)}</span>
               </li>
             ))}
           </ul>
@@ -270,7 +318,8 @@ function Rules({ onClose }: { onClose: () => void }) {
         <div
           className="relative py-3.5 text-center text-lg font-bold text-white"
           style={{
-            backgroundImage: 'linear-gradient(100deg, rgb(var(--brand-from)), rgb(var(--brand-to)))',
+            backgroundImage:
+              'linear-gradient(100deg, rgb(var(--brand-from)), rgb(var(--brand-to)))',
           }}
         >
           Rules
