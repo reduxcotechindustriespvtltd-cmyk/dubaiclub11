@@ -51,6 +51,20 @@
 	reverse_proxy web:3000
 }
 
+# www to the apex, permanently.
+#
+# Two hostnames serving identical pages is one site split across two addresses: search
+# engines index both and rank neither properly, and a session cookie set on one is not
+# sent to the other. A 301 to the canonical host settles both.
+#
+# This block needs its own A record. Without one, Caddy cannot complete the certificate
+# challenge for it and will retry in the background — noisy in the log, but it does not
+# affect the three sites above.
+www.{$SITE_DOMAIN} {
+	import common
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
+
 {$API_DOMAIN} {
 	import common
 
