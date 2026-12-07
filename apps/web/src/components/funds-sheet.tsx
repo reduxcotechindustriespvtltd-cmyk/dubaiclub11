@@ -14,16 +14,16 @@ import { Wallet } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { play } from '@/lib/feedback';
 import { formatRupees } from '@/lib/format';
-import { DEPOSIT_CASHBACK_PERCENT, MIN_DEPOSIT, inrExact } from '@/lib/upi';
+import { MAX_CASHBACK_PERCENT, inrExact } from '@/lib/upi';
 
 /**
  * The balance a game may be opened on.
  *
- * The same figure as the smallest deposit, deliberately: a player turned away here is
- * sent to a screen whose minimum is exactly what they were told they need, so the two
- * numbers can never contradict each other.
+ * Its own figure, not the smallest deposit: the two are set for different reasons, and
+ * the deposit minimum has moved independently of this before. The smallest deposit is
+ * comfortably above it, so anyone sent to top up clears this on the way back.
  */
-export const MIN_TO_PLAY = MIN_DEPOSIT;
+export const MIN_TO_PLAY = 110;
 
 interface FundsSheetValue {
   /**
@@ -160,7 +160,7 @@ function Sheet({
           Add Rupees
         </Link>
         <p className="mt-2 text-center text-[13px] text-ink-muted">
-          Every deposit gets {DEPOSIT_CASHBACK_PERCENT}% cashback.
+          Deposits earn up to {MAX_CASHBACK_PERCENT}% cashback.
         </p>
 
         <button

@@ -28,7 +28,8 @@ import { CoinIcon } from '@/components/icons';
 import { formatRupees } from '@/lib/format';
 import { useBackTarget } from '@/lib/use-back-target';
 import {
-  DEPOSIT_CASHBACK_PERCENT,
+  CASHBACK_TIERS,
+  MAX_CASHBACK_PERCENT,
   MAX_DEPOSIT,
   MIN_DEPOSIT,
   QR_TTL_SECONDS,
@@ -36,11 +37,13 @@ import {
   UPI_NAME,
   UPI_PER_PAYMENT_CAP,
   depositCashback,
+  depositCashbackPercent,
+  nextCashbackTier,
   inrExact,
 } from '@/lib/upi';
 
 /** The figures the reference sheet offers, in the order it offers them. Each clears the minimum. */
-const PRESETS = [110, 500, 1000, 2000, 5000, 10000, 25000];
+const PRESETS = [250, 500, 1000, 2000, 5000, 10000];
 
 /** 1000 -> "1K", so the larger chips stay one short word wide. */
 const short = (value: number) => (value >= 1000 ? `${value / 1000}K` : String(value));
@@ -86,6 +89,10 @@ export default function DepositPage() {
   const overUpiCap = !tooHigh && value > UPI_PER_PAYMENT_CAP;
   const canDeposit = Boolean(player) && Boolean(UPI_ID) && value >= MIN_DEPOSIT && !tooHigh;
   const cashback = depositCashback(value);
+  const rate = depositCashbackPercent(value);
+  // What a slightly larger deposit would be worth, so a player a little short of the
+  // next band is told so rather than left to work it out from the table.
+  const better = nextCashbackTier(value);
 
   async function reloadBalance() {
     setRefreshing(true);
@@ -191,11 +198,38 @@ export default function DepositPage() {
             Deposit offer
           </p>
           <p className="relative mt-1 text-[22px] font-extrabold leading-tight">
-            {DEPOSIT_CASHBACK_PERCENT}% cashback on every deposit
+            Up to {MAX_CASHBACK_PERCENT}% cashback
           </p>
           <p className="relative mt-1 text-[13px] text-white/90">
-            Credited as bonus Rupees once your payment is verified.
+            The more you deposit, the more comes back. Credited as bonus Rupees once your payment is
+            verified.
           </p>
+
+          {/* The bands, smallest first, so the ladder reads the way a deposit grows.
+              Each rate is quoted against the whole deposit, not the part above its
+              threshold, which is what the table below actually pays. */}
+          <div className="relative mt-3 grid grid-cols-4 gap-2">
+            {[...CASHBACK_TIERS].reverse().map((tier) => {
+              const reached = value >= tier.from;
+              return (
+                <button
+                  key={tier.from}
+                  type="button"
+                  onClick={() => setAmount(String(tier.from))}
+                  className={`rounded-lg px-1 py-2 text-center transition-colors ${
+                    reached ? 'bg-white/30' : 'bg-black/15'
+                  }`}
+                >
+                  <span className="block text-[15px] font-extrabold leading-none">
+                    {tier.percent}%
+                  </span>
+                  <span className="mt-1 block text-[10px] font-semibold leading-none text-white/85">
+                    ₹{tier.from.toLocaleString('en-IN')}+
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </section>
 
         {/* Amount */}
@@ -267,19 +301,32 @@ export default function DepositPage() {
           ) : null}
 
           {cashback > 0 && !tooLow && !tooHigh ? (
-            <div className="mt-3 flex items-center gap-2.5 rounded-xl bg-brand-soft px-3.5 py-3">
-              <Gift className="h-5 w-5 shrink-0 text-brand" />
-              <p className="text-[13px] text-ink">
-                You get <b className="text-brand">{inrExact(cashback)}</b> cashback on this deposit
-                — {formatRupees(String(value + cashback))} Rupees in total.
-              </p>
+            <div className="mt-3 rounded-xl bg-brand-soft px-3.5 py-3">
+              <div className="flex items-center gap-2.5">
+                <Gift className="h-5 w-5 shrink-0 text-brand" />
+                <p className="text-[13px] text-ink">
+                  {rate}% back — <b className="text-brand">{inrExact(cashback)}</b> on this deposit,{' '}
+                  {formatRupees(String(value + cashback))} Rupees in total.
+                </p>
+              </div>
+              {better ? (
+                <button
+                  type="button"
+                  onClick={() => setAmount(String(better.from))}
+                  className="mt-2 w-full rounded-lg border border-brand/40 px-3 py-2 text-left text-[12px] font-semibold text-brand"
+                >
+                  Add {inrExact(better.toGo)} more for {better.percent}% back —{' '}
+                  {inrExact(Math.floor((better.from * better.percent) / 100))} on{' '}
+                  {inrExact(better.from)}
+                </button>
+              ) : null}
             </div>
           ) : null}
         </section>
 
         <p className="px-1 text-[13px] leading-relaxed text-ink-muted">
-          Rupees are credited only after your payment is verified. The {DEPOSIT_CASHBACK_PERCENT}%
-          cashback is credited with them.
+          Rupees are credited only after your payment is verified. The cashback is credited with
+          them.
         </p>
       </div>
 

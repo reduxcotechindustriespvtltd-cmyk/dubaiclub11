@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Gift, X } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { formatRupees } from '@/lib/format';
-import { DEPOSIT_CASHBACK_PERCENT, MIN_DEPOSIT, inrExact } from '@/lib/upi';
+import { MAX_CASHBACK_PERCENT, MIN_DEPOSIT, inrExact } from '@/lib/upi';
 
 /** A balance under this has nothing much left to play with. */
 const NUDGE_BELOW = 30;
@@ -113,7 +113,7 @@ export function RechargeNudge() {
             <Gift className="h-7 w-7" />
           </span>
           <p className="relative mt-3 text-[26px] font-extrabold leading-tight">
-            {DEPOSIT_CASHBACK_PERCENT}% cashback
+            Up to {MAX_CASHBACK_PERCENT}% cashback
           </p>
           <p className="relative mt-1 text-[14px] text-white/90">on every deposit</p>
         </div>
@@ -123,8 +123,8 @@ export function RechargeNudge() {
             You&apos;re down to {formatRupees(player.balance)} Rupees
           </p>
           <p className="mt-1.5 text-[14px] leading-relaxed text-ink-muted">
-            Recharge to keep playing and we&apos;ll add {DEPOSIT_CASHBACK_PERCENT}% on top. Deposits
-            start at {inrExact(MIN_DEPOSIT)}.
+            Recharge to keep playing — the more you add, the more comes back. Deposits start at{' '}
+            {inrExact(MIN_DEPOSIT)}.
           </p>
 
           <Link

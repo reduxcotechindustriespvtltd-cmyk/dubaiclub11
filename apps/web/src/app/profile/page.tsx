@@ -26,7 +26,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { play } from '@/lib/feedback';
 import { formatRupees } from '@/lib/format';
-import { DEPOSIT_CASHBACK_PERCENT, MIN_WITHDRAW } from '@/lib/upi';
+import { MAX_CASHBACK_PERCENT, MIN_WITHDRAW } from '@/lib/upi';
 import { useAuthSheet } from '@/components/auth-sheet';
 import { Field } from '@/components/field';
 import { GradientHeader } from '@/components/gradient-header';
@@ -208,7 +208,7 @@ export default function AccountPage() {
               href="/wallet/deposit?from=/profile"
               icon={<ArrowDownToLine className="h-7 w-7" />}
               label="Deposit"
-              note={`${DEPOSIT_CASHBACK_PERCENT}% cashback`}
+              note={`Up to ${MAX_CASHBACK_PERCENT}% cashback`}
               tone="linear-gradient(118deg, #34d399, #059669)"
             />
           </div>

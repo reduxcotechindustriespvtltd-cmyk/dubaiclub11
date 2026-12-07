@@ -24,11 +24,11 @@ import { useAuth } from '@/lib/auth-context';
 import { useAuthSheet } from '@/components/auth-sheet';
 import { GradientHeader } from '@/components/gradient-header';
 import {
-  DEPOSIT_CASHBACK_PERCENT,
   MAX_DEPOSIT,
   MIN_DEPOSIT,
   UPI_ID,
   depositCashback,
+  depositCashbackPercent,
   type UpiOrder,
   inrExact,
   isValidAmount,
@@ -258,8 +258,8 @@ function QrCard({ order, onRenew }: { order: UpiOrder; onRenew: () => void }) {
         <p className="relative mt-1 text-4xl font-extrabold tabular">{inrExact(amount)}</p>
         {depositCashback(amount) > 0 ? (
           <p className="relative mt-1 text-[13px] font-semibold text-[#f5c451]">
-            +{inrExact(depositCashback(amount))} cashback ({DEPOSIT_CASHBACK_PERCENT}%) once this
-            payment is verified
+            +{inrExact(depositCashback(amount))} cashback ({depositCashbackPercent(amount)}%) once
+            this payment is verified
           </p>
         ) : null}
         <div

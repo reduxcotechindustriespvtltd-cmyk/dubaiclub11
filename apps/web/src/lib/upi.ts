@@ -6,7 +6,7 @@
 export const UPI_ID = process.env.NEXT_PUBLIC_UPI_ID ?? '';
 export const UPI_NAME = process.env.NEXT_PUBLIC_UPI_NAME ?? '';
 
-export const MIN_DEPOSIT = 110;
+export const MIN_DEPOSIT = 250;
 /**
  * One crore, the operator's ceiling on a single deposit.
  *
@@ -19,12 +19,37 @@ export const MAX_DEPOSIT = 1_00_00_000;
 /** The amount above which a payer's UPI app is likely to refuse the transfer. */
 export const UPI_PER_PAYMENT_CAP = 1_00_000;
 
-/** What a deposit pays back as bonus Rupees, as a percentage of the amount paid in. */
-export const DEPOSIT_CASHBACK_PERCENT = 5;
+/**
+ * What a deposit pays back as bonus Rupees, by the amount paid in.
+ *
+ * Largest band first, so the first match is the right one and a figure can only ever
+ * fall into a single tier. Every band is quoted against the whole deposit rather than
+ * the part above its threshold: ₹5,000 earns 50% of ₹5,000, not 50% of the last ₹4,000.
+ */
+export const CASHBACK_TIERS = [
+  { from: 5000, percent: 50 },
+  { from: 1000, percent: 25 },
+  { from: 500, percent: 10 },
+  { from: MIN_DEPOSIT, percent: 5 },
+] as const;
+
+/** The headline figure, for a screen advertising the offer rather than pricing a deposit. */
+export const MAX_CASHBACK_PERCENT = CASHBACK_TIERS[0].percent;
+
+/** The rate `amount` earns. Nothing below the minimum deposit earns anything. */
+export const depositCashbackPercent = (amount: number) =>
+  CASHBACK_TIERS.find((tier) => amount >= tier.from)?.percent ?? 0;
 
 /** The cashback on `amount`, in whole Rupees, rounded down so it is never overstated. */
 export const depositCashback = (amount: number) =>
-  Math.floor((amount * DEPOSIT_CASHBACK_PERCENT) / 100);
+  Math.floor((amount * depositCashbackPercent(amount)) / 100);
+
+/** The next band up, and what it would take to reach it. Null at the top band. */
+export function nextCashbackTier(amount: number) {
+  const better = [...CASHBACK_TIERS].reverse().find((tier) => tier.from > amount);
+  return better ? { ...better, toGo: better.from - amount } : null;
+}
+
 /** How long one QR stays valid before a fresh one is needed. */
 export const QR_TTL_SECONDS = 10 * 60;
 
