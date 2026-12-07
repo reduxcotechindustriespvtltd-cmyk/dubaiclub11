@@ -20,6 +20,7 @@ import { useAuth } from '@/lib/auth-context';
 import { formatRupees } from '@/lib/format';
 import { GameCover } from '@/components/game-cover';
 import { useAuthSheet } from '@/components/auth-sheet';
+import { useFundsSheet } from '@/components/funds-sheet';
 import { BannerCarousel, type Banner } from '@/components/banner-carousel';
 import { RechargeNudge } from '@/components/recharge-nudge';
 import { SectionSkeleton, Skeleton } from '@/components/skeleton';
@@ -468,8 +469,10 @@ function GameTile({ game, signedIn }: { game: CatalogEntry; signedIn: boolean })
 }
 
 /**
- * A game opens for a signed-in player and asks everyone else to sign in first — in a
- * sheet over the lobby, rather than by navigating them somewhere else.
+ * A game opens for a signed-in player who can afford a round, and raises a sheet over
+ * the lobby for anyone else — a missing sign-in, or a wallet too empty to stake. Both
+ * are answered where the player already is, rather than by navigating them somewhere
+ * else and explaining afterwards.
  */
 function GameLink({
   href,
@@ -483,20 +486,22 @@ function GameLink({
   children: React.ReactNode;
 }) {
   const { openLogin } = useAuthSheet();
-
-  if (signedIn) {
-    return (
-      <Link href={href} aria-label={label} className="block">
-        {children}
-      </Link>
-    );
-  }
+  const { canPlay } = useFundsSheet();
+  const router = useRouter();
 
   return (
     <button
       type="button"
       aria-label={label}
-      onClick={() => openLogin(href, label)}
+      onClick={() => {
+        if (!signedIn) {
+          openLogin(href, label);
+          return;
+        }
+        // Raises the funds sheet itself when the answer is no.
+        if (!canPlay(label)) return;
+        router.push(href);
+      }}
       className="block w-full text-left"
     >
       {children}

@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import { COIN_NOTICE } from '@gamezone/shared';
 import { AuthProvider } from '@/lib/auth-context';
 import { AuthSheetProvider } from '@/components/auth-sheet';
+import { FundsSheetProvider } from '@/components/funds-sheet';
+import { ToastProvider } from '@/components/toast';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { BottomNav } from '@/components/bottom-nav';
@@ -39,14 +41,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-dvh">
         <AuthProvider>
-          <AuthSheetProvider>
-            <div className="mx-auto flex min-h-dvh w-full max-w-screen-sm flex-col">
-              <SiteHeader />
-              <main className="flex-1">{children}</main>
-              <SiteFooter />
-            </div>
-            <BottomNav />
-          </AuthSheetProvider>
+          <ToastProvider>
+            <AuthSheetProvider>
+              <FundsSheetProvider>
+                <div className="mx-auto flex min-h-dvh w-full max-w-screen-sm flex-col">
+                  <SiteHeader />
+                  <main className="flex-1">{children}</main>
+                  <SiteFooter />
+                </div>
+                <BottomNav />
+              </FundsSheetProvider>
+            </AuthSheetProvider>
+          </ToastProvider>
         </AuthProvider>
       </body>
     </html>

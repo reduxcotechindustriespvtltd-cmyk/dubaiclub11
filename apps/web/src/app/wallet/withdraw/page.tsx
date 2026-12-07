@@ -13,10 +13,10 @@ import {
   CircleAlert,
   Clock,
   Loader2,
-  Lock,
   RefreshCw,
   ShieldCheck,
   Wallet,
+  X,
 } from 'lucide-react';
 import { ApiError, api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
@@ -25,8 +25,15 @@ import { GradientHeader } from '@/components/gradient-header';
 import { CoinIcon } from '@/components/icons';
 import { formatRupees } from '@/lib/format';
 import { MIN_WITHDRAW, WITHDRAW_LOCKED_MESSAGE, isValidUpiId } from '@/lib/upi';
+import { useToast } from '@/components/toast';
 
 type Claim = 'idle' | 'sending';
+
+/** The figures offered as chips, in the order they are offered. Each clears the minimum. */
+const PRESETS = [2000, 5000, 10000, 25000, 50000, 100000];
+
+/** 2000 -> "2K", so the larger chips stay one short word wide. */
+const short = (value: number) => (value >= 1000 ? `${value / 1000}K` : String(value));
 
 /**
  * What the screen reports after the button is pressed. Each case states something that
@@ -57,6 +64,7 @@ export default function WithdrawPage() {
   const [claim, setClaim] = useState<Claim>('idle');
   const [settings, setSettings] = useState<WithdrawalSettings | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     if (!loading && !player) openLogin('/wallet/withdraw', 'withdrawing', 'area');
@@ -87,10 +95,6 @@ export default function WithdrawPage() {
   const idValid = isValidUpiId(upiId);
   const tooLow = value > 0 && value < MIN_WITHDRAW;
   const tooHigh = value > available;
-  // Below the minimum there is no amount the form could accept, so it is replaced with
-  // the reason rather than left on screen to be filled in and refused.
-  const locked = available < MIN_WITHDRAW;
-  const canWithdraw = Boolean(player) && !locked && idValid && value >= MIN_WITHDRAW && !tooHigh;
 
   async function reloadBalance() {
     setRefreshing(true);
@@ -104,7 +108,33 @@ export default function WithdrawPage() {
   }
 
   async function submit() {
-    if (!canWithdraw) return;
+    if (!player || claim === 'sending') return;
+
+    // Checked in the order a player fills the form in, so the banner names the first
+    // thing standing in their way rather than whichever test happens to run first.
+    if (!idValid) {
+      toast('Enter the UPI ID the Rupees should be paid to.', 'warn');
+      return;
+    }
+    if (value <= 0) {
+      toast('Choose how much to withdraw.', 'warn');
+      return;
+    }
+    if (available < MIN_WITHDRAW) {
+      toast(
+        `${WITHDRAW_LOCKED_MESSAGE} Withdrawals open at ${formatRupees(String(MIN_WITHDRAW))} Rupees — you hold ${formatRupees(String(available))}.`,
+        'warn',
+      );
+      return;
+    }
+    if (value < MIN_WITHDRAW) {
+      toast(`The smallest withdrawal is ${formatRupees(String(MIN_WITHDRAW))} Rupees.`, 'warn');
+      return;
+    }
+    if (tooHigh) {
+      toast('That is more than you hold. Withdraw your balance or less.', 'warn');
+      return;
+    }
 
     // Closed is a decision the operator took, so it is reported as one rather than
     // dressed up as a failure on the player's side.
@@ -193,109 +223,134 @@ export default function WithdrawPage() {
           <p className="relative mt-1 text-[13px] text-white/75">Rupees, not money</p>
         </section>
 
-        {locked ? (
-          <LockedNotice available={available} />
-        ) : (
-          <>
-            {/* Destination. One channel, so it is shown as the chosen one, not as a choice. */}
-            <section>
-              <Label>Withdraw to</Label>
-              <div className="rounded-2xl border-2 border-brand bg-brand-soft p-4">
-                <div className="flex items-center gap-4">
-                  <UpiMark className="h-12 w-12 shrink-0" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[17px] font-bold text-ink">UPI</span>
-                    <span className="block text-sm text-ink-muted">GPay, PhonePe, Paytm, BHIM</span>
-                  </span>
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 border-brand">
-                    <span className="h-3 w-3 rounded-full bg-brand" />
-                  </span>
-                </div>
+        {/* Destination. One channel, so it is shown as the chosen one, not as a choice. */}
+        <section>
+          <Label>Withdraw to</Label>
+          <div className="rounded-2xl border-2 border-brand bg-brand-soft p-4">
+            <div className="flex items-center gap-4">
+              <UpiMark className="h-12 w-12 shrink-0" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[17px] font-bold text-ink">UPI</span>
+                <span className="block text-sm text-ink-muted">GPay, PhonePe, Paytm, BHIM</span>
+              </span>
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 border-brand">
+                <span className="h-3 w-3 rounded-full bg-brand" />
+              </span>
+            </div>
 
-                <label htmlFor="upi-id" className="mt-4 block text-[13px] font-bold text-ink">
-                  Your UPI ID
-                </label>
-                <div className="relative mt-1.5">
-                  <input
-                    id="upi-id"
-                    inputMode="email"
-                    autoComplete="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    value={upiId}
-                    onChange={(event) => {
-                      setUpiId(event.target.value.replace(/\s/g, ''));
-                    }}
-                    placeholder="yourname@bank"
-                    aria-describedby="upi-id-hint"
-                    className={`w-full rounded-xl border-2 bg-surface-raised py-3 pl-3.5 pr-10 text-[16px] font-bold text-ink outline-none transition-colors placeholder:font-normal placeholder:text-ink-muted ${
-                      idValid ? 'border-brand' : 'border-line focus:border-brand'
-                    }`}
-                  />
-                  {idValid ? (
-                    <Check
-                      aria-hidden
-                      className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-brand"
-                    />
-                  ) : null}
-                </div>
-                <p id="upi-id-hint" className="mt-1.5 text-[12px] leading-relaxed text-ink-muted">
-                  The Rupees are paid to this address. Check it character by character — a transfer
-                  to the wrong ID cannot be reversed.
-                </p>
-              </div>
-            </section>
-
-            {/* Amount. Never more than the account holds. */}
-            <section className="rounded-2xl bg-surface-raised p-4 shadow-[0_1px_0_rgb(var(--line))]">
-              <div className="mb-3 flex items-center gap-2">
-                <Wallet className="h-6 w-6 text-gold" />
-                <h2 className="text-[19px] font-extrabold">Amount</h2>
-              </div>
-
-              <div
-                className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-3.5 ${
-                  tooLow || tooHigh ? 'border-red-500' : 'border-line'
+            <label htmlFor="upi-id" className="mt-4 block text-[13px] font-bold text-ink">
+              Your UPI ID
+            </label>
+            <div className="relative mt-1.5">
+              <input
+                id="upi-id"
+                inputMode="email"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={upiId}
+                onChange={(event) => {
+                  setUpiId(event.target.value.replace(/\s/g, ''));
+                }}
+                placeholder="yourname@bank"
+                aria-describedby="upi-id-hint"
+                className={`w-full rounded-xl border-2 bg-surface-raised py-3 pl-3.5 pr-10 text-[16px] font-bold text-ink outline-none transition-colors placeholder:font-normal placeholder:text-ink-muted ${
+                  idValid ? 'border-brand' : 'border-line focus:border-brand'
                 }`}
-              >
-                <CoinIcon className="h-6 w-6 shrink-0 text-gold" />
-                <span className="h-6 w-px bg-line" aria-hidden />
-                <input
-                  inputMode="numeric"
-                  value={value ? value.toLocaleString('en-IN') : ''}
-                  onChange={(event) => {
-                    setAmount(event.target.value);
-                  }}
-                  placeholder="0"
-                  aria-label="Amount in Rupees"
-                  className="w-full min-w-0 bg-transparent text-xl font-bold tabular text-brand outline-none placeholder:text-ink-muted"
+              />
+              {idValid ? (
+                <Check
+                  aria-hidden
+                  className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-brand"
                 />
-                <button
-                  type="button"
-                  onClick={() => setAmount(String(available))}
-                  disabled={available < MIN_WITHDRAW}
-                  className="shrink-0 rounded-lg border border-brand px-3 py-1.5 text-[13px] font-bold text-brand disabled:opacity-40"
-                >
-                  All
-                </button>
-              </div>
+              ) : null}
+            </div>
+            <p id="upi-id-hint" className="mt-1.5 text-[12px] leading-relaxed text-ink-muted">
+              The Rupees are paid to this address. Check it character by character — a transfer to
+              the wrong ID cannot be reversed.
+            </p>
+          </div>
+        </section>
 
-              <div className="mt-2.5 flex items-baseline justify-between gap-3 text-[13px]">
-                <span className="text-ink-muted">Withdrawable balance</span>
-                <span className="font-bold tabular text-ink">
-                  {formatRupees(String(available))}
-                </span>
-              </div>
-              <p
-                className={`mt-1 text-[12px] ${tooLow || tooHigh ? 'text-red-500' : 'text-ink-muted'}`}
+        {/* Amount. Never more than the account holds. */}
+        <section className="rounded-2xl bg-surface-raised p-4 shadow-[0_1px_0_rgb(var(--line))]">
+          <div className="mb-3 flex items-center gap-2">
+            <Wallet className="h-6 w-6 text-gold" />
+            <h2 className="text-[19px] font-extrabold">Amount</h2>
+          </div>
+
+          {/* The figures most people pick, so the common case is one tap rather than a
+                number typed on a phone keyboard. A chip over the balance stays tappable:
+                it is refused when Withdraw is pressed, with the reason said out loud. */}
+          <div className="mb-4 grid grid-cols-3 gap-3">
+            {PRESETS.map((preset) => {
+              const active = value === preset;
+              return (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setAmount(String(preset))}
+                  className={`flex items-center justify-center gap-1.5 rounded-xl border-2 py-3 text-lg font-bold tabular transition-colors ${
+                    active
+                      ? 'border-brand bg-brand text-white'
+                      : 'border-line bg-surface-raised text-brand'
+                  }`}
+                >
+                  <span className={active ? 'text-white/80' : 'text-ink-muted'}>₹</span>
+                  {short(preset)}
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-3.5 ${
+              tooLow || tooHigh ? 'border-red-500' : 'border-line'
+            }`}
+          >
+            <CoinIcon className="h-6 w-6 shrink-0 text-gold" />
+            <span className="h-6 w-px bg-line" aria-hidden />
+            <input
+              inputMode="numeric"
+              value={value ? value.toLocaleString('en-IN') : ''}
+              onChange={(event) => {
+                setAmount(event.target.value);
+              }}
+              placeholder="0"
+              aria-label="Amount in Rupees"
+              className="w-full min-w-0 bg-transparent text-xl font-bold tabular text-brand outline-none placeholder:text-ink-muted"
+            />
+            {value ? (
+              <button
+                type="button"
+                onClick={() => setAmount('')}
+                aria-label="Clear amount"
+                className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line text-ink-muted"
               >
-                {tooHigh
-                  ? 'More than you hold — withdraw your balance or less.'
-                  : `Minimum ${formatRupees(String(MIN_WITHDRAW))} Rupees.`}
-              </p>
-            </section>
-          </>
-        )}
+                <X className="h-4 w-4" />
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setAmount(String(available))}
+              className="shrink-0 rounded-lg border border-brand px-3 py-1.5 text-[13px] font-bold text-brand"
+            >
+              All
+            </button>
+          </div>
+
+          <div className="mt-2.5 flex items-baseline justify-between gap-3 text-[13px]">
+            <span className="text-ink-muted">Withdrawable balance</span>
+            <span className="font-bold tabular text-ink">{formatRupees(String(available))}</span>
+          </div>
+          <p
+            className={`mt-1 text-[12px] ${tooLow || tooHigh ? 'text-red-500' : 'text-ink-muted'}`}
+          >
+            {tooHigh
+              ? 'More than you hold — withdraw your balance or less.'
+              : `Minimum ${formatRupees(String(MIN_WITHDRAW))} Rupees.`}
+          </p>
+        </section>
 
         {/* What a player should know before sending the request. */}
         <section className="rounded-2xl bg-surface-raised p-5 shadow-[0_1px_0_rgb(var(--line))]">
@@ -318,90 +373,46 @@ export default function WithdrawPage() {
         </section>
       </div>
 
-      {/* The action bar, pinned to the bottom of the screen. Absent while the balance is
-          below the minimum: there is nothing it could send. */}
-      {locked ? null : (
-        <section className="fixed inset-x-0 bottom-0 z-30">
-          <div className="mx-auto max-w-screen-sm bg-surface-raised shadow-[0_-8px_24px_rgba(16,24,40,0.12)]">
-            <span
-              aria-hidden
-              className="block h-[3px] w-full"
-              style={{
-                backgroundImage:
-                  'linear-gradient(90deg, #9333ea 0%, #e6aa28 48%, #e6aa28 52%, #9333ea 100%)',
-              }}
-            />
-            <div className="safe-bottom px-4 pb-3 pt-3">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="text-[13px] text-ink-muted">Withdrawing</span>
-                <span className="text-[15px] font-bold tabular text-brand">
-                  {formatRupees(String(value))} Rupees
-                </span>
-              </div>
-              <button
-                type="button"
-                disabled={!canWithdraw || claim === 'sending'}
-                onClick={() => void submit()}
-                className="btn-primary mt-2 flex w-full items-center justify-center gap-2 py-3.5 text-[16px]"
-              >
-                {claim === 'sending' ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
-                Withdraw
-              </button>
-              <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-ink-muted">
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                {settings && !settings.open
-                  ? 'Withdrawals are paused right now.'
-                  : 'Paid to your UPI ID after review.'}
-              </p>
+      {/* The action bar, pinned to the bottom of the screen. Always pressable: pressing
+          it is how a player is told what is standing in the way. */}
+      <section className="fixed inset-x-0 bottom-0 z-30">
+        <div className="mx-auto max-w-screen-sm bg-surface-raised shadow-[0_-8px_24px_rgba(16,24,40,0.12)]">
+          <span
+            aria-hidden
+            className="block h-[3px] w-full"
+            style={{
+              backgroundImage:
+                'linear-gradient(90deg, #9333ea 0%, #e6aa28 48%, #e6aa28 52%, #9333ea 100%)',
+            }}
+          />
+          <div className="safe-bottom px-4 pb-3 pt-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[13px] text-ink-muted">Withdrawing</span>
+              <span className="text-[15px] font-bold tabular text-brand">
+                {formatRupees(String(value))} Rupees
+              </span>
             </div>
+            <button
+              type="button"
+              disabled={claim === 'sending'}
+              onClick={() => void submit()}
+              className="btn-primary mt-2 flex w-full items-center justify-center gap-2 py-3.5 text-[16px]"
+            >
+              {claim === 'sending' ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
+              Withdraw
+            </button>
+            <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-ink-muted">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+              {settings && !settings.open
+                ? 'Withdrawals are paused right now.'
+                : 'Paid to your UPI ID after review.'}
+            </p>
           </div>
-        </section>
-      )}
+        </div>
+      </section>
 
       {outcome ? <OutcomeDialog outcome={outcome} onClose={() => setOutcome(null)} /> : null}
     </div>
-  );
-}
-
-/**
- * Shown in place of the form while the balance is under the minimum.
- *
- * It states the rule and the gap, and nothing more: the Rupees a player holds are won
- * and given, so the only honest route to the minimum is playing on. Nothing here may
- * suggest that playing is a way to be paid, or that reaching the figure entitles anyone
- * to anything beyond the right to raise a request.
- */
-function LockedNotice({ available }: { available: number }) {
-  const toGo = Math.max(0, MIN_WITHDRAW - available);
-  const progress = Math.min(100, (available / MIN_WITHDRAW) * 100);
-
-  return (
-    <section className="rounded-2xl bg-surface-raised p-5 text-center shadow-[0_1px_0_rgb(var(--line))]">
-      <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-brand-soft text-brand">
-        <Lock className="h-7 w-7" />
-      </span>
-      <p className="mt-4 text-[19px] font-extrabold text-ink">{WITHDRAW_LOCKED_MESSAGE}</p>
-      <p className="mt-1.5 text-[14px] leading-relaxed text-ink-muted">
-        Withdrawals open at {formatRupees(String(MIN_WITHDRAW))} Rupees. You hold{' '}
-        {formatRupees(String(available))} — {formatRupees(String(toGo))} to go.
-      </p>
-
-      <div className="mt-4 h-2 overflow-hidden rounded-full bg-line">
-        <div
-          className="h-full rounded-full bg-brand transition-all"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
-
-      <div className="mt-5 grid grid-cols-2 gap-3">
-        <Link href="/" className="btn-primary py-3 text-[15px]">
-          Play a game
-        </Link>
-        <Link href="/missions" className="btn-secondary py-3 text-[15px]">
-          Missions
-        </Link>
-      </div>
-    </section>
   );
 }
 
