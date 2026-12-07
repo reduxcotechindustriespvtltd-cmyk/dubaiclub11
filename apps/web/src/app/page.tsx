@@ -18,7 +18,7 @@ import { api } from '@/lib/api';
 import { assetUrl } from '@/lib/config';
 import { useAuth } from '@/lib/auth-context';
 import { formatRupees } from '@/lib/format';
-import { GameCover, gameTagline } from '@/components/game-cover';
+import { GameCover } from '@/components/game-cover';
 import { useAuthSheet } from '@/components/auth-sheet';
 import { BannerCarousel, type Banner } from '@/components/banner-carousel';
 import { RechargeNudge } from '@/components/recharge-nudge';
@@ -428,24 +428,35 @@ function GameSection({
   );
 }
 
+/**
+ * One game in the lobby: the artwork, and its name under the box.
+ *
+ * Nothing is written over the picture. The art each game ships with carries its own
+ * title, and a label laid on top of that is the same words twice over a scene that was
+ * composed without room for them. The name below is ours — the catalogue's — so a game
+ * whose artwork says something else is still findable by the name we call it.
+ */
 function GameTile({ game, signedIn }: { game: CatalogEntry; signedIn: boolean }) {
   const playable = Boolean(game.href) && !game.isMaintain;
   const tile = (
-    <GameCover
-      game={game.slug}
-      // Artwork the admin set wins over the drawn cover.
-      image={assetUrl(game.imgUrl)}
-      className="flex h-36 flex-col justify-end rounded-xl p-3 transition-transform active:scale-[0.98]"
-    >
-      <p className="text-[15px] font-bold leading-tight text-white drop-shadow-sm">{game.name}</p>
-      <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-white/75">
-        {game.isMaintain
-          ? 'Unavailable right now'
-          : game.fairness === 'vendor'
-            ? `Supplied by ${game.vendorCode ?? 'a partner'}`
-            : (gameTagline(game.slug) ?? 'Provably fair')}
+    <div>
+      <GameCover
+        game={game.slug}
+        // Artwork the admin set wins over the bundled picture and the drawn cover.
+        image={assetUrl(game.imgUrl)}
+        className="aspect-square rounded-xl transition-transform active:scale-[0.98]"
+      />
+      <p className="mt-1.5 truncate text-center text-[13px] font-semibold leading-tight">
+        {game.name}
       </p>
-    </GameCover>
+      {/* The one thing a player still has to be told, since they cannot see it in a
+          picture: that tapping this will not open anything. */}
+      {game.isMaintain ? (
+        <p className="truncate text-center text-[11px] leading-tight text-ink-muted">
+          Unavailable right now
+        </p>
+      ) : null}
+    </div>
   );
 
   if (!playable) return tile;

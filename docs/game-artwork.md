@@ -10,7 +10,7 @@ no code, no deploy, no restart.
 | --- | --- | --- | --- | --- |
 | Tile | **Tile artwork** | Lobby grid and the recommended rail | 800 × 640 (5:4) | Keep the subject centred; the bottom third carries the game's name and tagline |
 | Banner | **Second artwork** | The header at the top of the game's own screen | 1600 × 640 (5:2) | Keep the left 45% quiet — the title, subtitle and fairness link sit there |
-
+ 
 Both are cropped with `object-cover`, so anything important should sit away from the edges.
 A dark scrim is drawn over the picture, under the text, so the labels stay readable on any
 artwork — you do not need to leave space that is literally empty, just visually calm.

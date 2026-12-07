@@ -1217,17 +1217,24 @@ export function GameCover({
         <g transform={fit}>{cover?.scene(id)}</g>
       </svg>
 
-      {/* The scrim. A tile reads bottom-up under its label; a banner also darkens the
-          left, where the heading sits, so the two never fight for the same pixels. */}
-      <div
-        className={`absolute inset-0 -z-10 bg-gradient-to-t ${
-          variant === 'tile'
-            ? 'from-black/90 via-black/45 to-black/5'
-            : 'from-black/75 via-black/25 to-black/5'
-        }`}
-      />
-      {variant === 'banner' ? (
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/80 via-black/35 to-transparent" />
+      {/* The scrim, and only where something is written over the artwork. It exists to
+          keep a label readable; with no label it is just a layer dimming a picture that
+          was made to be looked at. A tile reads bottom-up under its label; a banner also
+          darkens the left, where the heading sits, so the two never fight for the same
+          pixels. */}
+      {children ? (
+        <>
+          <div
+            className={`absolute inset-0 -z-10 bg-gradient-to-t ${
+              variant === 'tile'
+                ? 'from-black/90 via-black/45 to-black/5'
+                : 'from-black/75 via-black/25 to-black/5'
+            }`}
+          />
+          {variant === 'banner' ? (
+            <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/80 via-black/35 to-transparent" />
+          ) : null}
+        </>
       ) : null}
       {children}
     </div>
