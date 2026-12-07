@@ -132,6 +132,10 @@ enum LedgerType {
   WIN
   REFUND
   ADMIN_ADJUST
+  /// The welcome boost paid on a new player's first winning rounds. Kept apart from WIN
+  /// so a game's own return stays measurable from the ledger: the boost is a promotion
+  /// on top of a win, not part of what the game itself paid.
+  BOOST
 }
 
 /// Append-only. Rows are never updated or deleted; a correction is a new ADMIN_ADJUST row.
