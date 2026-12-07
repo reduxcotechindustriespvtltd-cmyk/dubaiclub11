@@ -36,9 +36,7 @@ export default function GamesLayout({ children }: { children: React.ReactNode })
   }
 
   if (!player) {
-    return (
-      <div className="px-4 py-10 text-center text-sm text-ink-muted">Sign in to play…</div>
-    );
+    return <div className="px-4 py-10 text-center text-sm text-ink-muted">Sign in to play…</div>;
   }
 
   return <>{children}</>;

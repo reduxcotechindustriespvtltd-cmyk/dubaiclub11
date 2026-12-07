@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { COIN_NOTICE } from '@gamezone/shared';
+import { SEARCH_TERMS, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from '@/lib/seo';
 import { AuthProvider } from '@/lib/auth-context';
 import { AuthSheetProvider } from '@/components/auth-sheet';
 import { FundsSheetProvider } from '@/components/funds-sheet';
@@ -10,10 +10,39 @@ import { BottomNav } from '@/components/bottom-nav';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Dubai Club 11 — free-to-play coin games',
-  description: COIN_NOTICE,
+  // Every relative URL below — canonicals, card images — resolves against this.
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    // Each screen supplies its own name; the brand is appended once, here, so no page
+    // has to remember to add it and none of them can spell it differently.
+    template: `%s · ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [...SEARCH_TERMS],
   manifest: '/manifest.webmanifest',
-  applicationName: 'Dubai Club 11',
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website',
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+    locale: 'en_IN',
+    images: [{ url: '/icons/icon-512.png', width: 512, height: 512, alt: SITE_NAME }],
+  },
+  twitter: {
+    card: 'summary',
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    images: ['/icons/icon-512.png'],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 },
+  },
   icons: {
     icon: [
       { url: '/icons/favicon-32.png', sizes: '32x32', type: 'image/png' },
@@ -21,6 +50,46 @@ export const metadata: Metadata = {
     ],
     apple: '/icons/apple-touch-icon.png',
   },
+};
+
+/**
+ * What the site is, in the form a search engine parses rather than reads.
+ *
+ * Only facts that hold: the name, the address, the age limit. No rating, no review
+ * count and no offer — structured data that claims those without them being true is
+ * the kind a search engine penalises once it notices, and it would be a lie besides.
+ */
+const STRUCTURED_DATA = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: SITE_NAME,
+      description: SITE_DESCRIPTION,
+      inLanguage: 'en-IN',
+      publisher: { '@id': `${SITE_URL}/#organization` },
+    },
+    {
+      '@type': 'Organization',
+      '@id': `${SITE_URL}/#organization`,
+      name: SITE_NAME,
+      url: SITE_URL,
+      logo: `${SITE_URL}/icons/icon-512.png`,
+    },
+    {
+      '@type': 'WebApplication',
+      name: SITE_NAME,
+      url: SITE_URL,
+      applicationCategory: 'GameApplication',
+      operatingSystem: 'Any',
+      browserRequirements: 'Requires JavaScript',
+      description: SITE_DESCRIPTION,
+      // The one audience restriction that is not negotiable.
+      audience: { '@type': 'PeopleAudience', suggestedMinAge: 18 },
+    },
+  ],
 };
 
 export const viewport: Viewport = {
@@ -38,6 +107,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script
+          type="application/ld+json"
+          // Serialised from the object above rather than written out as a string, so the
+          // markup and the facts can never fall out of step.
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
+        />
       </head>
       <body className="min-h-dvh">
         <AuthProvider>

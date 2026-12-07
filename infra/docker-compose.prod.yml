@@ -168,6 +168,9 @@ services:
         # NEXT_PUBLIC_* value, so changing the payee needs a rebuild of this image.
         NEXT_PUBLIC_UPI_ID: ${UPI_ID:-}
         NEXT_PUBLIC_UPI_NAME: ${UPI_NAME:-}
+        # Canonical URLs, the sitemap and link previews are all absolute, so the public
+        # origin is baked in here. Moving to a real domain means rebuilding this image.
+        NEXT_PUBLIC_SITE_URL: https://${SITE_DOMAIN}
     restart: always
     # Next's standalone server reads PORT and HOSTNAME at runtime; EXPOSE in the
     # Dockerfile documents a port but does not bind one. Both are set explicitly so the
