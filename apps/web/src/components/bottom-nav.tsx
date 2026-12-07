@@ -4,10 +4,18 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { hidesBottomNav } from '@/lib/chrome';
 import { Gift, House, Target, UserRound } from 'lucide-react';
+import { DEFAULT_WHEEL } from '@gamezone/game-math';
 import { WheelBadge } from './wheel-art';
 import { useAuth } from '@/lib/auth-context';
 import { useAuthSheet } from './auth-sheet';
 
+/**
+ * The figure the middle button advertises: the biggest prize actually on the wheel.
+ *
+ * Read off the wheel rather than typed here, so the button can never name an amount no
+ * spin can pay. Change the top segment and this follows it.
+ */
+const TOP_PRIZE = Math.max(...DEFAULT_WHEEL.map((segment) => segment.Rupees));
 
 const LEFT = [
   { href: '/', label: 'Home', Icon: House },
@@ -37,12 +45,12 @@ export function BottomNav() {
         <div className="relative w-[4.75rem] shrink-0">
           <Link
             href="/wheel"
-            aria-label="Invite wheel"
+            aria-label={`Invite wheel — win up to ${TOP_PRIZE} Rupees`}
             className="absolute inset-x-0 -top-5 flex flex-col items-center"
           >
             <WheelBadge className="h-14 w-14" />
             <span className="mt-1 whitespace-nowrap text-[10px] font-bold text-[#dc2626]">
-              Invite wheel
+              Get ₹{TOP_PRIZE}
             </span>
           </Link>
         </div>

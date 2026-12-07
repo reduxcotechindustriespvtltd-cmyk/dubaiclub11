@@ -21,15 +21,24 @@ export interface WheelSegment {
   label?: string;
 }
 
+/**
+ * The eight wedges, in the order they sit on the wheel.
+ *
+ * Weights are out of 100, so each one reads directly as a percentage chance. The top
+ * prize is deliberately the rarest by a wide margin: it is the figure the wheel
+ * advertises, and a jackpot that lands often is not a jackpot, it is a payroll. Every
+ * figure shown anywhere on the site is taken from this table rather than written out
+ * again, so the wheel cannot advertise a prize it does not actually carry.
+ */
 export const DEFAULT_WHEEL: readonly WheelSegment[] = [
-  { Rupees: 1, weight: 30, label: '1' },
-  { Rupees: 2, weight: 24, label: '2' },
-  { Rupees: 3, weight: 18, label: '3' },
-  { Rupees: 5, weight: 12, label: '5' },
-  { Rupees: 10, weight: 9, label: '10' },
-  { Rupees: 25, weight: 5, label: '25' },
-  { Rupees: 50, weight: 1.5, label: '50' },
-  { Rupees: 100, weight: 0.5, label: '100' },
+  { Rupees: 500, weight: 0.3, label: '500' },
+  { Rupees: 80, weight: 1.7, label: '80' },
+  { Rupees: 20, weight: 13, label: '20' },
+  { Rupees: 30, weight: 8, label: '30' },
+  { Rupees: 50, weight: 4, label: '50' },
+  { Rupees: 10, weight: 18, label: '10' },
+  { Rupees: 5, weight: 30, label: '5' },
+  { Rupees: 10, weight: 25, label: '10' },
 ];
 
 export function assertWheel(segments: readonly WheelSegment[]): void {
@@ -37,7 +46,11 @@ export function assertWheel(segments: readonly WheelSegment[]): void {
     throw new RangeError('a wheel needs at least two segments');
   }
   for (const segment of segments) {
-    if (!Number.isFinite(segment.Rupees) || segment.Rupees < 0 || !Number.isInteger(segment.Rupees)) {
+    if (
+      !Number.isFinite(segment.Rupees) ||
+      segment.Rupees < 0 ||
+      !Number.isInteger(segment.Rupees)
+    ) {
       throw new RangeError('a segment pays a whole number of Rupees, and never a negative one');
     }
     if (!Number.isFinite(segment.weight) || segment.weight <= 0) {
