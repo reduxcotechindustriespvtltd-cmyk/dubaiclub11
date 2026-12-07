@@ -10,10 +10,10 @@ import { BottomNav } from '@/components/bottom-nav';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Dubai Club — free-to-play coin games',
+  title: 'Dubai Club 11 — free-to-play coin games',
   description: COIN_NOTICE,
   manifest: '/manifest.webmanifest',
-  applicationName: 'Dubai Club',
+  applicationName: 'Dubai Club 11',
   icons: {
     icon: [
       { url: '/icons/favicon-32.png', sizes: '32x32', type: 'image/png' },

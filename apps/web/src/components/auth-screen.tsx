@@ -37,9 +37,9 @@ export function AuthScreen({
           >
             <ChevronLeft className="h-6 w-6" />
           </button>
-          <Link href="/" className="flex items-center gap-2" aria-label="Dubai Club home">
+          <Link href="/" className="flex items-center gap-2" aria-label="Dubai Club 11 home">
             <BrandMark className="h-8 w-8" />
-            <span className="text-lg font-extrabold tracking-tight">Dubai Club</span>
+            <span className="text-lg font-extrabold tracking-tight">Dubai Club 11</span>
           </Link>
           <span className="h-9 w-9" aria-hidden />
         </div>

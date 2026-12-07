@@ -4,7 +4,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { AdminShell } from '@/components/admin-shell';
 
 export const metadata: Metadata = {
-  title: 'Dubai Club Admin',
+  title: 'Dubai Club 11 Admin',
   robots: { index: false, follow: false },
 };
 

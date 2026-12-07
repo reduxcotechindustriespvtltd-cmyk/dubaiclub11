@@ -218,7 +218,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           }}
         >
           <Typography.Text strong style={{ fontSize: 16 }}>
-            {collapsed ? 'DC' : 'Dubai Club'}
+            {collapsed ? 'DC11' : 'Dubai Club 11'}
           </Typography.Text>
           {collapsed ? null : (
             <>

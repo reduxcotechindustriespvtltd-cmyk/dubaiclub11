@@ -54,7 +54,7 @@ export function BrandName({ className = '' }: { className?: string }) {
           'linear-gradient(100deg, #9333ea 0%, #a855f7 38%, #e0a92e 78%, #f5c451 100%)',
       }}
     >
-      Dubai Club
+      Dubai Club 11
     </span>
   );
 }

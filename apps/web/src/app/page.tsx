@@ -614,7 +614,7 @@ function Blurb() {
       </span>
       <ul className="space-y-2">
         <li>
-          Dubai Club runs colour prediction, a crash game and five originals. Every result comes
+          Dubai Club 11 runs colour prediction, a crash game and five originals. Every result comes
           from a published algorithm you can recompute yourself on the verification page.
         </li>
         {/* <li>{COIN_NOTICE}</li> */}
