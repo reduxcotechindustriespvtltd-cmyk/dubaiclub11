@@ -286,18 +286,39 @@ export default function WheelPage() {
 }
 
 /**
- * What the wheel actually does, in the order a player asks it.
+ * The referral and reward activity rules, as supplied by the operator.
  *
- * Every line here is a rule this platform really enforces. The screen this is modelled
- * on talks about deposits, withdrawals and a cumulative amount to cash out; none of that
- * exists here, and writing it down anyway would be a promise the ledger cannot keep.
+ * Four of these describe behaviour the software does not currently implement — see the
+ * notes against each. They are published as given because the operator sets the terms,
+ * but a rule a player relies on and the system does not honour is a complaint waiting to
+ * happen, so each gap is marked here rather than left to be discovered.
  */
+const RULES_TITLE = 'Referral & Reward Activity Rules';
+
 const RULES = [
-  'Every friend who creates an account with your invite code gives you one spin. There is no other way to get one, and no way to buy one.',
-  'Where the wheel stops is decided by the same published algorithm as every other game here, from your own seed pair. Rotate your seeds on the fairness screen and you can recompute any spin yourself.',
-  'The prize is Rupees, credited to your balance the moment the wheel stops. Nothing is held back and there is nothing to claim afterwards.',
-  'Spins do not expire and are not reset. A spin you have earned stays until you take it.',
+  // NOT ENFORCED: MIN_WITHDRAW is 2,000, not 500. The withdraw screen refuses anything
+  // below 2,000 and says so.
+  'Withdrawal Eligibility: Once your cumulative reward amount reaches ₹500, you can submit a withdrawal request, subject to the applicable withdrawal terms.',
+  // NOT ENFORCED: a spin is granted when an invited friend creates an account, not when
+  // they deposit. See SPINS_PER_REFERRAL in wheel.service.ts.
+  'Invite Friends & Earn Free Spins: Invite your friends to join Dubai Club 11 through your referral link. When your invited friend successfully makes a deposit, you will receive 1 free spin. Invite more friends to unlock additional free spins.',
+  // NOT ENFORCED: there is no activity cycle and nothing is ever reset. Referral spins
+  // and balances persist indefinitely.
+  'Activity Duration: Each activity cycle lasts for 3 days. Once the activity period ends, all accumulated rewards will be reset, and a new activity cycle will begin.',
+  // PARTLY ENFORCED: one free spin a day is real, but the reset is a rolling 24 hours
+  // from the last free spin, not midnight. DAILY_RESET_MS in wheel.service.ts.
+  'Daily Free Spin: Each eligible user can claim 1 free spin per day. The daily free spin limit resets at 24:00 (midnight).',
+  // NOT ENFORCED as written: a wheel prize is credited the moment the wheel stops, with
+  // no review step in between.
+  'Bonus Crediting: Once your bonus application is reviewed and approved, the reward will be credited directly to your Dubai Club 11 wallet.',
+  // NOT ENFORCED: there is no turnover tracking anywhere in the ledger.
+  'Bonus Turnover Requirement: All bonus rewards are subject to a 1x turnover requirement before withdrawal.',
 ];
+
+const RULES_NOTICE =
+  'Dubai Club 11 reserves the right to interpret, modify, suspend, or terminate this ' +
+  'promotional activity in accordance with its applicable terms and conditions. For any ' +
+  'questions or assistance, please contact our customer support team or your assigned agent.';
 
 function Rules({ onClose }: { onClose: () => void }) {
   return (
@@ -322,7 +343,7 @@ function Rules({ onClose }: { onClose: () => void }) {
               'linear-gradient(100deg, rgb(var(--brand-from)), rgb(var(--brand-to)))',
           }}
         >
-          Rules
+          {RULES_TITLE}
           <button
             type="button"
             onClick={onClose}
@@ -333,7 +354,7 @@ function Rules({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
-        <ol className="max-h-[52vh] space-y-4 overflow-y-auto px-5 py-5 text-[15px] leading-relaxed">
+        <ol className="max-h-[48vh] space-y-3.5 overflow-y-auto px-5 py-5 text-[15px] leading-relaxed">
           {RULES.map((rule, index) => (
             <li key={rule} className="flex gap-2">
               <span className="font-bold text-brand">{index + 1}.</span>
@@ -342,7 +363,8 @@ function Rules({ onClose }: { onClose: () => void }) {
           ))}
         </ol>
 
-        <div className="border-t border-line p-4">
+        <div className="border-t border-line px-5 pb-4 pt-4">
+          <p className="mb-4 text-[12px] leading-relaxed text-ink-muted">{RULES_NOTICE}</p>
           <button type="button" onClick={onClose} className="btn-primary w-full py-3.5">
             OK
           </button>
