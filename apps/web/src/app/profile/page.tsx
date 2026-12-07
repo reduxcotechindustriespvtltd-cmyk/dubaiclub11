@@ -212,24 +212,6 @@ export default function AccountPage() {
               tone="linear-gradient(118deg, #34d399, #059669)"
             />
           </div>
-
-          <div className="mt-4 rounded-lg bg-surface-sunken p-3">
-            <div className="mb-1.5 flex items-baseline justify-between text-xs">
-              <span className="font-semibold">{tier.name}</span>
-              <span className="text-ink-muted">
-                {tier.next ? `${tier.toGo} rounds to ${tier.next}` : 'Top tier'}
-              </span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-line">
-              <div
-                className="h-full rounded-full bg-brand transition-all"
-                style={{ width: `${tier.progress}%` }}
-              />
-            </div>
-            <p className="mt-1.5 text-[11px] text-ink-muted">
-              Tiers are for show — they pay no Rupees and unlock nothing to cash out.
-            </p>
-          </div>
         </section>
 
         <section className="grid grid-cols-2 gap-3">
