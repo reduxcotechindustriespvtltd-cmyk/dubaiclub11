@@ -24,6 +24,7 @@ import { useAuthSheet } from '@/components/auth-sheet';
 import { GradientHeader } from '@/components/gradient-header';
 import { CoinIcon } from '@/components/icons';
 import { formatRupees } from '@/lib/format';
+import { useBackTarget } from '@/lib/use-back-target';
 import { MIN_WITHDRAW, WITHDRAW_LOCKED_MESSAGE, isValidUpiId } from '@/lib/upi';
 import { useToast } from '@/components/toast';
 
@@ -65,6 +66,7 @@ export default function WithdrawPage() {
   const [settings, setSettings] = useState<WithdrawalSettings | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const { toast } = useToast();
+  const back = useBackTarget('/wallet');
 
   useEffect(() => {
     if (!loading && !player) openLogin('/wallet/withdraw', 'withdrawing', 'area');
@@ -181,8 +183,8 @@ export default function WithdrawPage() {
     <div className="bare min-h-dvh">
       <GradientHeader
         title="Withdraw"
-        // Always the wallet: this screen has one place it belongs under.
-        onBack={() => router.push('/wallet')}
+        // Whoever linked here says where back goes; the wallet is the default.
+        onBack={() => router.push(back)}
         action={
           <Link
             href="/wallet#history"

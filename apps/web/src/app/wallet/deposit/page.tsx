@@ -26,6 +26,7 @@ import { useAuthSheet } from '@/components/auth-sheet';
 import { GradientHeader } from '@/components/gradient-header';
 import { CoinIcon } from '@/components/icons';
 import { formatRupees } from '@/lib/format';
+import { useBackTarget } from '@/lib/use-back-target';
 import {
   DEPOSIT_CASHBACK_PERCENT,
   MAX_DEPOSIT,
@@ -71,6 +72,7 @@ export default function DepositPage() {
   const [amount, setAmount] = useState(String(MIN_DEPOSIT));
   const [refreshing, setRefreshing] = useState(false);
   const [checkout, setCheckout] = useState<Checkout | null>(null);
+  const back = useBackTarget('/wallet');
 
   useEffect(() => {
     if (!loading && !player) openLogin('/wallet/deposit', 'adding money', 'area');
@@ -111,9 +113,10 @@ export default function DepositPage() {
     <div className="bare min-h-dvh">
       <GradientHeader
         title="Deposit"
-        // Always the wallet, never router.back(): this screen is reached from the UPI
-        // step as well, and backing into a payment that was just left is nonsense.
-        onBack={() => router.push('/wallet')}
+        // Never router.back(): this screen is reached from the UPI step as well, and
+        // backing into a payment that was just left is nonsense. Whoever linked here
+        // says where back goes; the wallet is the default.
+        onBack={() => router.push(back)}
         action={
           <Link
             href="/wallet#history"

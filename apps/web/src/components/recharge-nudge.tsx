@@ -105,7 +105,7 @@ export function RechargeNudge() {
         <div
           className="relative px-6 pb-6 pt-7 text-center text-white"
           style={{
-            backgroundImage: 'linear-gradient(118deg, #b8860f 0%, #e0a92e 55%, #f5c451 100%)',
+            backgroundImage: 'linear-gradient(118deg, #059669 0%, #10b981 55%, #34d399 100%)',
           }}
         >
           <Gift aria-hidden className="absolute -right-4 -top-4 h-28 w-28 text-white/20" />

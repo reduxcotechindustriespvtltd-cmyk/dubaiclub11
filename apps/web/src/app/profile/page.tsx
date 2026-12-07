@@ -194,7 +194,7 @@ export default function AccountPage() {
               the wallet screens price against, so the three cannot disagree. */}
           <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4">
             <MoneyAction
-              href="/wallet/withdraw"
+              href="/wallet/withdraw?from=/profile"
               icon={<ArrowUpFromLine className="h-7 w-7" />}
               label="Withdraw"
               note={
@@ -205,7 +205,7 @@ export default function AccountPage() {
               tone="linear-gradient(118deg, #60a5fa, #2563eb)"
             />
             <MoneyAction
-              href="/wallet/deposit"
+              href="/wallet/deposit?from=/profile"
               icon={<ArrowDownToLine className="h-7 w-7" />}
               label="Deposit"
               note={`${DEPOSIT_CASHBACK_PERCENT}% cashback`}
