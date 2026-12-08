@@ -37,6 +37,17 @@ const GAMES = [
   { slug: 'neon-777', name: 'Neon 777', category: 'slot', displayOrder: 23 },
 ];
 
+/**
+ * Which keys a stake range is stored under.
+ *
+ * Mostly catalogue slugs, because that is what the single-player games look themselves
+ * up by. Crash and colour are the exceptions: their services ask for `crash` and
+ * `colour`, one range covering every colour period rather than one per slug. Seeding
+ * only the catalogue slugs left those two with no row at all, so they silently fell back
+ * to the library default and accepted stakes far under the floor every other game had.
+ */
+const STAKE_KEYS = [...GAMES.map((game) => game.slug), 'crash', 'colour'];
+
 const PAGES = [
   {
     slug: 'terms',
@@ -123,16 +134,16 @@ async function main(): Promise<void> {
   // per game in the admin panel without a deploy. The floor matches the smallest deposit,
   // so a player who has funded the minimum can place exactly one bet with it rather than
   // being offered stakes they cannot reach.
-  for (const game of GAMES) {
+  for (const key of STAKE_KEYS) {
     const existing = await prisma.gameConfig.findFirst({
-      where: { game: game.slug, key: 'betLimits' },
+      where: { game: key, key: 'betLimits' },
     });
     // Only ever written once. An operator who has tuned a game's range in the panel must
     // not have it reset by the next deploy.
     if (!existing) {
       await prisma.gameConfig.create({
         data: {
-          game: game.slug,
+          game: key,
           key: 'betLimits',
           value: { minBet: String(MIN_BET), maxBet: String(MAX_BET) },
         },
@@ -194,7 +205,8 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `Seeded ${GAMES.length} games (stakes ${MIN_BET}-${MAX_BET}), ` +
+    `Seeded ${GAMES.length} games, ${STAKE_KEYS.length} stake ranges ` +
+      `(${MIN_BET}-${MAX_BET}), ` +
       `${PAGES.length} pages and ${MISSIONS.length} missions.`,
   );
 }
