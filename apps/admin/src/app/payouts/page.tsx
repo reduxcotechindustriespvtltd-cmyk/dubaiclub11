@@ -133,8 +133,7 @@ export default function PayoutsPage() {
     wheel.length >= 2 &&
     totalWeight > 0 &&
     wheel.every(
-      (segment) =>
-        Number.isInteger(segment.Rupees) && segment.Rupees >= 0 && segment.weight > 0,
+      (segment) => Number.isInteger(segment.Rupees) && segment.Rupees >= 0 && segment.weight > 0,
     );
 
   return (
@@ -191,12 +190,13 @@ export default function PayoutsPage() {
           <Col xs={24} lg={13}>
             <Typography.Text strong>What that returns to a player</Typography.Text>
             <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginBottom: 8 }}>
-              The theoretical return on each pick, worked out from the multipliers on the
-              left over all ten digits. Below 100% the house keeps the difference; at or
-              above it the game loses money on every bet of that kind.
+              The theoretical return on each pick, worked out from the multipliers on the left over
+              all ten digits. Below 100% the house keeps the difference; at or above it the game
+              loses money on every bet of that kind.
             </Typography.Paragraph>
             <Table
               size="small"
+              scroll={{ x: 'max-content' }}
               pagination={false}
               rowKey="label"
               dataSource={rtps}
@@ -264,9 +264,9 @@ export default function PayoutsPage() {
         }
       >
         <Typography.Paragraph type="secondary">
-          Spins are earned by inviting somebody, never bought, so there is no stake and no
-          return to balance — only how often each segment comes up. Weights are relative:
-          a segment with twice the weight comes up twice as often.
+          Spins are earned by inviting somebody, never bought, so there is no stake and no return to
+          balance — only how often each segment comes up. Weights are relative: a segment with twice
+          the weight comes up twice as often.
         </Typography.Paragraph>
 
         <Row gutter={16} style={{ marginBottom: 12 }}>
@@ -279,11 +279,7 @@ export default function PayoutsPage() {
             />
           </Col>
           <Col>
-            <Statistic
-              title="Segments"
-              value={wheel.length}
-              valueStyle={{ fontSize: 20 }}
-            />
+            <Statistic title="Segments" value={wheel.length} valueStyle={{ fontSize: 20 }} />
           </Col>
         </Row>
 
@@ -377,7 +373,10 @@ export default function PayoutsPage() {
           icon={<PlusOutlined />}
           style={{ marginTop: 12 }}
           onClick={() =>
-            setWheel((current) => [...current, ...withKeys([{ Rupees: 100, weight: 1, label: '100' }])])
+            setWheel((current) => [
+              ...current,
+              ...withKeys([{ Rupees: 100, weight: 1, label: '100' }]),
+            ])
           }
         >
           Add a segment

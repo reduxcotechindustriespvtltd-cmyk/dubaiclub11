@@ -54,6 +54,7 @@ export default function AuditPage() {
 
         <Table
           size="small"
+          scroll={{ x: 'max-content' }}
           rowKey="id"
           dataSource={rows}
           pagination={{ pageSize: 25 }}

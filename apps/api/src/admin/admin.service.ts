@@ -5,7 +5,13 @@ import { LedgerService } from '../wallet/ledger.service';
 import { EconomyService } from '../common/economy.service';
 import { GameConfigService } from '../games/game-config.service';
 import { AuditContext, AuditService } from './audit.service';
-import { AdjustRupeesDto, BlockUserDto, SetConfigDto, SetEconomyDto, UpdateGameDto } from './dto/admin.dto';
+import {
+  AdjustRupeesDto,
+  BlockUserDto,
+  SetConfigDto,
+  SetEconomyDto,
+  UpdateGameDto,
+} from './dto/admin.dto';
 
 @Injectable()
 export class AdminService {
@@ -22,43 +28,35 @@ export class AdminService {
   // -------------------------------------------------------------------------
 
   async dashboard(from: Date, to: Date) {
-    const [
-      totalUsers,
-      newUsers,
-      activeUsers,
-      issued,
-      wagered,
-      won,
-      openRounds,
-      unresolvedChecks,
-    ] = await Promise.all([
-      this.prisma.user.count(),
-      this.prisma.user.count({ where: { createdAt: { gte: from, lte: to } } }),
-      this.prisma.ledgerEntry
-        .findMany({
+    const [totalUsers, newUsers, activeUsers, issued, wagered, won, openRounds, unresolvedChecks] =
+      await Promise.all([
+        this.prisma.user.count(),
+        this.prisma.user.count({ where: { createdAt: { gte: from, lte: to } } }),
+        this.prisma.ledgerEntry
+          .findMany({
+            where: { type: 'BET', createdAt: { gte: from, lte: to } },
+            distinct: ['userId'],
+            select: { userId: true },
+          })
+          .then((rows) => rows.length),
+        this.prisma.ledgerEntry.aggregate({
+          where: {
+            type: { in: ['SIGNUP_BONUS', 'DAILY_BONUS', 'FAUCET', 'MISSION', 'REFERRAL'] },
+            createdAt: { gte: from, lte: to },
+          },
+          _sum: { amount: true },
+        }),
+        this.prisma.ledgerEntry.aggregate({
           where: { type: 'BET', createdAt: { gte: from, lte: to } },
-          distinct: ['userId'],
-          select: { userId: true },
-        })
-        .then((rows) => rows.length),
-      this.prisma.ledgerEntry.aggregate({
-        where: {
-          type: { in: ['SIGNUP_BONUS', 'DAILY_BONUS', 'FAUCET', 'MISSION', 'REFERRAL'] },
-          createdAt: { gte: from, lte: to },
-        },
-        _sum: { amount: true },
-      }),
-      this.prisma.ledgerEntry.aggregate({
-        where: { type: 'BET', createdAt: { gte: from, lte: to } },
-        _sum: { amount: true },
-      }),
-      this.prisma.ledgerEntry.aggregate({
-        where: { type: 'WIN', createdAt: { gte: from, lte: to } },
-        _sum: { amount: true },
-      }),
-      this.prisma.round.count({ where: { status: { not: 'SETTLED' } } }),
-      this.prisma.ledgerCheck.count({ where: { resolvedAt: null } }),
-    ]);
+          _sum: { amount: true },
+        }),
+        this.prisma.ledgerEntry.aggregate({
+          where: { type: 'WIN', createdAt: { gte: from, lte: to } },
+          _sum: { amount: true },
+        }),
+        this.prisma.round.count({ where: { status: { not: 'SETTLED' } } }),
+        this.prisma.ledgerCheck.count({ where: { resolvedAt: null } }),
+      ]);
 
     const staked = -(wagered._sum.amount ?? 0n);
     const paid = won._sum.amount ?? 0n;
@@ -167,12 +165,7 @@ export class AdminService {
       }),
     ]);
 
-    const row = (
-      game: string,
-      count: number,
-      staked: bigint | null,
-      paid: bigint | null,
-    ) => ({
+    const row = (game: string, count: number, staked: bigint | null, paid: bigint | null) => ({
       game,
       bets: count,
       staked: (staked ?? 0n).toString(),
@@ -211,18 +204,30 @@ export class AdminService {
       select: {
         id: true,
         username: true,
+        displayName: true,
         email: true,
+        emailVerified: true,
         status: true,
+        blockedReason: true,
         balance: true,
         createdAt: true,
         lastSeenIp: true,
+        referralCode: true,
+        referredById: true,
+        // Difficulty, so support can see at a glance which rate a player's recent bets
+        // were settled at without opening each one.
+        settledBets: true,
+        gameMode: true,
+        _count: { select: { referrals: true, originalsBets: true } },
       },
     });
 
-    return users.map((user) => ({
+    return users.map(({ _count, ...user }) => ({
       ...user,
       balance: user.balance.toString(),
       createdAt: user.createdAt.toISOString(),
+      referralCount: _count.referrals,
+      betCount: _count.originalsBets,
     }));
   }
 
@@ -409,7 +414,11 @@ export class AdminService {
           entityType: 'GameCatalogEntry',
           entityId: slug,
           before: { ...before, minBet: before.minBet.toString(), maxBet: before.maxBet.toString() },
-          after: { ...updated, minBet: updated.minBet.toString(), maxBet: updated.maxBet.toString() },
+          after: {
+            ...updated,
+            minBet: updated.minBet.toString(),
+            maxBet: updated.maxBet.toString(),
+          },
         },
         tx,
       );
@@ -531,9 +540,9 @@ export class AdminService {
     return rounds.map((round) => ({
       period: round.period,
       status: round.status,
-      crashPoint: round.status === 'SETTLED' || round.status === 'CRASHED' ? round.crashPoint : null,
-      roundHash:
-        round.status === 'SETTLED' || round.status === 'CRASHED' ? round.roundHash : null,
+      crashPoint:
+        round.status === 'SETTLED' || round.status === 'CRASHED' ? round.crashPoint : null,
+      roundHash: round.status === 'SETTLED' || round.status === 'CRASHED' ? round.roundHash : null,
       betCount: round.betCount,
       totalStaked: round.totalStaked.toString(),
       totalPaid: round.totalPaid.toString(),

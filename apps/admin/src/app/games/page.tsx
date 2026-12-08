@@ -47,6 +47,7 @@ export default function GamesPage() {
       <Card>
         <Table
           size="small"
+          scroll={{ x: 'max-content' }}
           rowKey="slug"
           dataSource={rows}
           pagination={false}

@@ -7,6 +7,10 @@ import { COIN_NOTICE } from '@gamezone/shared';
 
 const prisma = new PrismaClient();
 
+/** The stake range every game is seeded with. The floor matches the smallest deposit. */
+const MIN_BET = 250;
+const MAX_BET = 10_000;
+
 const GAMES = [
   { slug: 'colour-30s', name: 'Colour Prediction 30s', category: 'colour', displayOrder: 1 },
   { slug: 'colour-1m', name: 'Colour Prediction 1 min', category: 'colour', displayOrder: 2 },
@@ -113,6 +117,29 @@ async function main(): Promise<void> {
     });
   }
 
+  // Stake range every game accepts.
+  //
+  // Seeded rather than hard-coded in the service: these are operator settings, editable
+  // per game in the admin panel without a deploy. The floor matches the smallest deposit,
+  // so a player who has funded the minimum can place exactly one bet with it rather than
+  // being offered stakes they cannot reach.
+  for (const game of GAMES) {
+    const existing = await prisma.gameConfig.findFirst({
+      where: { game: game.slug, key: 'betLimits' },
+    });
+    // Only ever written once. An operator who has tuned a game's range in the panel must
+    // not have it reset by the next deploy.
+    if (!existing) {
+      await prisma.gameConfig.create({
+        data: {
+          game: game.slug,
+          key: 'betLimits',
+          value: { minBet: String(MIN_BET), maxBet: String(MAX_BET) },
+        },
+      });
+    }
+  }
+
   for (const page of PAGES) {
     await prisma.page.upsert({ where: { slug: page.slug }, update: page, create: page });
   }
@@ -167,7 +194,8 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `Seeded ${GAMES.length} games, ${PAGES.length} pages and ${MISSIONS.length} missions.`,
+    `Seeded ${GAMES.length} games (stakes ${MIN_BET}-${MAX_BET}), ` +
+      `${PAGES.length} pages and ${MISSIONS.length} missions.`,
   );
 }
 

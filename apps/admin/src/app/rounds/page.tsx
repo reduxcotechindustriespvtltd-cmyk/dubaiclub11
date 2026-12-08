@@ -73,6 +73,7 @@ export default function RoundsPage() {
                 />
                 <Table
                   size="small"
+                  scroll={{ x: 'max-content' }}
                   rowKey="period"
                   dataSource={colour}
                   pagination={{ pageSize: 25 }}

@@ -78,6 +78,7 @@ export default function ContentPage() {
                 <Card>
                   <Table
                     size="small"
+                    scroll={{ x: 'max-content' }}
                     rowKey="id"
                     dataSource={banners}
                     pagination={false}

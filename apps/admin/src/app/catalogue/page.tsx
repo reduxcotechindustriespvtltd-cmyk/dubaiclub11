@@ -148,6 +148,7 @@ export default function CataloguePage() {
               >
                 <Table
                   size="small"
+                  scroll={{ x: 'max-content' }}
                   rowKey="slug"
                   dataSource={games}
                   pagination={false}

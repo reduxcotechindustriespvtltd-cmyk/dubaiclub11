@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
   App,
@@ -34,6 +35,11 @@ interface UserDetail {
   lastSeenIp: string | null;
   deviceFingerprint: string | null;
   createdAt: string;
+  displayName?: string | null;
+  emailVerified?: boolean;
+  settledBets?: number;
+  gameMode?: 'NORMAL' | 'HARD';
+  referredBy?: { id: string; username: string } | null;
 }
 
 interface LedgerRow {
@@ -51,6 +57,11 @@ const Rupees = (value: string) => Number(value).toLocaleString('en-US');
 export default function UserDetailPage() {
   const { message } = App.useApp();
   const { id } = useParams<{ id: string }>();
+  // Each form needs its own instance to be cleared after it succeeds. Without this the
+  // amount and reason stay in the fields, and the next click repeats the adjustment that
+  // was just applied — which on a money form is the expensive kind of mistake.
+  const [adjustForm] = Form.useForm();
+  const [blockForm] = Form.useForm();
   const [user, setUser] = useState<UserDetail | null>(null);
   const [ledger, setLedger] = useState<LedgerRow[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -79,6 +90,9 @@ export default function UserDetailPage() {
         body: JSON.stringify({ amount: String(values.amount), reason: values.reason }),
       });
       message.success('Adjustment recorded');
+      // Cleared only on success: a failed submit keeps what was typed, so nobody has to
+      // retype a long reason because the server was briefly unreachable.
+      adjustForm.resetFields();
       await load();
     } catch (cause) {
       message.error(cause instanceof Error ? cause.message : 'Could not adjust');
@@ -92,6 +106,7 @@ export default function UserDetailPage() {
         body: JSON.stringify({ blocked, reason }),
       });
       message.success(blocked ? 'Player blocked' : 'Player unblocked');
+      blockForm.resetFields();
       await load();
     } catch (cause) {
       message.error(cause instanceof Error ? cause.message : 'Could not update');
@@ -128,6 +143,23 @@ export default function UserDetailPage() {
               <Descriptions.Item label="Rupees">{Rupees(user.balance)}</Descriptions.Item>
               <Descriptions.Item label="Ledger sum">{Rupees(user.ledgerSum)}</Descriptions.Item>
               <Descriptions.Item label="Referral code">{user.referralCode}</Descriptions.Item>
+              <Descriptions.Item label="Display name">{user.displayName ?? '—'}</Descriptions.Item>
+              <Descriptions.Item label="Email verified">
+                {user.emailVerified === undefined ? '—' : user.emailVerified ? 'Yes' : 'No'}
+              </Descriptions.Item>
+              <Descriptions.Item label="Invited by">
+                {user.referredBy ? (
+                  <Link href={`/users/${user.referredBy.id}`}>{user.referredBy.username}</Link>
+                ) : (
+                  '—'
+                )}
+              </Descriptions.Item>
+              <Descriptions.Item label="Difficulty">
+                <Tag color={user.gameMode === 'HARD' ? 'volcano' : 'blue'}>
+                  {user.gameMode ?? 'NORMAL'}
+                </Tag>
+                {user.settledBets ?? 0} settled bets counted
+              </Descriptions.Item>
               <Descriptions.Item label="Players referred">{user.referralCount}</Descriptions.Item>
               <Descriptions.Item label="Last IP">{user.lastSeenIp ?? '—'}</Descriptions.Item>
               <Descriptions.Item label="Joined">
@@ -143,7 +175,7 @@ export default function UserDetailPage() {
               Creates an ADMIN_ADJUST ledger entry and an audit record. Rupees have no cash value;
               this is for support goodwill and error correction only.
             </Typography.Paragraph>
-            <Form layout="vertical" onFinish={adjust}>
+            <Form form={adjustForm} layout="vertical" onFinish={adjust}>
               <Form.Item
                 name="amount"
                 label="Amount (negative takes Rupees back)"
@@ -166,6 +198,7 @@ export default function UserDetailPage() {
 
           <Card title={user.status === 'ACTIVE' ? 'Block player' : 'Unblock player'}>
             <Form
+              form={blockForm}
               layout="vertical"
               onFinish={(values: { reason: string }) =>
                 setBlocked(user.status === 'ACTIVE', values.reason)
@@ -188,6 +221,7 @@ export default function UserDetailPage() {
           rowKey="id"
           dataSource={ledger}
           pagination={{ pageSize: 25 }}
+          scroll={{ x: 720 }}
           columns={[
             { title: 'Type', dataIndex: 'type' },
             {

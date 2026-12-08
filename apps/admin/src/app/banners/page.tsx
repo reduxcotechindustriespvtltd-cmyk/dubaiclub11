@@ -98,6 +98,7 @@ export default function BannersPage() {
       >
         <Table
           size="small"
+          scroll={{ x: 'max-content' }}
           rowKey="id"
           dataSource={rows}
           pagination={false}

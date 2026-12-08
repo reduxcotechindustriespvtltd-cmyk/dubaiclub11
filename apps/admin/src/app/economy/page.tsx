@@ -105,6 +105,7 @@ export default function EconomyPage() {
       <Card title="Change history">
         <Table
           size="small"
+          scroll={{ x: 'max-content' }}
           rowKey="id"
           dataSource={history}
           pagination={false}

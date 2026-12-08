@@ -48,6 +48,14 @@ export class GameConfigService {
     }
   }
 
+  /**
+   * The stake a game accepts.
+   *
+   * The fallback below is a floor of last resort, for a database with no row for this
+   * game. The figures that actually run are seeded per game and editable in the admin
+   * panel — see `MIN_BET` in prisma/seed.ts — so changing a stake range is an operator
+   * action, not a deploy.
+   */
   async betLimits(game: string): Promise<BetLimits> {
     const raw = await this.read<{ minBet: string; maxBet: string }>(game, 'betLimits', {
       minBet: '10',

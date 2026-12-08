@@ -289,7 +289,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </span>
           </Dropdown>
         </Layout.Header>
-        <Layout.Content style={{ padding: 24 }}>{children}</Layout.Content>
+        {/* `minWidth: 0` is what actually lets the tables inside scroll. A flex child
+            defaults to min-content width, so without it a wide table stretches this
+            column instead of scrolling within it, and the whole page gains a sidebar-
+            detaching horizontal scrollbar on a narrow screen. The padding eases off on
+            small screens, where 24px each side is a meaningful share of the width. */}
+        <Layout.Content
+          style={{ padding: 'clamp(12px, 3vw, 24px)', minWidth: 0, overflowX: 'hidden' }}
+        >
+          {children}
+        </Layout.Content>
       </Layout>
     </Layout>
   );

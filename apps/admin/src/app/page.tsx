@@ -224,6 +224,7 @@ export default function DashboardPage() {
           >
             <Table
               size="small"
+              scroll={{ x: 'max-content' }}
               rowKey="game"
               dataSource={games}
               pagination={false}
