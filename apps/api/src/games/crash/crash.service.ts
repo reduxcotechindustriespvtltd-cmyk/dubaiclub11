@@ -11,6 +11,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { LedgerService } from '../../wallet/ledger.service';
 import { GameConfigService } from '../game-config.service';
+import { GameModeService } from '../game-mode.service';
 import { CrashChainService } from './crash-chain.service';
 
 /** Pause between a crash and the next betting window, so the result can be read. */
@@ -33,6 +34,7 @@ export class CrashService {
     private readonly ledger: LedgerService,
     private readonly gameConfig: GameConfigService,
     private readonly chain: CrashChainService,
+    private readonly modes: GameModeService,
   ) {}
 
   /**
@@ -123,6 +125,13 @@ export class CrashService {
       throw new BadRequestException('That game is currently unavailable');
     }
 
+    // Read before the round is touched, and written onto the bet below. Crossing the
+    // trigger while this round is in the air must not change what this bet pays — the
+    // player agreed to a rate when they placed it.
+    const state = await this.modes.state(input.userId, now);
+    const mode = this.modes.appliesTo('crash') ? state.mode : 'NORMAL';
+    const rtp = this.modes.rtpFor('crash', mode);
+
     return this.prisma.$transaction(async (tx) => {
       const round = await tx.crashRound.findUnique({ where: { period: input.period } });
       if (!round) throw new NotFoundException('That round does not exist');
@@ -141,6 +150,8 @@ export class CrashService {
           roundId: round.id,
           amount: input.amount,
           autoCashOut: input.autoCashOut ?? null,
+          mode,
+          rtp,
         },
       });
 
@@ -252,10 +263,17 @@ export class CrashService {
           const payout =
             multiplier === null
               ? 0n
-              : crashPayout(bet.amount, point, {
-                  multiplier,
-                  atMs: bet.cashedOutAtMs ?? Math.round(timeAtMultiplier(multiplier)),
-                });
+              : crashPayout(
+                  bet.amount,
+                  point,
+                  {
+                    multiplier,
+                    atMs: bet.cashedOutAtMs ?? Math.round(timeAtMultiplier(multiplier)),
+                  },
+                  // The rate recorded when this bet was placed. Never today's setting:
+                  // a configuration change must not reprice a round already in flight.
+                  bet.rtp ?? undefined,
+                );
 
           if (payout > 0n) {
             totalPaid += payout;
@@ -338,7 +356,15 @@ export class CrashService {
   }
 
   /** Recomputes a settled round and checks it links back to the one before it. */
-  async verify(period: string) {
+  /**
+   * The proof for a round, and — for a signed-in player — the record of their own bet.
+   *
+   * The round half is public and identical for everybody: one crash point, one chain
+   * link. The difficulty half is per bet, because that is the only part of crash that
+   * difficulty touches, so it is attached to the caller's own row rather than to the
+   * round everyone shares.
+   */
+  async verify(period: string, userId?: string) {
     const round = await this.prisma.crashRound.findUnique({ where: { period } });
     if (!round) throw new NotFoundException('That round does not exist');
     if (round.status !== CrashStatus.SETTLED && round.status !== CrashStatus.CRASHED) {
@@ -360,6 +386,25 @@ export class CrashService {
       matches: crashPoint(round.roundHash, round.salt) === round.crashPoint,
       previousRoundHash: previous?.roundHash ?? null,
       chainLinkValid: previous ? verifyChainLink(round.roundHash, previous.roundHash) : null,
+      yourBet: userId ? await this.betRecord(round.id, userId) : null,
+    };
+  }
+
+  /** The caller's own bet on a round: what it paid, and the rate it was priced at. */
+  private async betRecord(roundId: string, userId: string) {
+    const bet = await this.prisma.crashBet.findUnique({
+      where: { roundId_userId: { roundId, userId } },
+      select: { amount: true, cashedOutAt: true, payout: true, mode: true, rtp: true },
+    });
+    if (!bet) return null;
+    return {
+      amount: bet.amount.toString(),
+      cashedOutAt: bet.cashedOutAt,
+      payout: bet.payout.toString(),
+      // Stamped when the bet was placed, so it is what this bet was actually settled at
+      // even if the configured rate has changed since.
+      mode: bet.mode,
+      rtp: bet.rtp,
     };
   }
 }

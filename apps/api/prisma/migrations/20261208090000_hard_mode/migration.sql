@@ -33,3 +33,10 @@ ALTER TABLE "OriginalsBet"
 -- Reporting splits revenue by difficulty, which means filtering a game's bets by mode
 -- over a date range.
 CREATE INDEX "OriginalsBet_mode_createdAt_idx" ON "OriginalsBet"("mode", "createdAt");
+
+-- Crash bets carry the same record, stamped when the bet is placed rather than when the
+-- round settles. A round is shared and its crash point is never per-player; what a
+-- cash-out pays is, and this is the rate it is paid at.
+ALTER TABLE "CrashBet"
+  ADD COLUMN "mode" "GameMode" NOT NULL DEFAULT 'NORMAL',
+  ADD COLUMN "rtp"  DOUBLE PRECISION;

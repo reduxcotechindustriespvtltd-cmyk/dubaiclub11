@@ -39,9 +39,15 @@ export function crashPayout(
   stake: bigint,
   roundCrashPoint: number,
   cashOut: CrashCashOut | null,
+  rtp = CRASH_SURVIVAL,
 ): bigint {
   if (!cashOut || cashOut.multiplier > roundCrashPoint) return 0n;
-  const scaled = BigInt(Math.round(cashOut.multiplier * 100));
+  // The crash point is the round's, drawn from a hash chain fixed before anybody bet and
+  // identical for everyone in it. That must not move: it is what the published chain
+  // commits to. A configured return is applied to the payout instead, by scaling the
+  // multiplier a cash-out is paid at relative to the wheel's natural return.
+  const effective = cashOut.multiplier * (rtp / CRASH_SURVIVAL);
+  const scaled = BigInt(Math.round(effective * 100));
   return (stake * scaled) / 100n;
 }
 
@@ -68,6 +74,8 @@ export const CRASH_SURVIVAL = 100 / 101;
  * Theoretical RTP of cashing out at a fixed target: target * P(crash >= target).
  * The same figure for every target, which is what lets the rules screen state one number.
  */
-export function crashRtp(target: number): number {
-  return target * (CRASH_SURVIVAL / target);
+export function crashRtp(target: number, rtp = CRASH_SURVIVAL): number {
+  // Survival times the multiplier actually paid. Flat in the target either way, which is
+  // what lets a rules screen state one figure per mode rather than one per target.
+  return target * (CRASH_SURVIVAL / target) * (rtp / CRASH_SURVIVAL);
 }

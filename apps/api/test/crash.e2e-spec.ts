@@ -6,6 +6,8 @@ import { CrashChainService, CHECKPOINT_INTERVAL } from '../src/games/crash/crash
 import { GameConfigService } from '../src/games/game-config.service';
 import { LedgerService } from '../src/wallet/ledger.service';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { GameModeService } from '../src/games/game-mode.service';
+import { loadGameModeConfig } from '../src/config/game-mode.config';
 import { cachedBalance, createPlayer, ledgerSum, testPrisma } from './helpers/db';
 
 const SALT = 'test-public-salt';
@@ -17,6 +19,13 @@ const config = {
     throw new Error(`unexpected key ${key}`);
   },
 } as unknown as ConfigService;
+
+/** Difficulty off, so these tests measure crash's own published return. */
+function normalModeOnly(prisma: PrismaService): GameModeService {
+  const settings = loadGameModeConfig();
+  const config = { getOrThrow: () => ({ ...settings, enabled: false }) } as unknown as ConfigService;
+  return new GameModeService(prisma, config);
+}
 
 describe('crash rounds', () => {
   let prisma: PrismaClient;
@@ -37,6 +46,7 @@ describe('crash rounds', () => {
       new LedgerService(service),
       new GameConfigService(service),
       chain,
+      normalModeOnly(service),
     );
     // Short chain: the checkpoint maths is what matters, not the length.
     await chain.ensureChain(CHECKPOINT_INTERVAL * 3);

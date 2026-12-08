@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { rtpPercent, useGameMode } from '@/lib/use-game-mode';
+import { ModeStrip } from '@/components/mode-badge';
 import { play as sound } from '@/lib/feedback';
 import { formatRupees } from '@/lib/format';
 import { useCrashRound } from '@/lib/use-crash-round';
@@ -26,6 +28,14 @@ const AUTO_PRESETS = ['1.50', '2.00', '5.00', '10.00'];
 
 export default function CrashPage() {
   const { player, setBalance } = useAuth();
+  // Crash stamps the mode when a bet is placed, so what is shown here is what the next
+  // bet will actually be settled at — not what the player might be on by the time the
+  // round ends.
+  const {
+    config: modeConfig,
+    state: modeState,
+    refresh: refreshMode,
+  } = useGameMode(Boolean(player));
   const { round, multiplier, history, cashOuts, connected, refresh } = useCrashRound();
   const [rules, setRules] = useState<Rules | null>(null);
   const [amount, setAmount] = useState<bigint>(100n);
@@ -127,7 +137,8 @@ export default function CrashPage() {
     } finally {
       setBusy(false);
     }
-  }, [round, amount, autoCashOut, setBalance, refresh]);
+    refreshMode();
+  }, [round, amount, autoCashOut, setBalance, refresh, refreshMode]);
 
   const cashOut = useCallback(async () => {
     if (!round) return;
@@ -278,6 +289,17 @@ export default function CrashPage() {
 
       {player && rules ? (
         <section className="mt-4 space-y-3">
+          {/* Shown before the bet, because it is what the bet will be priced at. The
+              multiplier is whatever target the player cashes out at, so there is no
+              single figure for it here — the return and the mode are the fixed part. */}
+          <ModeStrip
+            config={modeConfig}
+            state={modeState}
+            winChance={null}
+            multiplier={autoCashOut || null}
+            rtp={rtpPercent(modeConfig, 'crash', modeState?.mode ?? 'NORMAL')}
+          />
+
           <BetAmount
             amount={amount}
             onChange={setAmount}

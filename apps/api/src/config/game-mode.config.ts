@@ -22,11 +22,20 @@ export type ResetRule = (typeof RESET_RULES)[number];
 /**
  * The games difficulty can apply to.
  *
- * Each is a single-player game settled through `OriginalsService.play`, which is the one
- * place a mode can be applied once and have it hold everywhere. Colour prediction and
- * crash are deliberately absent: both are shared rounds where every player sees the same
- * result, so a per-player difficulty is not a thing that can exist without splitting the
- * round, and a round that is not shared is not the game people came for.
+ * Fifteen are single-player games settled through `OriginalsService.play`, where a mode
+ * is applied once and holds everywhere.
+ *
+ * Crash is the exception and is handled differently. Its round is shared: one crash point,
+ * drawn from a hash chain fixed before anybody bet, identical for every player in the
+ * round. That point is never touched — moving it per player would break the published
+ * chain. What a cash-out *pays* is scaled instead, and the mode is stamped on the bet when
+ * it is placed, so a player who crosses the trigger mid-round still finishes that round at
+ * the rate they started it.
+ *
+ * Colour prediction is deliberately absent. It copies its payout table onto each round at
+ * open time and publishes that table to everybody playing it, so a per-player return would
+ * make the published table untrue for whoever was not on the default. It stays NORMAL for
+ * everyone, and the fairness page says so.
  */
 export const MODED_GAMES = [
   'dice',
@@ -44,6 +53,7 @@ export const MODED_GAMES = [
   'hilo',
   'coinflip',
   'jhandi_munda',
+  'crash',
 ] as const;
 export type ModedGame = (typeof MODED_GAMES)[number];
 
@@ -260,6 +270,7 @@ const DEFAULT_GAME_ENABLED: Record<ModedGame, boolean> = {
   hilo: true,
   coinflip: true,
   jhandi_munda: true,
+  crash: true,
 };
 
 /** Today's published returns, so NORMAL is exactly what the site already pays. */
@@ -279,6 +290,8 @@ const DEFAULT_NORMAL_RTP: Record<ModedGame, number> = {
   hilo: 0.99,
   coinflip: 0.99,
   jhandi_munda: 0.98,
+  // Crash returns 100/101 at every target, which is where its natural rate comes from.
+  crash: 100 / 101,
 };
 
 /** A deliberately mild default: a real drop, but nothing a player would call a cliff. */
@@ -298,6 +311,7 @@ const DEFAULT_HARD_RTP: Record<ModedGame, number> = {
   hilo: 0.95,
   coinflip: 0.95,
   jhandi_munda: 0.94,
+  crash: 0.95,
 };
 
 /** `dice` -> `DICE`, for building variable names. */

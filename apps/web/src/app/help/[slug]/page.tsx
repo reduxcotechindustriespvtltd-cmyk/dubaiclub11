@@ -1,3 +1,4 @@
+import { DifficultyTable } from '@/components/difficulty-table';
 import { notFound } from 'next/navigation';
 import { API_URL } from '@/lib/config';
 
@@ -31,6 +32,10 @@ export default async function ContentPage({ params }: { params: { slug: string }
           {paragraph}
         </p>
       ))}
+
+      {/* On the fairness page only: difficulty is part of how a result is priced, so it
+          belongs beside the explanation of how a result is decided. */}
+      {params.slug === 'fairness' ? <DifficultyTable /> : null}
     </article>
   );
 }

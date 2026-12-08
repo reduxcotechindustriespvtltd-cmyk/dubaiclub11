@@ -328,6 +328,11 @@ model CrashBet {
   cashedOutAtMs Int?
   payout        BigInt     @default(0)
   status        BetStatus  @default(PLACED)
+  /// The difficulty this bet was placed under, and the return it is priced at. Stamped
+  /// when the bet is placed, not when the round settles: a player who crosses the
+  /// trigger while the round is running finishes it at the rate they started it.
+  mode          GameMode   @default(NORMAL)
+  rtp           Float?
   createdAt     DateTime   @default(now())
   settledAt     DateTime?
 

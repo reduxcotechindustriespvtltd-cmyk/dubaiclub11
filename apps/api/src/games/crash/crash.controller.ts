@@ -48,10 +48,12 @@ export class CrashController {
     return this.crash.history(take ? Number(take) : undefined);
   }
 
+  // Public: the round's proof belongs to anybody who wants to check it. A signed-in
+  // caller additionally gets their own bet's mode and rate attached.
   @Public()
   @Get('verify/:period')
-  verify(@Param('period') period: string) {
-    return this.crash.verify(period);
+  verify(@Param('period') period: string, @CurrentUser() user?: { id: string }) {
+    return this.crash.verify(period, user?.id);
   }
 
   @Post('bet')
