@@ -801,6 +801,10 @@ export class OriginalsService {
       amount: bet.amount.toString(),
       multiplier: bet.multiplier,
       payout: bet.payout.toString(),
+      /// Shown against each row, so a player can see which bets were settled under which
+      /// difficulty without opening the verification page for each one.
+      mode: bet.mode,
+      rtp: bet.rtp,
       serverSeedHash: bet.serverSeedHash,
       clientSeed: bet.clientSeed,
       nonce: bet.nonce,
@@ -829,6 +833,13 @@ export class OriginalsService {
       amount: bet.amount.toString(),
       multiplier: bet.multiplier,
       payout: bet.payout.toString(),
+      // The difficulty this bet was settled under and the return it was priced at, read
+      // off the row rather than from today's configuration. A replay has to reproduce
+      // what happened, and what happened was priced at these numbers — changing the
+      // settings afterwards must not change what an old bet is checked against.
+      mode: bet.mode,
+      rtp: bet.rtp,
+      modeParams: bet.modeParams,
       serverSeedHash: bet.serverSeedHash,
       clientSeed: bet.clientSeed,
       nonce: bet.nonce,

@@ -1,10 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import {
-  CRASH_BET_WINDOW_SECONDS,
-  DEFAULT_GROWTH_RATE,
-  crashRtp,
-} from '@gamezone/game-math';
+import { CRASH_BET_WINDOW_SECONDS, DEFAULT_GROWTH_RATE, crashRtp } from '@gamezone/game-math';
 import { CrashService } from './crash.service';
 import { CrashChainService } from './crash-chain.service';
 import { CrashGateway } from './crash.gateway';
@@ -74,10 +70,7 @@ export class CrashController {
   @Post('cashout')
   @HttpCode(200)
   @Throttle({ default: { limit: 120, ttl: 60_000 } })
-  async cashOut(
-    @CurrentUser() user: { id: string; username: string },
-    @Body() dto: CashOutDto,
-  ) {
+  async cashOut(@CurrentUser() user: { id: string; username: string }, @Body() dto: CashOutDto) {
     const result = await this.crash.cashOut(user.id, dto.period);
     this.gateway.emitCashOut(dto.period, user.username, result.multiplier, '0');
     return { multiplier: result.multiplier };

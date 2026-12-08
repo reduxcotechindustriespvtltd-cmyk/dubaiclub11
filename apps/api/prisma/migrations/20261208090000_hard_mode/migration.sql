@@ -15,7 +15,12 @@ CREATE TYPE "GameMode" AS ENUM ('NORMAL', 'HARD');
 ALTER TABLE "User"
   ADD COLUMN "settledBets" INTEGER NOT NULL DEFAULT 0,
   ADD COLUMN "gameMode"    "GameMode" NOT NULL DEFAULT 'NORMAL',
-  ADD COLUMN "modeResetAt" TIMESTAMP(3);
+  ADD COLUMN "modeResetAt" TIMESTAMP(3),
+  -- When each difficulty popup was last shown. Display bookkeeping only: nothing here
+  -- feeds the mode, the return or a payout, so turning the popup off changes nothing
+  -- about what a bet pays.
+  ADD COLUMN "hardPopupSeenAt" TIMESTAMP(3),
+  ADD COLUMN "hardWarningSeenAt" TIMESTAMP(3);
 
 -- Per bet: the difficulty it was settled under, the return it was priced at, and any
 -- parameter the mode forced. Written once, read back by /verify, so a replay reproduces

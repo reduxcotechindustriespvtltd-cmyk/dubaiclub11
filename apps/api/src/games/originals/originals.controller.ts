@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { OriginalGame } from '@prisma/client';
+import { GameModeService } from '../game-mode.service';
 import { OriginalsService } from './originals.service';
 import { SeedPairService } from './seed-pair.service';
 import {
@@ -35,6 +36,7 @@ export class OriginalsController {
   constructor(
     private readonly originals: OriginalsService,
     private readonly seeds: SeedPairService,
+    private readonly modes: GameModeService,
   ) {}
 
   @Public()
@@ -203,6 +205,39 @@ export class OriginalsController {
     @Query('take') take?: string,
   ) {
     return this.originals.history(user.id, { game, take: take ? Number(take) : undefined });
+  }
+
+  /**
+   * The player's current difficulty, their progress toward the next one, and whether a
+   * popup is due. Read by the badge on every game screen.
+   */
+  @Get('mode')
+  async mode(@CurrentUser() user: { id: string }) {
+    const [state, popup] = await Promise.all([
+      this.modes.state(user.id),
+      this.modes.popupDue(user.id),
+    ]);
+    return { ...state, popup: popup.show };
+  }
+
+  /** Records that a popup was shown, so a "once" rule can honour it. */
+  @Post('mode/popup-seen/:which')
+  @HttpCode(204)
+  async popupSeen(@CurrentUser() user: { id: string }, @Param('which') which: string) {
+    if (which !== 'hard' && which !== 'warning') return;
+    await this.modes.markPopupSeen(user.id, which);
+  }
+
+  /**
+   * Every display value the difficulty feature uses: badge, popups, texts, and the
+   * return each game pays in each mode. Public, because it is published policy — the
+   * rules page shows the same table to somebody who has not signed in.
+   */
+  @Public()
+  @PublicCache(30)
+  @Get('mode/config')
+  modeConfig() {
+    return this.modes.display();
   }
 
   @Get('verify/:betId')

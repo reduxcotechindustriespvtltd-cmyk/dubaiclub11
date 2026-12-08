@@ -119,7 +119,11 @@ export class CrashChainService {
   }
 
   /** What the fairness page publishes: the commitment made before any round was played. */
-  async commitment(): Promise<{ terminalHash: string; salt: string; roundsRemaining: number } | null> {
+  async commitment(): Promise<{
+    terminalHash: string;
+    salt: string;
+    roundsRemaining: number;
+  } | null> {
     const chain = await this.active();
     if (!chain) return null;
     return {

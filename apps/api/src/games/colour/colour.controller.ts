@@ -88,10 +88,7 @@ export class ColourController {
   @Public()
   @Get(':mode/history')
   async history(@Param('mode') mode: string, @Query('take') take?: string) {
-    return this.colour.recentRounds(
-      SLUG_TO_MODE[parseMode(mode)],
-      take ? Number(take) : undefined,
-    );
+    return this.colour.recentRounds(SLUG_TO_MODE[parseMode(mode)], take ? Number(take) : undefined);
   }
 
   @Public()

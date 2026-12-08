@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GameMode, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import type { GameModeConfig, ModedGame } from '../config/game-mode.config';
+import { MODED_GAMES, type GameModeConfig, type ModedGame } from '../config/game-mode.config';
 
 /** What a player is on, and how close they are to the next thing. */
 export interface ModeState {
@@ -118,6 +118,82 @@ export class GameModeService {
   }
 
   /**
+   * Whether a popup is due, and which.
+   *
+   * Entirely separate from the mode itself. This decides what to announce; it never
+   * decides what a bet pays. With popups switched off the player still crosses into
+   * hard mode on the same bet, the badge still changes and the info line still shows the
+   * new return — they simply are not shown a dialog about it.
+   */
+  async popupDue(userId: string, now = new Date()) {
+    const settings = this.settings;
+    const popup = settings.popup;
+    if (!settings.enabled || !popup.enabled) return { show: null as null | 'hard' | 'warning' };
+
+    const state = await this.state(userId, now);
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { hardPopupSeenAt: true, hardWarningSeenAt: true, modeResetAt: true },
+    });
+
+    if (state.mode === 'HARD') {
+      return {
+        show: (await this.dueByRule(userId, user.hardPopupSeenAt, user.modeResetAt, now))
+          ? ('hard' as const)
+          : null,
+      };
+    }
+
+    // The heads-up, shown once the player is within the configured number of bets.
+    if (
+      popup.warning.enabled &&
+      state.betsUntilHard > 0 &&
+      state.betsUntilHard <= popup.warning.atBetsLeft
+    ) {
+      return {
+        show: (await this.dueByRule(userId, user.hardWarningSeenAt, user.modeResetAt, now))
+          ? ('warning' as const)
+          : null,
+      };
+    }
+
+    return { show: null };
+  }
+
+  /** Records that a popup was shown, so the show-rule can honour "once". */
+  async markPopupSeen(userId: string, which: 'hard' | 'warning', now = new Date()) {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: which === 'hard' ? { hardPopupSeenAt: now } : { hardWarningSeenAt: now },
+    });
+  }
+
+  /** The four show rules, each answered from what was last recorded. */
+  private async dueByRule(
+    userId: string,
+    seenAt: Date | null,
+    modeResetAt: Date | null,
+    now: Date,
+  ): Promise<boolean> {
+    switch (this.settings.popup.show) {
+      case 'once_ever':
+        return seenAt === null;
+      case 'once_per_day':
+        return seenAt === null || startOfDay(seenAt).getTime() < startOfDay(now).getTime();
+      case 'once_per_session':
+        if (seenAt === null) return true;
+        return (
+          now.getTime() - seenAt.getTime() >= this.settings.sessionIdleMinutes * 60_000 &&
+          (await this.sessionResetDue(userId, now))
+        );
+      case 'every_time_mode_activates':
+        // Shown again each time the mode was entered afresh, which is what modeResetAt
+        // moves on. Never seen, or seen before the latest switch.
+        return seenAt === null || (modeResetAt !== null && seenAt < modeResetAt);
+    }
+  }
+
+  /**
    * Clears the counter when the configured rule says a new period has started.
    *
    * Returns whether it cleared, so a caller that already read the old count knows to
@@ -162,6 +238,41 @@ export class GameModeService {
     if (!last) return false;
     const idleMs = this.settings.sessionIdleMinutes * 60_000;
     return now.getTime() - last.createdAt.getTime() >= idleMs;
+  }
+  /**
+   * Everything a screen needs to draw the badge, the info line and the popups.
+   *
+   * Served from the same object the bets are settled against, so the return a player
+   * reads is by construction the return they are playing at. The frontend holds no copy
+   * of these values and no build-time environment of its own: changing .env and
+   * restarting the API changes what the site shows.
+   */
+  display() {
+    const settings = this.settings;
+    return {
+      enabled: settings.enabled,
+      triggerBets: settings.triggerBets,
+      reset: settings.reset,
+      badge: settings.badge,
+      popup: settings.popup,
+      texts: settings.texts,
+      games: Object.fromEntries(
+        MODED_GAMES.map((game) => [
+          game,
+          {
+            enabled: settings.games[game].enabled,
+            rtp: settings.games[game].rtp,
+            // The percentages a rules table shows, rounded once here rather than in
+            // every component that displays them.
+            rtpPercent: {
+              NORMAL: Number((settings.games[game].rtp.NORMAL * 100).toFixed(2)),
+              HARD: Number((settings.games[game].rtp.HARD * 100).toFixed(2)),
+            },
+          },
+        ]),
+      ),
+      hard: settings.hard,
+    };
   }
 }
 

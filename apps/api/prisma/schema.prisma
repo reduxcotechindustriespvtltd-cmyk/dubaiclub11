@@ -56,6 +56,10 @@ model User {
   /// When the counter was last cleared, for the daily and per-session reset rules.
   /// Null means it has never been reset.
   modeResetAt DateTime?
+  /// When this player last saw each difficulty popup. Only ever used to decide whether
+  /// to show one again — never to decide a mode, a return or a payout.
+  hardPopupSeenAt    DateTime?
+  hardWarningSeenAt  DateTime?
 
   referralCode String  @unique
   referredById String?
