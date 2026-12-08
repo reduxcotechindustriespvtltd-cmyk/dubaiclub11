@@ -193,26 +193,50 @@ export default function DepositsPage() {
             onChange={(event) => setQuery(event.target.value)}
           />
 
-          {pending && selected.length > 0 ? (
+          {/* Always on screen in the pending tab, disabled until something is ticked.
+              Hiding them until a selection exists made them undiscoverable: an operator
+              with an empty queue never learns the feature is there at all. */}
+          {pending ? (
             <>
               <Popconfirm
                 title={`Approve ${selected.length} deposit${selected.length === 1 ? '' : 's'}?`}
                 description={`${rupees(String(chosenTotal))} will be credited across ${selected.length} wallet${selected.length === 1 ? '' : 's'}, including cashback. This cannot be undone.`}
                 okText="Approve and credit"
                 okButtonProps={{ loading: busy }}
+                disabled={selected.length === 0}
                 onConfirm={() => void approve(selected)}
               >
-                <Button type="primary" icon={<CheckOutlined />}>
-                  Approve {selected.length}
+                <Button type="primary" icon={<CheckOutlined />} disabled={selected.length === 0}>
+                  Approve selected{selected.length > 0 ? ` (${selected.length})` : ''}
                 </Button>
               </Popconfirm>
 
-              <Button danger icon={<CloseOutlined />} onClick={() => setDeclining(chosen)}>
-                Decline {selected.length}
+              <Button
+                danger
+                icon={<CloseOutlined />}
+                disabled={selected.length === 0}
+                onClick={() => setDeclining(chosen)}
+              >
+                Decline selected{selected.length > 0 ? ` (${selected.length})` : ''}
               </Button>
 
+              <Button
+                onClick={() => setSelected(rows.map((row) => row.id))}
+                disabled={rows.length === 0 || selected.length === rows.length}
+              >
+                Select all {rows.length > 0 ? `(${rows.length})` : ''}
+              </Button>
+
+              {selected.length > 0 ? (
+                <Button type="link" onClick={() => setSelected([])}>
+                  Clear
+                </Button>
+              ) : null}
+
               <Typography.Text type="secondary">
-                {rupees(String(chosenTotal))} selected
+                {selected.length > 0
+                  ? `${rupees(String(chosenTotal))} will be credited`
+                  : 'Tick rows to approve or decline several at once'}
               </Typography.Text>
             </>
           ) : null}
