@@ -78,6 +78,20 @@ export interface GameModeConfig {
    * only signal that does not depend on a browser staying open.
    */
   sessionIdleMinutes: number;
+  /**
+   * The chance of winning a hard-mode bet, as a percentage.
+   *
+   * One number that sets how often hard mode pays, across every game. 5 means roughly
+   * five wins in a hundred; what a win pays follows from it and the configured return,
+   * because return is chance times payout and the return is fixed — make winning five
+   * times rarer and each win is worth five times more.
+   *
+   * Games whose odds are a continuous dial (dice, limbo, hi-lo, coin flip) land exactly
+   * on it. Games built from a fixed board — mines has twenty-five tiles, a tower row has
+   * three or four — can only get as close as their shape allows, and `achievedWinRate`
+   * below reports what each one actually manages rather than repeating the request.
+   */
+  winRate: number;
   /** Per game: whether difficulty applies at all, and the return in each mode. */
   games: Record<ModedGame, { enabled: boolean; rtp: GameModeRtp }>;
   badge: BadgeConfig;
@@ -314,6 +328,21 @@ const DEFAULT_HARD_RTP: Record<ModedGame, number> = {
   crash: 0.95,
 };
 
+const round2 = (value: number) => Math.round(value * 100) / 100;
+
+/**
+ * The fewest mines that bring one tile at or under `chance`, within the board's limits.
+ *
+ * Twenty-five tiles and at least one safe one, so the hardest a single pick gets is one
+ * in twenty-five. A request below that is answered with the hardest board there is.
+ */
+function minesForChance(chance: number): number {
+  for (let mines = 1; mines <= 24; mines += 1) {
+    if ((25 - mines) / 25 <= chance) return mines;
+  }
+  return 24;
+}
+
 /** `dice` -> `DICE`, for building variable names. */
 const envName = (game: ModedGame) => game.toUpperCase();
 
@@ -347,26 +376,45 @@ export function loadGameModeConfig(): GameModeConfig {
     }
   }
 
+  // The dial everything below is derived from. An explicit per-game variable still wins,
+  // so a single game can be tuned away from the common figure without abandoning it.
+  const winRate = percent('HARD_MODE_WIN_RATE', 5);
+  const chance = winRate / 100;
+
   return {
     enabled: flag('HARD_MODE_ENABLED', false),
+    winRate,
     triggerBets: positiveInt('HARD_MODE_TRIGGER_BETS', 5),
     reset: oneOf('HARD_MODE_RESET', RESET_RULES, 'never'),
     sessionIdleMinutes: positiveInt('HARD_MODE_SESSION_IDLE_MINUTES', 30),
     games,
     hard: {
-      diceMaxChance: percent('DICE_HARD_MAX_CHANCE', 40),
-      limboMinTarget: minimum('LIMBO_HARD_MIN_TARGET', 2, 1.01),
-      minesMinMines: positiveInt('MINES_HARD_MIN_MINES', 8),
+      // A continuous dial: the player picks a chance, so the cap is the figure itself.
+      diceMaxChance: percent('DICE_HARD_MAX_CHANCE', winRate),
+      // Limbo prices a target at rtp/target, so the target that gives this chance is
+      // rtp divided by it.
+      limboMinTarget: minimum('LIMBO_HARD_MIN_TARGET', round2(games.limbo.rtp.HARD / chance), 1.01),
+      // A board of twenty-five tiles cannot be made arbitrarily hard: with m mines, one
+      // tile is (25-m)/25, so twenty-four mines is the floor at 4%. Asked for less than
+      // that, it goes as far as the board goes.
+      minesMinMines: positiveInt('MINES_HARD_MIN_MINES', minesForChance(chance)),
       plinkoRisk: oneOf('PLINKO_HARD_RISK', ['LOW', 'MEDIUM', 'HIGH'] as const, 'HIGH'),
       kenoRisk: oneOf('KENO_HARD_RISK', ['LOW', 'CLASSIC', 'MEDIUM', 'HIGH'] as const, 'HIGH'),
+      // Each row is one in three or one in four; the shape with the lowest per-row
+      // chance is the hardest this game has.
       towerDifficulty: oneOf(
         'TOWER_HARD_DIFFICULTY',
         ['EASY', 'MEDIUM', 'HARD', 'EXPERT', 'MASTER'] as const,
-        'EXPERT',
+        chance <= 0.25 ? 'MASTER' : 'EXPERT',
       ),
       fortuneRisk: oneOf('FORTUNE_HARD_RISK', ['LOW', 'MEDIUM', 'HIGH'] as const, 'HIGH'),
-      hiloMaxChance: percent('HILO_HARD_MAX_CHANCE', 50),
-      coinflipMinStreak: positiveInt('COINFLIP_HARD_MIN_STREAK', 2),
+      hiloMaxChance: percent('HILO_HARD_MAX_CHANCE', winRate),
+      // Each flip halves the chance, so the streak that first drops under the figure is
+      // the base-two logarithm of its reciprocal, rounded up.
+      coinflipMinStreak: positiveInt(
+        'COINFLIP_HARD_MIN_STREAK',
+        Math.max(1, Math.ceil(Math.log2(1 / chance))),
+      ),
     },
     badge: loadBadge(),
     popup: loadPopup(),

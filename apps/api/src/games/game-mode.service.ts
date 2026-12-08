@@ -272,9 +272,59 @@ export class GameModeService {
         ]),
       ),
       hard: settings.hard,
+      winRate: settings.winRate,
+      // What each game manages, rather than what was asked for. A board of twenty-five
+      // tiles or a row of three cannot land on an arbitrary figure, and publishing the
+      // request instead of the result would be publishing a number nobody is playing at.
+      achievedWinRate: achievedWinRates(settings),
     };
   }
 }
+
+/**
+ * The hard-mode win chance each game actually offers, as a percentage.
+ *
+ * Four of them take the figure directly. The rest are built from a fixed board, so they
+ * land on the nearest thing their shape allows — reported here so a rules table can state
+ * the real chance rather than the one that was requested.
+ */
+function achievedWinRates(settings: GameModeConfig): Record<string, number | null> {
+  const hard = settings.hard;
+  const round2 = (value: number) => Math.round(value * 100) / 100;
+
+  return {
+    dice: hard.diceMaxChance,
+    hilo: hard.hiloMaxChance,
+    limbo: round2((settings.games.limbo.rtp.HARD / hard.limboMinTarget) * 100),
+    coinflip: round2(100 / 2 ** hard.coinflipMinStreak),
+    // One tile on a board with this many mines. Opening more is the player's choice and
+    // only makes it rarer, so this is the gentlest a hard board gets.
+    mines: round2(((25 - hard.minesMinMines) / 25) * 100),
+    // One row of the configured shape; clearing more is again the player's choice.
+    tower: round2(TOWER_ROW_CHANCE[hard.towerDifficulty] * 100),
+    // These three pay from a table of many outcomes rather than a single win-or-lose, so
+    // there is no one chance to quote. The paytable on each screen is the honest answer.
+    plinko: null,
+    keno: null,
+    fortune: null,
+    roulette: null,
+    slots: null,
+    lucky7: null,
+    andar_bahar: null,
+    dragon_tiger: null,
+    jhandi_munda: null,
+    crash: null,
+  };
+}
+
+/** Safe tiles over total tiles, for each tower shape. */
+const TOWER_ROW_CHANCE: Record<string, number> = {
+  EASY: 3 / 4,
+  MEDIUM: 2 / 3,
+  HARD: 1 / 2,
+  EXPERT: 1 / 3,
+  MASTER: 1 / 4,
+};
 
 /**
  * Midnight at the start of a date.
