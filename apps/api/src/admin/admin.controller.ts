@@ -156,7 +156,6 @@ export class AdminController {
     return this.admin.userLedger(id, 100, cursor);
   }
 
-  @Patch('users/:id/block')
   /**
    * Accounts worth a look, computed from the records rather than stored.
    *
@@ -170,6 +169,7 @@ export class AdminController {
     return this.alertsService.list();
   }
 
+  @Patch('users/:id/block')
   @RequireRole(AdminRole.SUPPORT)
   block(@Param('id') id: string, @Body() dto: BlockUserDto, @Req() req: AdminRequest) {
     return this.admin.setBlocked(id, dto, contextOf(req));
