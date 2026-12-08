@@ -10,13 +10,14 @@ import {
   Input,
   Modal,
   Popconfirm,
+  Select,
   Space,
   Table,
   Tabs,
   Tag,
   Typography,
 } from 'antd';
-import { CheckOutlined, CloseOutlined, ReloadOutlined } from '@ant-design/icons';
+import { CheckOutlined, CloseOutlined, ReloadOutlined, StopOutlined } from '@ant-design/icons';
 import { adminApi } from '@/lib/api';
 
 /**
@@ -37,6 +38,8 @@ interface Claim {
   username: string;
   displayName: string | null;
   balance: string;
+  playerStatus: 'ACTIVE' | 'BLOCKED';
+  playerBlockedUntil: string | null;
   amount: string;
   cashback: string;
   utr: string;
@@ -49,6 +52,38 @@ interface Claim {
 }
 
 const rupees = (value: string) => `₹${Number(value).toLocaleString('en-IN')}`;
+
+/**
+ * A phone shows the whole claim stacked in one cell; a desktop spreads it across
+ * columns. Same data either way — the narrow layout is not a cut-down version, it is
+ * the same facts in a shape that fits.
+ *
+ * Done in CSS rather than by measuring the window in React, so the right layout is the
+ * one that paints rather than the one that appears a moment after the wrong one.
+ */
+const TABLE_CSS = `
+@media (max-width: 767px) {
+  .gz-wide { display: none !important; }
+}
+@media (min-width: 768px) {
+  .gz-narrow { display: none !important; }
+}
+`;
+
+/** Marks a column as desktop-only or phone-only, header cell included. */
+const wide = { className: 'gz-wide', onHeaderCell: () => ({ className: 'gz-wide' }) } as const;
+const narrow = {
+  className: 'gz-narrow',
+  onHeaderCell: () => ({ className: 'gz-narrow' }),
+} as const;
+
+/** How long a block lasts. Hours, because that is what the API takes. */
+const DURATIONS = [
+  { label: 'Block for 1 day', hours: 24 },
+  { label: 'Block for 2 days', hours: 48 },
+  { label: 'Block for 7 days', hours: 168 },
+  { label: 'Block permanently', hours: 0 },
+];
 
 /** Date and time apart: an operator matching a bank statement reads the clock, not a sentence. */
 function when(iso: string) {
@@ -78,6 +113,9 @@ export default function DepositsPage() {
   const [busy, setBusy] = useState(false);
   const [declining, setDeclining] = useState<Claim[] | null>(null);
   const [reason, setReason] = useState('');
+  const [blocking, setBlocking] = useState<Claim | null>(null);
+  const [blockHours, setBlockHours] = useState(24);
+  const [blockReason, setBlockReason] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -154,10 +192,63 @@ export default function DepositsPage() {
     }
   }
 
+  /**
+   * Blocking from the queue, because this is where the reason to block turns up.
+   *
+   * Somebody reviewing payments is the first to see the same reference claimed four
+   * times, and making them go and find the player on another screen is how a thing
+   * that should take one click takes five and ends up not being done. Same endpoint,
+   * same audit trail, same reason requirement as everywhere else.
+   */
+  async function block(): Promise<void> {
+    if (!blocking) return;
+    setBusy(true);
+    try {
+      await adminApi(`/admin/users/${blocking.userId}/block`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          blocked: true,
+          reason: blockReason,
+          // Left out entirely for a permanent block; the API reads its absence as forever.
+          ...(blockHours > 0 ? { hours: blockHours } : {}),
+        }),
+      });
+      message.success(
+        blockHours > 0
+          ? `${blocking.username} blocked for ${blockHours} hours`
+          : `${blocking.username} blocked permanently`,
+      );
+      setBlocking(null);
+      setBlockReason('');
+      await load();
+    } catch (cause) {
+      message.error(cause instanceof Error ? cause.message : 'Could not block');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function unblock(row: Claim): Promise<void> {
+    setBusy(true);
+    try {
+      await adminApi(`/admin/users/${row.userId}/block`, {
+        method: 'PATCH',
+        body: JSON.stringify({ blocked: false, reason: 'Unblocked from the deposit queue' }),
+      });
+      message.success(`${row.username} unblocked`);
+      await load();
+    } catch (cause) {
+      message.error(cause instanceof Error ? cause.message : 'Could not unblock');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const pending = status === 'PENDING';
 
   return (
     <div>
+      <style>{TABLE_CSS}</style>
       <Typography.Title level={3}>Deposits</Typography.Title>
 
       <Card
@@ -185,11 +276,13 @@ export default function DepositsPage() {
           }))}
         />
 
-        <Space wrap style={{ marginBottom: 16, width: '100%' }}>
+        <Space wrap style={{ marginBottom: 16, width: '100%', rowGap: 8 }}>
           <Input.Search
             placeholder="Search by UTR, order id or username"
             allowClear
-            style={{ width: 340 }}
+            // Fills a phone and stops at a sensible width on a desktop. A fixed 340
+            // was wider than the screen it had to fit on.
+            style={{ width: '100%', maxWidth: 340 }}
             onChange={(event) => setQuery(event.target.value)}
           />
 
@@ -248,7 +341,7 @@ export default function DepositsPage() {
           loading={loading}
           dataSource={rows}
           pagination={{ pageSize: 25 }}
-          scroll={{ x: 1100 }}
+          scroll={{ x: 'max-content' }}
           // Selection only where there is something to decide. A reviewed row has no
           // action left, so offering a checkbox beside it would be offering nothing.
           rowSelection={
@@ -258,9 +351,77 @@ export default function DepositsPage() {
           }
           columns={[
             {
+              // The whole claim in one cell, for a screen with no room for seven
+              // columns. Every fact the desktop layout shows is here.
+              ...narrow,
+              title: 'Claim',
+              dataIndex: 'id',
+              render: (_: string, row) => (
+                <Space direction="vertical" size={2} style={{ width: '100%' }}>
+                  <Space wrap size={6}>
+                    <Link href={`/users/${row.userId}`}>
+                      <b>{row.username}</b>
+                    </Link>
+                    <Tag
+                      color={
+                        row.status === 'APPROVED'
+                          ? 'green'
+                          : row.status === 'DECLINED'
+                            ? 'red'
+                            : 'gold'
+                      }
+                    >
+                      {row.status}
+                    </Tag>
+                    {row.playerStatus === 'BLOCKED' ? (
+                      <Tag
+                        color="red"
+                        title={
+                          row.playerBlockedUntil
+                            ? `Until ${new Date(row.playerBlockedUntil).toLocaleString('en-IN')}`
+                            : 'Permanent'
+                        }
+                      >
+                        BLOCKED
+                      </Tag>
+                    ) : null}
+                  </Space>
+
+                  <span>
+                    <b style={{ fontSize: 16 }}>{rupees(row.amount)}</b>
+                    {Number(row.cashback) > 0 ? (
+                      <Typography.Text type="success" style={{ fontSize: 12 }}>
+                        {' '}
+                        + {rupees(row.cashback)} cashback
+                      </Typography.Text>
+                    ) : null}
+                  </span>
+
+                  <Typography.Text copyable code style={{ fontSize: 12 }}>
+                    {row.utr}
+                  </Typography.Text>
+                  {row.orderId ? (
+                    <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+                      {row.orderId}
+                    </Typography.Text>
+                  ) : null}
+
+                  <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+                    {new Date(row.createdAt).toLocaleString('en-IN')} · wallet {rupees(row.balance)}
+                  </Typography.Text>
+
+                  {row.reason ? (
+                    <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+                      {row.reason}
+                    </Typography.Text>
+                  ) : null}
+                </Space>
+              ),
+            },
+            {
+              ...wide,
               title: 'Player',
               dataIndex: 'username',
-              fixed: 'left',
               width: 160,
               render: (value: string, row) => (
                 <Link href={`/users/${row.userId}`}>
@@ -274,6 +435,7 @@ export default function DepositsPage() {
               ),
             },
             {
+              ...wide,
               title: 'Amount',
               dataIndex: 'amount',
               align: 'right',
@@ -291,6 +453,7 @@ export default function DepositsPage() {
               ),
             },
             {
+              ...wide,
               title: 'UTR',
               dataIndex: 'utr',
               width: 160,
@@ -307,8 +470,9 @@ export default function DepositsPage() {
                 </span>
               ),
             },
-            { title: 'Submitted', dataIndex: 'createdAt', width: 120, render: when },
+            { ...wide, title: 'Submitted', dataIndex: 'createdAt', width: 120, render: when },
             {
+              ...wide,
               title: 'Wallet now',
               dataIndex: 'balance',
               align: 'right',
@@ -316,6 +480,7 @@ export default function DepositsPage() {
               render: (value: string) => rupees(value),
             },
             {
+              ...wide,
               title: 'Status',
               dataIndex: 'status',
               width: 190,
@@ -326,6 +491,14 @@ export default function DepositsPage() {
                   >
                     {value}
                   </Tag>
+                  {row.playerStatus === 'BLOCKED' ? (
+                    <Tag color="red">
+                      BLOCKED
+                      {row.playerBlockedUntil
+                        ? ` until ${new Date(row.playerBlockedUntil).toLocaleDateString('en-IN')}`
+                        : ''}
+                    </Tag>
+                  ) : null}
                   {row.reason ? (
                     <Typography.Text type="secondary" style={{ display: 'block', fontSize: 11 }}>
                       {row.reason}
@@ -342,35 +515,67 @@ export default function DepositsPage() {
             {
               title: 'Action',
               fixed: 'right',
-              width: 110,
-              render: (_, row) =>
-                row.status === 'PENDING' ? (
-                  <Space>
-                    <Popconfirm
-                      title="Approve this deposit?"
-                      description={`${rupees(row.amount)}${Number(row.cashback) > 0 ? ` plus ${rupees(row.cashback)} cashback` : ''} will be credited to ${row.username}.`}
-                      okText="Approve and credit"
-                      okButtonProps={{ loading: busy }}
-                      onConfirm={() => void approve([row.id])}
-                    >
+              width: 132,
+              // Blocking sits here on every row, not only the pending ones. The reason
+              // to block a player often becomes clear just after their payment went
+              // through, and a button that disappears at that exact moment is a button
+              // that sends somebody looking for another screen.
+              render: (_, row) => (
+                <Space size={4}>
+                  {row.status === 'PENDING' ? (
+                    <>
+                      <Popconfirm
+                        title="Approve this deposit?"
+                        description={`${rupees(row.amount)}${Number(row.cashback) > 0 ? ` plus ${rupees(row.cashback)} cashback` : ''} will be credited to ${row.username}.`}
+                        okText="Approve and credit"
+                        okButtonProps={{ loading: busy }}
+                        onConfirm={() => void approve([row.id])}
+                      >
+                        <Button
+                          size="small"
+                          type="primary"
+                          icon={<CheckOutlined />}
+                          aria-label="Approve"
+                        />
+                      </Popconfirm>
                       <Button
                         size="small"
-                        type="primary"
-                        icon={<CheckOutlined />}
-                        aria-label="Approve"
+                        danger
+                        icon={<CloseOutlined />}
+                        aria-label="Decline"
+                        onClick={() => setDeclining([row])}
                       />
+                    </>
+                  ) : null}
+
+                  {row.playerStatus === 'BLOCKED' ? (
+                    <Popconfirm
+                      title={`Unblock ${row.username}?`}
+                      description="They will be able to sign in again straight away."
+                      okText="Unblock"
+                      okButtonProps={{ loading: busy }}
+                      onConfirm={() => void unblock(row)}
+                    >
+                      <Button size="small" aria-label="Unblock">
+                        Unblock
+                      </Button>
                     </Popconfirm>
+                  ) : (
                     <Button
                       size="small"
                       danger
-                      icon={<CloseOutlined />}
-                      aria-label="Decline"
-                      onClick={() => setDeclining([row])}
+                      icon={<StopOutlined />}
+                      aria-label={`Block ${row.username}`}
+                      title={`Block ${row.username}`}
+                      onClick={() => {
+                        setBlocking(row);
+                        setBlockHours(24);
+                        setBlockReason('');
+                      }}
                     />
-                  </Space>
-                ) : (
-                  <Typography.Text type="secondary">—</Typography.Text>
-                ),
+                  )}
+                </Space>
+              ),
             },
           ]}
         />
@@ -412,6 +617,49 @@ export default function DepositsPage() {
           placeholder="No payment received against this reference"
           onChange={(event) => setReason(event.target.value)}
         />
+      </Modal>
+
+      <Modal
+        open={blocking !== null}
+        title={blocking ? `Block ${blocking.username}` : 'Block'}
+        okText="Block"
+        okButtonProps={{ danger: true, loading: busy, disabled: blockReason.trim().length < 5 }}
+        onOk={() => void block()}
+        onCancel={() => {
+          setBlocking(null);
+          setBlockReason('');
+        }}
+      >
+        <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
+          They are signed out immediately and cannot sign in again until the block lifts. A timed
+          block lifts by itself; nothing has to be run to undo it.
+        </Typography.Paragraph>
+
+        {blocking ? (
+          <Typography.Paragraph style={{ fontSize: 13 }}>
+            Wallet {rupees(blocking.balance)} · this claim {rupees(blocking.amount)} · UTR{' '}
+            {blocking.utr}
+          </Typography.Paragraph>
+        ) : null}
+
+        <Space direction="vertical" style={{ width: '100%' }} size={12}>
+          <Select
+            value={blockHours}
+            style={{ width: '100%' }}
+            onChange={setBlockHours}
+            options={DURATIONS.map((entry) => ({ value: entry.hours, label: entry.label }))}
+          />
+          <Input.TextArea
+            rows={3}
+            value={blockReason}
+            maxLength={500}
+            showCount
+            // The reason is read later by whoever has to explain the block, so the
+            // placeholder shows the shape of a useful one rather than a label.
+            placeholder="Same UTR claimed on four deposits"
+            onChange={(event) => setBlockReason(event.target.value)}
+          />
+        </Space>
       </Modal>
     </div>
   );

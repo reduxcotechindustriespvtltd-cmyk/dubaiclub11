@@ -154,7 +154,19 @@ export class DepositsService {
       orderBy: { createdAt: 'desc' },
       take: Math.min(options.take ?? 100, 500),
       include: {
-        user: { select: { id: true, username: true, displayName: true, balance: true } },
+        user: {
+          select: {
+            id: true,
+            username: true,
+            displayName: true,
+            balance: true,
+            // Carried so the queue can block a player from the row it is reviewing,
+            // rather than sending whoever spotted the problem off to another screen
+            // to find the same person again.
+            status: true,
+            blockedUntil: true,
+          },
+        },
       },
     });
 
@@ -164,6 +176,8 @@ export class DepositsService {
       username: claim.user.username,
       displayName: claim.user.displayName,
       balance: claim.user.balance.toString(),
+      playerStatus: claim.user.status,
+      playerBlockedUntil: claim.user.blockedUntil?.toISOString() ?? null,
       amount: claim.amount.toString(),
       // What approving would pay on top, worked out now so the queue can show it before
       // anybody clicks. Recomputed at approval from the amount, never trusted from here.
