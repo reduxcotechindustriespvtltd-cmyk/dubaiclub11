@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
-export type ReportName = 'users' | 'ledger' | 'colour-bets' | 'crash-bets' | 'originals-bets' | 'missions';
+export type ReportName =
+  'users' | 'ledger' | 'colour-bets' | 'crash-bets' | 'originals-bets' | 'missions';
 
 /**
  * CSV export for the reports screen.

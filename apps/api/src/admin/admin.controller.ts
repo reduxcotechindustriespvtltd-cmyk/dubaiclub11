@@ -15,6 +15,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { AdminRole } from '@prisma/client';
 import { AdminAuthService } from './admin-auth.service';
+import { AlertsService } from './alerts.service';
 import { AdminService } from './admin.service';
 import { AdminTeamService } from './admin-team.service';
 import { CatalogueAdminService } from './catalogue-admin.service';
@@ -108,6 +109,7 @@ export class AdminAuthController {
 export class AdminController {
   constructor(
     private readonly admin: AdminService,
+    private readonly alertsService: AlertsService,
     private readonly catalogue: CatalogueAdminService,
     private readonly audit: AuditService,
     private readonly content: ContentService,
@@ -140,11 +142,7 @@ export class AdminController {
   // --- Players ------------------------------------------------------------
 
   @Get('users')
-  users(
-    @Query('q') q?: string,
-    @Query('take') take?: string,
-    @Query('cursor') cursor?: string,
-  ) {
+  users(@Query('q') q?: string, @Query('take') take?: string, @Query('cursor') cursor?: string) {
     return this.admin.searchUsers(q, take ? Number(take) : undefined, cursor);
   }
 
@@ -159,6 +157,19 @@ export class AdminController {
   }
 
   @Patch('users/:id/block')
+  /**
+   * Accounts worth a look, computed from the records rather than stored.
+   *
+   * Leads, not findings. Some will be innocent — an address is shared by a household as
+   * readily as by one person with five accounts — so each carries the figures it was
+   * raised on and the decision stays with whoever reads it.
+   */
+  @Get('alerts')
+  @RequireRole(AdminRole.SUPPORT)
+  alerts() {
+    return this.alertsService.list();
+  }
+
   @RequireRole(AdminRole.SUPPORT)
   block(@Param('id') id: string, @Body() dto: BlockUserDto, @Req() req: AdminRequest) {
     return this.admin.setBlocked(id, dto, contextOf(req));
@@ -227,11 +238,7 @@ export class AdminController {
 
   @Patch('games/:slug')
   @RequireRole(AdminRole.OPERATOR)
-  updateGame(
-    @Param('slug') slug: string,
-    @Body() dto: UpdateGameDto,
-    @Req() req: AdminRequest,
-  ) {
+  updateGame(@Param('slug') slug: string, @Body() dto: UpdateGameDto, @Req() req: AdminRequest) {
     return this.admin.updateGame(slug, dto, contextOf(req));
   }
 
@@ -304,11 +311,7 @@ export class AdminController {
 
   @Patch('content/banners/:id')
   @RequireRole(AdminRole.OPERATOR)
-  async updateBanner(
-    @Param('id') id: string,
-    @Body() dto: BannerDto,
-    @Req() req: AdminRequest,
-  ) {
+  async updateBanner(@Param('id') id: string, @Body() dto: BannerDto, @Req() req: AdminRequest) {
     const before = await this.prisma.banner.findUnique({ where: { id } });
     if (!before) throw new NotFoundException('No banner with that id');
 
@@ -448,11 +451,7 @@ export class AdminController {
 
   @Patch('team/:id/disabled')
   @RequireRole(AdminRole.OWNER)
-  setDisabled(
-    @Req() req: AdminRequest,
-    @Param('id') id: string,
-    @Body() dto: SetAdminDisabledDto,
-  ) {
+  setDisabled(@Req() req: AdminRequest, @Param('id') id: string, @Body() dto: SetAdminDisabledDto) {
     return this.team.setDisabled(id, dto.disabled, dto.reason, contextOf(req));
   }
 

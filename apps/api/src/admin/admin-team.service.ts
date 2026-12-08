@@ -58,10 +58,7 @@ export class AdminTeamService {
    * new admin sets up their own authenticator on first sign-in, and cannot reach
    * anything until they have.
    */
-  async invite(
-    input: { email: string; name: string; role: AdminRole },
-    context: AuditContext,
-  ) {
+  async invite(input: { email: string; name: string; role: AdminRole }, context: AuditContext) {
     const email = input.email.toLowerCase();
     const existing = await this.prisma.adminUser.findUnique({ where: { email } });
     if (existing) throw new BadRequestException('An admin with that email already exists');
@@ -229,10 +226,7 @@ export class AdminTeamService {
     await this.prisma.adminUser.update({
       where: { id },
       data: {
-        passwordHash: await bcrypt.hash(
-          newPassword,
-          this.config.get<number>('bcryptRounds') ?? 12,
-        ),
+        passwordHash: await bcrypt.hash(newPassword, this.config.get<number>('bcryptRounds') ?? 12),
         sessionsValidFrom: new Date(),
       },
     });

@@ -14,6 +14,7 @@ import {
   Input,
   InputNumber,
   Row,
+  Select,
   Space,
   Table,
   Tag,
@@ -27,6 +28,7 @@ interface UserDetail {
   email: string | null;
   status: string;
   blockedReason: string | null;
+  blockedUntil?: string | null;
   balance: string;
   ledgerSum: string;
   balanceMatchesLedger: boolean;
@@ -99,11 +101,13 @@ export default function UserDetailPage() {
     }
   }
 
-  async function setBlocked(blocked: boolean, reason: string) {
+  async function setBlocked(blocked: boolean, reason: string, hours?: number) {
     try {
       await adminApi(`/admin/users/${id}/block`, {
         method: 'PATCH',
-        body: JSON.stringify({ blocked, reason }),
+        // Omitted entirely for a permanent block: the API reads its absence as forever,
+        // so sending a zero would mean something different from meaning one.
+        body: JSON.stringify({ blocked, reason, ...(blocked && hours ? { hours } : {}) }),
       });
       message.success(blocked ? 'Player blocked' : 'Player unblocked');
       blockForm.resetFields();
@@ -138,7 +142,12 @@ export default function UserDetailPage() {
               <Descriptions.Item label="Email">{user.email ?? '—'}</Descriptions.Item>
               <Descriptions.Item label="Status">
                 <Tag color={user.status === 'ACTIVE' ? 'green' : 'red'}>{user.status}</Tag>
-                {user.blockedReason ? ` ${user.blockedReason}` : ''}
+                {user.blockedUntil
+                  ? ` until ${new Date(user.blockedUntil).toLocaleString()}`
+                  : user.status === 'BLOCKED'
+                    ? ' permanently'
+                    : ''}
+                {user.blockedReason ? ` — ${user.blockedReason}` : ''}
               </Descriptions.Item>
               <Descriptions.Item label="Rupees">{Rupees(user.balance)}</Descriptions.Item>
               <Descriptions.Item label="Ledger sum">{Rupees(user.ledgerSum)}</Descriptions.Item>
@@ -200,10 +209,27 @@ export default function UserDetailPage() {
             <Form
               form={blockForm}
               layout="vertical"
-              onFinish={(values: { reason: string }) =>
-                setBlocked(user.status === 'ACTIVE', values.reason)
+              initialValues={{ hours: 24 }}
+              onFinish={(values: { reason: string; hours?: number }) =>
+                setBlocked(user.status === 'ACTIVE', values.reason, values.hours)
               }
             >
+              {user.status === 'ACTIVE' ? (
+                <Form.Item
+                  name="hours"
+                  label="How long"
+                  extra="A timed block lifts by itself — nothing has to be run to undo it."
+                >
+                  <Select
+                    options={[
+                      { value: 24, label: '1 day' },
+                      { value: 48, label: '2 days' },
+                      { value: 168, label: '7 days' },
+                      { value: 0, label: 'Permanent' },
+                    ]}
+                  />
+                </Form.Item>
+              ) : null}
               <Form.Item name="reason" label="Reason" rules={[{ required: true, min: 5 }]}>
                 <Input.TextArea rows={2} />
               </Form.Item>

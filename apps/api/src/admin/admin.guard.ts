@@ -97,10 +97,7 @@ export class AdminGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
-    if (
-      required &&
-      AdminAuthService.ROLE_RANK[admin.role] < AdminAuthService.ROLE_RANK[required]
-    ) {
+    if (required && AdminAuthService.ROLE_RANK[admin.role] < AdminAuthService.ROLE_RANK[required]) {
       throw new ForbiddenException(`This action needs the ${required} role`);
     }
 

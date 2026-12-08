@@ -42,6 +42,10 @@ model User {
   status        UserStatus @default(ACTIVE)
   blockedReason String?
   blockedAt     DateTime?
+  /// When a temporary block lifts. Null on a permanent one, which is why the two are
+  /// told apart by this field rather than by a second status: an expired block is read
+  /// as no block at all, so nothing has to run on a timer to undo it.
+  blockedUntil  DateTime?
 
   /// Cached sum of this user's ledger entries. Only ever written by the ledger service.
   balance BigInt @default(0)

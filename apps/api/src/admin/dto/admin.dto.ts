@@ -42,6 +42,19 @@ export class BlockUserDto {
   @IsBoolean()
   blocked!: boolean;
 
+  /**
+   * How long the block lasts, in hours. Absent means permanent.
+   *
+   * Capped at a year: past that it is a permanent block written as a number, and saying
+   * so outright is clearer than a date somebody has to work out.
+   */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(8760)
+  hours?: number;
+
   /** Recorded on the account and in the audit log; shown to support, not to the player. */
   @IsString()
   @MinLength(5)

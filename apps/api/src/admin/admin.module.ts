@@ -4,6 +4,7 @@ import { AdminAuthService } from './admin-auth.service';
 import { AdminService } from './admin.service';
 import { AdminTeamService } from './admin-team.service';
 import { CatalogueAdminService } from './catalogue-admin.service';
+import { AlertsService } from './alerts.service';
 import { AuditService } from './audit.service';
 import { AdminGuard } from './admin.guard';
 import { ReportsController } from './reports.controller';
@@ -19,6 +20,7 @@ import { GameConfigService } from '../games/game-config.service';
   providers: [
     AdminAuthService,
     AdminService,
+    AlertsService,
     AdminTeamService,
     CatalogueAdminService,
     AuditService,

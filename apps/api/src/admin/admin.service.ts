@@ -205,6 +205,7 @@ export class AdminService {
         id: true,
         username: true,
         displayName: true,
+        blockedUntil: true,
         email: true,
         emailVerified: true,
         status: true,
@@ -280,8 +281,12 @@ export class AdminService {
           status: dto.blocked ? UserStatus.BLOCKED : UserStatus.ACTIVE,
           blockedReason: dto.blocked ? dto.reason : null,
           blockedAt: dto.blocked ? new Date() : null,
+          // A duration makes it temporary; its absence makes it permanent. Lifting a
+          // block clears the date too, so an old expiry cannot linger on an open account.
+          blockedUntil:
+            dto.blocked && dto.hours ? new Date(Date.now() + dto.hours * 3_600_000) : null,
         },
-        select: { status: true, blockedReason: true },
+        select: { status: true, blockedReason: true, blockedUntil: true },
       });
 
       // Blocking ends every open session immediately.

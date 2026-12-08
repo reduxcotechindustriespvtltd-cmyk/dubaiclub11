@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { blockedMessage, isBlocked } from '../common/blocked';
 import { JwtService } from '@nestjs/jwt';
 import { LedgerType, User, UserStatus } from '@prisma/client';
 import { COIN_NOTICE } from '@gamezone/shared';
@@ -40,7 +41,10 @@ export class AuthService {
     private readonly economy: EconomyService,
   ) {}
 
-  async register(dto: RegisterDto, context: SessionContext = {}): Promise<{ user: User; tokens: TokenPair; notice: string }> {
+  async register(
+    dto: RegisterDto,
+    context: SessionContext = {},
+  ): Promise<{ user: User; tokens: TokenPair; notice: string }> {
     if (!dto.acceptedTerms || !dto.confirmedAge) {
       throw new BadRequestException('You must be 18 or older and accept the Terms to play');
     }
@@ -114,17 +118,21 @@ export class AuthService {
     return { user, tokens: await this.issueTokens(user, context), notice: COIN_NOTICE };
   }
 
-  async login(dto: LoginDto, context: SessionContext = {}): Promise<{ user: User; tokens: TokenPair }> {
+  async login(
+    dto: LoginDto,
+    context: SessionContext = {},
+  ): Promise<{ user: User; tokens: TokenPair }> {
     const user = await this.prisma.user.findUnique({
       where: { username: dto.username.toLowerCase() },
     });
 
     // Hash against a dummy when the user is unknown so both paths take the same time.
-    const hash = user?.passwordHash ?? '$2b$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidin';
+    const hash =
+      user?.passwordHash ?? '$2b$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidin';
     const matches = await bcrypt.compare(dto.password, hash);
     if (!user || !matches) throw new UnauthorizedException(CREDENTIALS_MESSAGE);
-    if (user.status === UserStatus.BLOCKED) {
-      throw new ForbiddenException('This account is blocked. Contact support for details.');
+    if (isBlocked(user)) {
+      throw new ForbiddenException(blockedMessage(user));
     }
 
     await this.prisma.user.update({
@@ -146,7 +154,10 @@ export class AuthService {
    * whole session family is revoked, because either the token leaked or the client is
    * replaying, and both warrant a fresh sign-in.
    */
-  async refresh(presented: string, context: SessionContext = {}): Promise<{ user: User; tokens: TokenPair }> {
+  async refresh(
+    presented: string,
+    context: SessionContext = {},
+  ): Promise<{ user: User; tokens: TokenPair }> {
     const tokenHash = AuthService.hashToken(presented);
     const stored = await this.prisma.refreshToken.findUnique({
       where: { tokenHash },
@@ -172,8 +183,8 @@ export class AuthService {
       }
     }
 
-    if (stored.user.status === UserStatus.BLOCKED) {
-      throw new ForbiddenException('This account is blocked. Contact support for details.');
+    if (isBlocked(stored.user)) {
+      throw new ForbiddenException(blockedMessage(stored.user));
     }
 
     const tokens = await this.issueTokens(stored.user, context);

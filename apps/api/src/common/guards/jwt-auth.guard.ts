@@ -8,6 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Reflector } from '@nestjs/core';
+import { isBlocked } from '../blocked';
 import { UserStatus } from '@prisma/client';
 import { Request } from 'express';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -48,10 +49,11 @@ export class JwtAuthGuard implements CanActivate {
 
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, username: true, status: true },
+      select: { id: true, username: true, status: true, blockedUntil: true },
     });
     if (!user) throw new UnauthorizedException('Sign in to continue');
-    if (user.status === UserStatus.BLOCKED) {
+    // Expired blocks read as no block, so a day-long one lifts without anything running.
+    if (isBlocked(user)) {
       throw new ForbiddenException('This account is blocked. Contact support for details.');
     }
 
