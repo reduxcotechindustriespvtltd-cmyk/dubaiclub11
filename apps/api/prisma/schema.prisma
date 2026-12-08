@@ -49,6 +49,14 @@ model User {
   lastDailyClaim  DateTime?
   lastFaucetClaim DateTime?
 
+  /// Settled single-player bets, across every game. The only thing that moves a player
+  /// to HARD, and it only ever counts up — not profit, not balance, not a streak.
+  settledBets Int      @default(0)
+  gameMode    GameMode @default(NORMAL)
+  /// When the counter was last cleared, for the daily and per-session reset rules.
+  /// Null means it has never been reset.
+  modeResetAt DateTime?
+
   referralCode String  @unique
   referredById String?
   referredBy   User?   @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
@@ -121,6 +129,14 @@ model EmailOtp {
 // ---------------------------------------------------------------------------
 // Coin ledger
 // ---------------------------------------------------------------------------
+
+/// Difficulty a bet was settled under. Stored on the bet, never inferred later: the
+/// configured returns can change, and a settled bet has to stay checkable against the
+/// numbers that actually priced it.
+enum GameMode {
+  NORMAL
+  HARD
+}
 
 enum LedgerType {
   SIGNUP_BONUS
@@ -403,6 +419,13 @@ model OriginalsBet {
   amount         BigInt
   multiplier     Float        @default(0)
   payout         BigInt       @default(0)
+  /// The difficulty this bet was settled under, the return it was priced at, and any
+  /// parameters the mode forced (a raised mine count, a risk table). Written once and
+  /// read back by /verify, so a replay reproduces the result even after the configured
+  /// returns are changed.
+  mode           GameMode     @default(NORMAL)
+  rtp            Float?
+  modeParams     Json?
   serverSeedHash String
   clientSeed     String
   nonce          Int
@@ -411,6 +434,7 @@ model OriginalsBet {
   @@unique([seedPairId, game, nonce])
   @@index([userId, createdAt])
   @@index([game, createdAt])
+  @@index([mode, createdAt])
 }
 
 // ---------------------------------------------------------------------------

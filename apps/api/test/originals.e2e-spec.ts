@@ -13,7 +13,25 @@ import { SeedPairService } from '../src/games/originals/seed-pair.service';
 import { GameConfigService } from '../src/games/game-config.service';
 import { LedgerService } from '../src/wallet/ledger.service';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { ConfigService } from '@nestjs/config';
+import { GameModeService } from '../src/games/game-mode.service';
+import { loadGameModeConfig } from '../src/config/game-mode.config';
 import { cachedBalance, createPlayer, ledgerSum, passthroughCache, testPrisma } from './helpers/db';
+
+/**
+ * A mode service with difficulty switched off, for the suites that predate it.
+ *
+ * Off means every bet settles in NORMAL at the game's published return, which is exactly
+ * what these tests were written against — so they keep measuring the thing they were
+ * written to measure rather than quietly testing hard mode by accident.
+ */
+function normalModeOnly(prisma: PrismaService): GameModeService {
+  const settings = loadGameModeConfig();
+  const config = {
+    getOrThrow: () => ({ ...settings, enabled: false }),
+  } as unknown as ConfigService;
+  return new GameModeService(prisma, config);
+}
 
 describe('originals', () => {
   let prisma: PrismaClient;
@@ -32,6 +50,7 @@ describe('originals', () => {
       new GameConfigService(service),
       seeds,
       passthroughCache(),
+      normalModeOnly(service),
     );
   });
 

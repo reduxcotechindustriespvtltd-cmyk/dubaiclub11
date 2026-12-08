@@ -292,6 +292,44 @@ export function slotMachine(id: string): SlotMachine {
   return machine;
 }
 
+/**
+ * The same cabinet, priced at a different return.
+ *
+ * Only the paytable changes. The strip, the reel count, the rows and the lines are the
+ * spec's own, so a given set of seeds stops the reels in exactly the same place whatever
+ * return is asked for — what differs is what those stopped reels pay. That is what keeps
+ * a spin checkable: the result is still the published draw, and the price it settled at
+ * is recorded on the bet.
+ *
+ * Built once per (cabinet, return) pair and kept, because a paytable is pure arithmetic
+ * over a spec and rebuilding it on every spin would be work done to reach the same answer.
+ */
+const AT_RTP = new Map<string, SlotMachine>();
+
+export function slotMachineAt(id: string, rtp: number): SlotMachine {
+  const base = slotMachine(id);
+  if (rtp === base.rtp) return base;
+
+  const key = `${id}@${rtp}`;
+  const existing = AT_RTP.get(key);
+  if (existing) return existing;
+
+  const rebuilt = defineSlotMachine({
+    id: base.id,
+    name: base.name,
+    reels: base.reels,
+    rows: base.rows,
+    minMatch: base.minMatch,
+    symbols: base.symbols,
+    weights: base.weights,
+    lines: base.lines,
+    shape: base.shape,
+    rtp,
+  });
+  AT_RTP.set(key, rebuilt);
+  return rebuilt;
+}
+
 /* ------------------------------- playing one ------------------------------- */
 
 export interface SlotSpin {

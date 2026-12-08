@@ -19,20 +19,12 @@ export const ROULETTE_RED = Object.freeze([
 
 /** The wheel in the order its pockets are laid out, for the artwork and the animation. */
 export const ROULETTE_WHEEL = Object.freeze([
-  0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1,
-  20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26,
+  0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14,
+  31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26,
 ]);
 
 export type RouletteBetType =
-  | 'STRAIGHT'
-  | 'RED'
-  | 'BLACK'
-  | 'ODD'
-  | 'EVEN'
-  | 'LOW'
-  | 'HIGH'
-  | 'DOZEN'
-  | 'COLUMN';
+  'STRAIGHT' | 'RED' | 'BLACK' | 'ODD' | 'EVEN' | 'LOW' | 'HIGH' | 'DOZEN' | 'COLUMN';
 
 export interface RouletteBet {
   type: RouletteBetType;
@@ -54,8 +46,18 @@ export function rouletteCoverage(bet: RouletteBet): number {
   }
 }
 
-export function rouletteMultiplier(bet: RouletteBet): number {
-  return Math.floor((ROULETTE_RTP / (rouletteCoverage(bet) / ROULETTE_POCKETS)) * 100) / 100;
+/**
+ * What a bet pays, at a given return.
+ *
+ * The wheel's own return is structural: one zero among thirty-seven pockets is where
+ * 36/37 comes from, and the only ways to move it are to add pockets — which makes it a
+ * different game — or to pay less on a win. This takes the second route, so a straight
+ * bet pays 36x at the wheel's natural return and less at a configured one. The table
+ * published on screen calls this same function, so what a player reads is what they are
+ * paid from.
+ */
+export function rouletteMultiplier(bet: RouletteBet, rtp = ROULETTE_RTP): number {
+  return Math.floor((rtp / (rouletteCoverage(bet) / ROULETTE_POCKETS)) * 100) / 100;
 }
 
 export function isRed(pocket: number): boolean {
@@ -106,23 +108,21 @@ export function rouletteWins(bet: RouletteBet, pocket: number): boolean {
 }
 
 export function rouletteSpin(seeds: SeedTriple): number {
-  return unbiasedInt(
-    byteStream(seeds.serverSeed, seeds.clientSeed, seeds.nonce),
-    ROULETTE_POCKETS,
-  );
+  return unbiasedInt(byteStream(seeds.serverSeed, seeds.clientSeed, seeds.nonce), ROULETTE_POCKETS);
 }
 
-export function rouletteBetPayout(bet: RouletteBet, pocket: number): bigint {
+export function rouletteBetPayout(bet: RouletteBet, pocket: number, rtp = ROULETTE_RTP): bigint {
   if (!rouletteWins(bet, pocket)) return 0n;
-  return (bet.amount * BigInt(Math.round(rouletteMultiplier(bet) * 100))) / 100n;
+  return (bet.amount * BigInt(Math.round(rouletteMultiplier(bet, rtp) * 100))) / 100n;
 }
 
 /** What the whole round pays, and which chips won it. */
 export function roulettePayout(
   bets: RouletteBet[],
   pocket: number,
+  rtp = ROULETTE_RTP,
 ): { payout: bigint; won: boolean[] } {
   const won = bets.map((bet) => rouletteWins(bet, pocket));
-  const payout = bets.reduce((total, bet) => total + rouletteBetPayout(bet, pocket), 0n);
+  const payout = bets.reduce((total, bet) => total + rouletteBetPayout(bet, pocket, rtp), 0n);
   return { payout, won };
 }

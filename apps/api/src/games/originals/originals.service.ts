@@ -11,6 +11,7 @@ import {
   coinflipMultiplier,
   coinflipPayout,
   hiloDeal,
+  hiloChance,
   hiloIsPlayable,
   hiloMultiplier,
   hiloPayout,
@@ -63,6 +64,7 @@ import {
   ROULETTE_WHEEL,
   slotLineWinsOn,
   slotMachine,
+  slotMachineAt,
   slotPayoutOn,
   slotSpinOn,
   SLOT_MACHINES,
@@ -89,11 +91,14 @@ import {
   type PlinkoRisk,
   type SeedTriple,
 } from '@gamezone/game-math';
+import { GameMode } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CacheService } from '../../common/redis/cache.service';
 import { LedgerService } from '../../wallet/ledger.service';
 import { GameConfigService } from '../game-config.service';
 import { SeedPairService } from './seed-pair.service';
+import { GameModeService } from '../game-mode.service';
+import type { ModedGame } from '../../config/game-mode.config';
 
 const SLUG: Record<OriginalGame, string> = {
   DICE: 'dice',
@@ -131,6 +136,8 @@ const SLOT_GAMES: Partial<Record<OriginalGame, string>> = {
 
 export interface OriginalsOutcome {
   betId: string;
+  mode?: GameMode;
+  rtp?: number | null;
   game: OriginalGame;
   params: Prisma.JsonValue;
   outcome: Prisma.JsonValue;
@@ -159,49 +166,117 @@ export class OriginalsService {
     private readonly gameConfig: GameConfigService,
     private readonly seeds: SeedPairService,
     private readonly cache: CacheService,
+    private readonly modes: GameModeService,
   ) {}
+
+  /**
+   * The difficulty this player's next bet runs at, and the numbers that follow from it.
+   *
+   * Resolved before a game validates its own inputs, because HARD narrows what those
+   * inputs may be — a mine count or a win chance — and refusing a bet is only honest
+   * before the stake is taken, never after.
+   */
+  private async modeContext(userId: string, game: ModedGame) {
+    const state = await this.modes.state(userId);
+    const applies = this.modes.appliesTo(game);
+    const mode = applies ? state.mode : GameMode.NORMAL;
+    return {
+      mode,
+      hard: mode === GameMode.HARD,
+      rtp: this.modes.rtpFor(game, mode),
+      limits: this.modes.settings.hard,
+    };
+  }
 
   async dice(userId: string, amount: bigint, target: number, direction: DiceDirection) {
     // Validate before taking any money, so an impossible target never costs a stake.
-    diceWinChance(target, direction);
+    const chance = diceWinChance(target, direction);
+    const ctx = await this.modeContext(userId, 'dice');
 
-    return this.play(userId, 'DICE', amount, { target, direction }, (seeds) => {
-      const roll = diceRoll(seeds);
-      const payout = dicePayout(amount, roll, target, direction);
-      return {
-        outcome: { roll, won: payout > 0n },
-        payout,
-        multiplier: payout > 0n ? diceMultiplier(target, direction) : 0,
-      };
-    });
+    // Hard mode caps how safe a bet may be. Refused here, before the stake moves.
+    if (ctx.hard && chance > ctx.limits.diceMaxChance) {
+      throw new BadRequestException(
+        `In hard mode the win chance is capped at ${ctx.limits.diceMaxChance}%. ` +
+          `That bet is ${chance}%.`,
+      );
+    }
+
+    const houseEdge = 1 - ctx.rtp;
+    const modeParams = { houseEdge, maxChance: ctx.hard ? ctx.limits.diceMaxChance : null };
+
+    return this.play(
+      userId,
+      'DICE',
+      amount,
+      { target, direction },
+      { mode: ctx.mode, rtp: ctx.rtp, modeParams },
+      (seeds) => {
+        const roll = diceRoll(seeds);
+        const payout = dicePayout(amount, roll, target, direction, houseEdge);
+        return {
+          outcome: { roll, won: payout > 0n },
+          payout,
+          multiplier: payout > 0n ? diceMultiplier(target, direction, houseEdge) : 0,
+        };
+      },
+    );
   }
 
   async limbo(userId: string, amount: bigint, target: number) {
     assertLimboTarget(target);
+    const ctx = await this.modeContext(userId, 'limbo');
 
-    return this.play(userId, 'LIMBO', amount, { target }, (seeds) => {
-      const result = limboResult(seeds);
-      const payout = limboPayout(amount, result, target);
-      return {
-        outcome: { result, won: payout > 0n },
-        payout,
-        multiplier: payout > 0n ? target : 0,
-      };
-    });
+    // Hard mode sets a floor on the target, which is the same thing as a ceiling on the
+    // win chance: a 1.01x target clears almost every roll.
+    if (ctx.hard && target < ctx.limits.limboMinTarget) {
+      throw new BadRequestException(
+        `In hard mode the smallest target is ${ctx.limits.limboMinTarget}x.`,
+      );
+    }
+
+    const modeParams = { rtp: ctx.rtp, minTarget: ctx.hard ? ctx.limits.limboMinTarget : null };
+
+    return this.play(
+      userId,
+      'LIMBO',
+      amount,
+      { target },
+      { mode: ctx.mode, rtp: ctx.rtp, modeParams },
+      (seeds) => {
+        const result = limboResult(seeds, ctx.rtp);
+        const payout = limboPayout(amount, result, target);
+        return {
+          outcome: { result, won: payout > 0n },
+          payout,
+          multiplier: payout > 0n ? target : 0,
+        };
+      },
+    );
   }
 
   async plinko(userId: string, amount: bigint, rows: number, risk: PlinkoRisk) {
-    const table = plinkoTable(rows, risk);
+    const ctx = await this.modeContext(userId, 'plinko');
+    // Hard mode drops on the configured risk table whatever was asked for: a low-risk
+    // board is the flat one, and flat is the opposite of what hard mode is.
+    const effectiveRisk = ctx.hard ? (ctx.limits.plinkoRisk as PlinkoRisk) : risk;
+    const table = plinkoTable(rows, effectiveRisk, ctx.rtp);
 
-    return this.play(userId, 'PLINKO', amount, { rows, risk }, (seeds) => {
-      const path = plinkoPath(seeds, rows);
-      const bucket = plinkoBucket(path);
-      return {
-        outcome: { bucket, path, multiplier: table[bucket] },
-        payout: plinkoPayout(amount, bucket, rows, risk),
-        multiplier: table[bucket] as number,
-      };
-    });
+    return this.play(
+      userId,
+      'PLINKO',
+      amount,
+      { rows, risk: effectiveRisk },
+      { mode: ctx.mode, rtp: ctx.rtp, modeParams: { risk: effectiveRisk, requested: risk } },
+      (seeds) => {
+        const path = plinkoPath(seeds, rows);
+        const bucket = plinkoBucket(path);
+        return {
+          outcome: { bucket, path, multiplier: table[bucket] },
+          payout: plinkoPayout(amount, bucket, rows, effectiveRisk, ctx.rtp),
+          multiplier: table[bucket] as number,
+        };
+      },
+    );
   }
 
   async keno(userId: string, amount: bigint, picks: number[], risk: KenoRisk) {
@@ -209,17 +284,26 @@ export class OriginalsService {
     if (unique.length !== picks.length) {
       throw new BadRequestException('Each number can only be picked once');
     }
-    const table = kenoTable(picks.length, risk);
+    const ctx = await this.modeContext(userId, 'keno');
+    const effectiveRisk = ctx.hard ? (ctx.limits.kenoRisk as KenoRisk) : risk;
+    const table = kenoTable(picks.length, effectiveRisk, ctx.rtp);
 
-    return this.play(userId, 'KENO', amount, { picks, risk }, (seeds) => {
-      const draw = kenoDraw(seeds);
-      const hits = kenoHits(picks, draw);
-      return {
-        outcome: { draw, hits, matched: picks.filter((p) => draw.includes(p)) },
-        payout: kenoPayout(amount, picks, draw, risk),
-        multiplier: table[hits] as number,
-      };
-    });
+    return this.play(
+      userId,
+      'KENO',
+      amount,
+      { picks, risk: effectiveRisk },
+      { mode: ctx.mode, rtp: ctx.rtp, modeParams: { risk: effectiveRisk, requested: risk } },
+      (seeds) => {
+        const draw = kenoDraw(seeds);
+        const hits = kenoHits(picks, draw);
+        return {
+          outcome: { draw, hits, matched: picks.filter((p) => draw.includes(p)) },
+          payout: kenoPayout(amount, picks, draw, effectiveRisk, ctx.rtp),
+          multiplier: table[hits] as number,
+        };
+      },
+    );
   }
 
   /**
@@ -229,6 +313,11 @@ export class OriginalsService {
    * layout held server-side across requests, which is the same game with more state.
    */
   async mines(userId: string, amount: bigint, mineCount: number, tiles: number[]) {
+    const ctx = await this.modeContext(userId, 'mines');
+    // Hard mode puts more mines on the board. Raised rather than refused, so a player
+    // who asked for three gets a playable board at eight instead of an error.
+    const mines = ctx.hard ? Math.max(mineCount, ctx.limits.minesMinMines) : mineCount;
+
     const unique = [...new Set(tiles)];
     if (unique.length !== tiles.length) {
       throw new BadRequestException('Each tile can only be opened once');
@@ -236,27 +325,32 @@ export class OriginalsService {
     if (tiles.some((tile) => tile < 0 || tile > 24)) {
       throw new BadRequestException('Tiles are numbered 0 to 24');
     }
-    if (tiles.length === 0 || tiles.length > 25 - mineCount) {
-      throw new BadRequestException(
-        `With ${mineCount} mines you can open at most ${25 - mineCount} tiles`,
-      );
+    if (tiles.length === 0 || tiles.length > 25 - mines) {
+      throw new BadRequestException(`With ${mines} mines you can open at most ${25 - mines} tiles`);
     }
 
-    return this.play(userId, 'MINES', amount, { mines: mineCount, tiles }, (seeds) => {
-      const layout = minePositions(seeds, mineCount);
-      const hit = tiles.find((tile) => layout.includes(tile));
-      const survived = hit === undefined;
-      return {
-        outcome: {
-          mines: layout,
-          tiles,
-          hitTile: hit ?? null,
-          survived,
-        },
-        payout: minesPayout(amount, mineCount, tiles.length, !survived),
-        multiplier: survived ? minesMultiplier(mineCount, tiles.length) : 0,
-      };
-    });
+    return this.play(
+      userId,
+      'MINES',
+      amount,
+      { mines, tiles },
+      { mode: ctx.mode, rtp: ctx.rtp, modeParams: { mines, requested: mineCount } },
+      (seeds) => {
+        const layout = minePositions(seeds, mines);
+        const hit = tiles.find((tile) => layout.includes(tile));
+        const survived = hit === undefined;
+        return {
+          outcome: {
+            mines: layout,
+            tiles,
+            hitTile: hit ?? null,
+            survived,
+          },
+          payout: minesPayout(amount, mines, tiles.length, !survived, ctx.rtp),
+          multiplier: survived ? minesMultiplier(mines, tiles.length, ctx.rtp) : 0,
+        };
+      },
+    );
   }
 
   /**
@@ -265,44 +359,64 @@ export class OriginalsService {
    * front, so nothing the player does can move an egg.
    */
   async tower(userId: string, amount: bigint, difficulty: TowerDifficulty, path: number[]) {
-    const { tiles, rows } = towerShape(difficulty);
+    const ctx = await this.modeContext(userId, 'tower');
+    // The difficulty names are the tower's shapes; a harder one has fewer safe tiles per
+    // row, which is exactly the lever hard mode wants.
+    const shape = ctx.hard ? (ctx.limits.towerDifficulty as TowerDifficulty) : difficulty;
+    const { tiles, rows } = towerShape(shape);
     if (path.length === 0 || path.length > rows) {
-      throw new BadRequestException(`A ${difficulty.toLowerCase()} tower is ${rows} rows high`);
+      throw new BadRequestException(`A ${shape.toLowerCase()} tower is ${rows} rows high`);
     }
     if (path.some((tile) => !Number.isInteger(tile) || tile < 0 || tile >= tiles)) {
       throw new BadRequestException(`Each row has tiles 0 to ${tiles - 1}`);
     }
 
-    return this.play(userId, 'TOWER', amount, { difficulty, path }, (seeds) => {
-      const layout = towerLayout(seeds, difficulty);
-      const climb = towerClimb(layout, path, difficulty);
-      const survived = climb.failedRow === null;
-      return {
-        outcome: {
-          layout,
-          path,
-          cleared: climb.cleared,
-          failedRow: climb.failedRow,
-          survived,
-        },
-        payout: towerPayout(amount, difficulty, climb),
-        multiplier: survived ? towerMultiplier(difficulty, climb.cleared) : 0,
-      };
-    });
+    return this.play(
+      userId,
+      'TOWER',
+      amount,
+      { difficulty: shape, path },
+      { mode: ctx.mode, rtp: ctx.rtp, modeParams: { difficulty: shape, requested: difficulty } },
+      (seeds) => {
+        const layout = towerLayout(seeds, shape);
+        const climb = towerClimb(layout, path, shape);
+        const survived = climb.failedRow === null;
+        return {
+          outcome: {
+            layout,
+            path,
+            cleared: climb.cleared,
+            failedRow: climb.failedRow,
+            survived,
+          },
+          payout: towerPayout(amount, shape, climb, ctx.rtp),
+          multiplier: survived ? towerMultiplier(shape, climb.cleared, ctx.rtp) : 0,
+        };
+      },
+    );
   }
 
   async fortune(userId: string, amount: bigint, segments: number, risk: FortuneRisk) {
-    const table = fortuneTable(segments, risk);
+    const ctx = await this.modeContext(userId, 'fortune');
+    const effectiveRisk = ctx.hard ? (ctx.limits.fortuneRisk as FortuneRisk) : risk;
+    const table = fortuneTable(segments, effectiveRisk, ctx.rtp);
 
-    return this.play(userId, 'FORTUNE', amount, { segments, risk }, (seeds) => {
-      const segment = fortuneSpin(seeds, segments);
-      const multiplier = table[segment] as number;
-      return {
-        outcome: { segment, multiplier, table: [...table] },
-        payout: fortunePayout(amount, segment, segments, risk),
-        multiplier,
-      };
-    });
+    return this.play(
+      userId,
+      'FORTUNE',
+      amount,
+      { segments, risk: effectiveRisk },
+      { mode: ctx.mode, rtp: ctx.rtp, modeParams: { risk: effectiveRisk, requested: risk } },
+      (seeds) => {
+        const segment = fortuneSpin(seeds, segments);
+        const multiplier = table[segment] as number;
+        return {
+          outcome: { segment, multiplier, table: [...table] },
+          payout: fortunePayout(amount, segment, segments, effectiveRisk, ctx.rtp),
+          multiplier,
+        };
+      },
+    );
   }
 
   /**
@@ -333,115 +447,203 @@ export class OriginalsService {
       })),
     };
 
-    return this.play(userId, 'ROULETTE', total, params, (seeds) => {
-      const pocket = rouletteSpin(seeds);
-      const { payout, won } = roulettePayout(bets, pocket);
-      return {
-        outcome: { pocket, won },
-        payout,
-        // What the round returned per coin staked; a table of chips has no single odds.
-        multiplier: Number(payout) / Number(total),
-      };
-    });
+    const ctx = await this.modeContext(userId, 'roulette');
+
+    return this.play(
+      userId,
+      'ROULETTE',
+      total,
+      params,
+      { mode: ctx.mode, rtp: ctx.rtp },
+      (seeds) => {
+        const pocket = rouletteSpin(seeds);
+        const { payout, won } = roulettePayout(bets, pocket, ctx.rtp);
+        return {
+          outcome: { pocket, won },
+          payout,
+          // What the round returned per coin staked; a table of chips has no single odds.
+          multiplier: Number(payout) / Number(total),
+        };
+      },
+    );
   }
 
   async andarBahar(userId: string, amount: bigint, side: AndarBaharSide) {
-    return this.play(userId, 'ANDAR_BAHAR', amount, { side }, (seeds) => {
-      const deal = andarBaharDeal(seeds);
-      const won = deal.winner === side;
-      return {
-        outcome: {
-          joker: cardName(deal.joker),
-          andar: deal.andar.map(cardName),
-          bahar: deal.bahar.map(cardName),
-          winner: deal.winner,
-          won,
-        },
-        payout: andarBaharPayout(amount, side, deal.winner),
-        multiplier: won ? andarBaharMultiplier(side) : 0,
-      };
-    });
+    const ctx = await this.modeContext(userId, 'andar_bahar');
+
+    return this.play(
+      userId,
+      'ANDAR_BAHAR',
+      amount,
+      { side },
+      { mode: ctx.mode, rtp: ctx.rtp },
+      (seeds) => {
+        const deal = andarBaharDeal(seeds);
+        const won = deal.winner === side;
+        return {
+          outcome: {
+            joker: cardName(deal.joker),
+            andar: deal.andar.map(cardName),
+            bahar: deal.bahar.map(cardName),
+            winner: deal.winner,
+            won,
+          },
+          payout: andarBaharPayout(amount, side, deal.winner, ctx.rtp),
+          multiplier: won ? andarBaharMultiplier(side, ctx.rtp) : 0,
+        };
+      },
+    );
   }
 
   async dragonTiger(userId: string, amount: bigint, pick: DragonTigerPick) {
-    return this.play(userId, 'DRAGON_TIGER', amount, { pick }, (seeds) => {
-      const hand = dragonTigerDeal(seeds);
-      const won = hand.winner === pick;
-      return {
-        outcome: {
-          dragon: cardName(hand.dragon),
-          tiger: cardName(hand.tiger),
-          winner: hand.winner,
-          won,
-        },
-        payout: dragonTigerPayout(amount, pick, hand.winner),
-        multiplier: won ? dragonTigerMultiplier(pick) : 0,
-      };
-    });
+    const ctx = await this.modeContext(userId, 'dragon_tiger');
+
+    return this.play(
+      userId,
+      'DRAGON_TIGER',
+      amount,
+      { pick },
+      { mode: ctx.mode, rtp: ctx.rtp },
+      (seeds) => {
+        const hand = dragonTigerDeal(seeds);
+        const won = hand.winner === pick;
+        return {
+          outcome: {
+            dragon: cardName(hand.dragon),
+            tiger: cardName(hand.tiger),
+            winner: hand.winner,
+            won,
+          },
+          payout: dragonTigerPayout(amount, pick, hand.winner, ctx.rtp),
+          multiplier: won ? dragonTigerMultiplier(pick, ctx.rtp) : 0,
+        };
+      },
+    );
   }
 
   async lucky7(userId: string, amount: bigint, pick: Lucky7Pick) {
-    return this.play(userId, 'LUCKY7', amount, { pick }, (seeds) => {
-      const [first, second] = lucky7Roll(seeds);
-      const total = first + second;
-      const payout = lucky7Payout(amount, pick, total);
-      return {
-        outcome: { dice: [first, second], total, won: payout > 0n },
-        payout,
-        multiplier: payout > 0n ? lucky7Multiplier(pick) : 0,
-      };
-    });
+    const ctx = await this.modeContext(userId, 'lucky7');
+
+    return this.play(
+      userId,
+      'LUCKY7',
+      amount,
+      { pick },
+      { mode: ctx.mode, rtp: ctx.rtp },
+      (seeds) => {
+        const [first, second] = lucky7Roll(seeds);
+        const total = first + second;
+        const payout = lucky7Payout(amount, pick, total, ctx.rtp);
+        return {
+          outcome: { dice: [first, second], total, won: payout > 0n },
+          payout,
+          multiplier: payout > 0n ? lucky7Multiplier(pick, ctx.rtp) : 0,
+        };
+      },
+    );
   }
 
   async hilo(userId: string, amount: bigint, pick: HiloPick) {
-    return this.play(userId, 'HILO', amount, { pick }, (seeds) => {
-      const deal = hiloDeal(seeds);
-      const baseRank = cardRank(deal.base);
-      // Refused before the deal is priced: a king has nothing above it and an ace
-      // nothing below, and a chance of nothing cannot be paid at any multiplier.
-      if (!hiloIsPlayable(baseRank, pick)) {
-        throw new BadRequestException(`${pick} cannot be bet on ${cardName(deal.base)}`);
-      }
-      const won = deal.outcome === pick;
-      return {
-        outcome: {
-          base: cardName(deal.base),
-          next: cardName(deal.next),
-          result: deal.outcome,
-          won,
-        },
-        payout: hiloPayout(amount, baseRank, pick, deal.outcome),
-        multiplier: won ? hiloMultiplier(baseRank, pick) : 0,
-      };
-    });
+    const ctx = await this.modeContext(userId, 'hilo');
+
+    return this.play(
+      userId,
+      'HILO',
+      amount,
+      { pick },
+      {
+        mode: ctx.mode,
+        rtp: ctx.rtp,
+        modeParams: { maxChance: ctx.hard ? ctx.limits.hiloMaxChance : null },
+      },
+      (seeds) => {
+        const deal = hiloDeal(seeds);
+        const baseRank = cardRank(deal.base);
+        // Refused before the deal is priced: a king has nothing above it and an ace
+        // nothing below, and a chance of nothing cannot be paid at any multiplier.
+        if (!hiloIsPlayable(baseRank, pick)) {
+          throw new BadRequestException(`${pick} cannot be bet on ${cardName(deal.base)}`);
+        }
+        // Hard mode will not take a call that is nearly certain — "lower" on a king is
+        // not a bet. Measured against the card the seeds actually dealt.
+        const chance = hiloChance(baseRank, pick) * 100;
+        if (ctx.hard && chance > ctx.limits.hiloMaxChance) {
+          throw new BadRequestException(
+            `In hard mode the win chance is capped at ${ctx.limits.hiloMaxChance}%. ` +
+              `${pick} on ${cardName(deal.base)} is ${chance.toFixed(2)}%.`,
+          );
+        }
+        const won = deal.outcome === pick;
+        return {
+          outcome: {
+            base: cardName(deal.base),
+            next: cardName(deal.next),
+            result: deal.outcome,
+            won,
+          },
+          payout: hiloPayout(amount, baseRank, pick, deal.outcome, ctx.rtp),
+          multiplier: won ? hiloMultiplier(baseRank, pick, ctx.rtp) : 0,
+        };
+      },
+    );
   }
 
   async coinflip(userId: string, amount: bigint, call: Rupeeside, streak: number) {
-    return this.play(userId, 'COINFLIP', amount, { call, streak }, (seeds) => {
-      const result = coinflipFlip(seeds, call, streak);
-      return {
-        outcome: {
-          flips: result.flips,
-          matched: result.matched,
-          streak,
-          won: result.won,
-        },
-        payout: coinflipPayout(amount, streak, result),
-        multiplier: result.won ? coinflipMultiplier(streak) : 0,
-      };
-    });
+    const ctx = await this.modeContext(userId, 'coinflip');
+
+    // One flip is a coin toss. Hard mode asks for a run of them, which is the same lever
+    // as a lower win chance paying a bigger multiplier.
+    if (ctx.hard && streak < ctx.limits.coinflipMinStreak) {
+      throw new BadRequestException(
+        `In hard mode a streak runs to at least ${ctx.limits.coinflipMinStreak} flips.`,
+      );
+    }
+
+    return this.play(
+      userId,
+      'COINFLIP',
+      amount,
+      { call, streak },
+      {
+        mode: ctx.mode,
+        rtp: ctx.rtp,
+        modeParams: { minStreak: ctx.hard ? ctx.limits.coinflipMinStreak : null },
+      },
+      (seeds) => {
+        const result = coinflipFlip(seeds, call, streak);
+        return {
+          outcome: {
+            flips: result.flips,
+            matched: result.matched,
+            streak,
+            won: result.won,
+          },
+          payout: coinflipPayout(amount, streak, result, ctx.rtp),
+          multiplier: result.won ? coinflipMultiplier(streak, ctx.rtp) : 0,
+        };
+      },
+    );
   }
 
   async jhandiMunda(userId: string, amount: bigint, symbol: JhandiSymbol) {
-    return this.play(userId, 'JHANDI_MUNDA', amount, { symbol }, (seeds) => {
-      const result = jhandiThrow(seeds);
-      const count = jhandiCount(result, symbol);
-      return {
-        outcome: { dice: result.dice, symbol, count, won: count > 0 },
-        payout: jhandiPayout(amount, symbol, result),
-        multiplier: count > 0 ? jhandiMultiplier(count) : 0,
-      };
-    });
+    const ctx = await this.modeContext(userId, 'jhandi_munda');
+
+    return this.play(
+      userId,
+      'JHANDI_MUNDA',
+      amount,
+      { symbol },
+      { mode: ctx.mode, rtp: ctx.rtp },
+      (seeds) => {
+        const result = jhandiThrow(seeds);
+        const count = jhandiCount(result, symbol);
+        return {
+          outcome: { dice: result.dice, symbol, count, won: count > 0 },
+          payout: jhandiPayout(amount, symbol, result, ctx.rtp),
+          multiplier: count > 0 ? jhandiMultiplier(count) : 0,
+        };
+      },
+    );
   }
 
   /**
@@ -453,24 +655,36 @@ export class OriginalsService {
   async slot(userId: string, game: OriginalGame, amount: bigint) {
     const id = SLOT_GAMES[game];
     if (!id) throw new BadRequestException('That game is not a slot machine');
-    const machine = slotMachine(id);
+    const ctx = await this.modeContext(userId, 'slots');
 
-    return this.play(userId, game, amount, { machine: machine.id }, (seeds) => {
-      const { stops, grid } = slotSpinOn(machine, seeds);
-      const wins = slotLineWinsOn(machine, grid);
-      const multiplier = wins.reduce((sum, win) => sum + win.multiplier, 0);
-      return {
-        outcome: {
-          machine: machine.id,
-          stops,
-          grid,
-          wins: wins.map((win) => ({ ...win })),
+    // The cabinet rebuilt at the configured return. Its reels and lines are untouched —
+    // the strip a spin lands on is the same one — and only the paytable is rescaled, so
+    // the same seeds still stop the reels in the same place in either mode.
+    const machine = slotMachineAt(id, ctx.rtp);
+
+    return this.play(
+      userId,
+      game,
+      amount,
+      { machine: machine.id },
+      { mode: ctx.mode, rtp: ctx.rtp, modeParams: { machine: machine.id, rtp: ctx.rtp } },
+      (seeds) => {
+        const { stops, grid } = slotSpinOn(machine, seeds);
+        const wins = slotLineWinsOn(machine, grid);
+        const multiplier = wins.reduce((sum, win) => sum + win.multiplier, 0);
+        return {
+          outcome: {
+            machine: machine.id,
+            stops,
+            grid,
+            wins: wins.map((win) => ({ ...win })),
+            multiplier,
+          },
+          payout: slotPayoutOn(amount, wins),
           multiplier,
-        },
-        payout: slotPayoutOn(amount, wins),
-        multiplier,
-      };
-    });
+        };
+      },
+    );
   }
 
   private async play(
@@ -478,6 +692,12 @@ export class OriginalsService {
     game: OriginalGame,
     amount: bigint,
     params: Prisma.InputJsonValue,
+    /**
+     * How this bet is being priced. Recorded on the row rather than looked up later:
+     * the configured returns can be changed, and a settled bet has to stay checkable
+     * against the numbers that actually priced it.
+     */
+    mode: { mode: GameMode; rtp: number; modeParams?: Prisma.InputJsonValue },
     resolve: (seeds: SeedTriple) => {
       outcome: Prisma.InputJsonValue;
       payout: bigint;
@@ -514,6 +734,9 @@ export class OriginalsService {
           amount,
           multiplier,
           payout,
+          mode: mode.mode,
+          rtp: mode.rtp,
+          modeParams: mode.modeParams ?? Prisma.JsonNull,
           serverSeedHash: pair.serverSeedHash,
           clientSeed: pair.clientSeed,
           nonce,
@@ -543,6 +766,8 @@ export class OriginalsService {
         balance = entry.balanceAfter;
       }
 
+      await this.modes.countSettled(tx, userId);
+
       return {
         betId: bet.id,
         game,
@@ -552,6 +777,8 @@ export class OriginalsService {
         multiplier,
         payout: payout.toString(),
         balance: balance.toString(),
+        mode: bet.mode,
+        rtp: bet.rtp,
         serverSeedHash: pair.serverSeedHash,
         clientSeed: pair.clientSeed,
         nonce,

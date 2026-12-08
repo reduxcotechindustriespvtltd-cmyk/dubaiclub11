@@ -1,3 +1,5 @@
+import { loadGameModeConfig, type GameModeConfig } from './game-mode.config';
+
 export interface AppConfig {
   nodeEnv: string;
   port: number;
@@ -25,6 +27,11 @@ export interface AppConfig {
   };
   /// Where operator-uploaded artwork is written, and the path it is served from.
   uploads: { directory: string; publicPath: string };
+  /**
+   * Difficulty modes. Loaded and validated here so a bad value stops the process at
+   * boot, next to the other required settings, rather than on the first bet of the day.
+   */
+  gameMode: GameModeConfig;
 }
 
 function required(name: string): string {
@@ -52,6 +59,7 @@ export default (): AppConfig => ({
   runScheduler: process.env.RUN_SCHEDULER === 'true',
   crashSalt: required('CRASH_PUBLIC_SALT'),
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS ?? 12),
+  gameMode: loadGameModeConfig(),
   providers: {
     demo: {
       secret: process.env.PROVIDER_DEMO_SECRET,
