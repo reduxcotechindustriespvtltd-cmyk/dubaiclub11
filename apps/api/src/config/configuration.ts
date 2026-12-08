@@ -16,6 +16,8 @@ export interface AppConfig {
   /** The scheduler must run in exactly one process; every other replica leaves it off. */
   runScheduler: boolean;
   crashSalt: string;
+  /// The highest multiplier a crash round may reach. Published on the game screen.
+  crashMaxMultiplier: number;
   bcryptRounds: number;
   /**
    * Credentials for game suppliers. Absent by default: no supplier is connected until
@@ -32,6 +34,24 @@ export interface AppConfig {
    * boot, next to the other required settings, rather than on the first bet of the day.
    */
   gameMode: GameModeConfig;
+}
+
+/**
+ * The crash ceiling, checked at startup.
+ *
+ * Below 2x the game would be unplayable — the betting window alone takes the multiplier
+ * past small numbers — so a figure that low is a mistake rather than a policy.
+ */
+function crashCap(): number {
+  const raw = process.env.CRASH_MAX_MULTIPLIER;
+  if (raw === undefined || raw === '') return 50;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < 2) {
+    throw new Error(
+      `CRASH_MAX_MULTIPLIER must be a number of 2 or more, not ${JSON.stringify(raw)}`,
+    );
+  }
+  return value;
 }
 
 function required(name: string): string {
@@ -58,6 +78,7 @@ export default (): AppConfig => ({
   redisUrl: process.env.REDIS_URL ?? 'redis://localhost:6379',
   runScheduler: process.env.RUN_SCHEDULER === 'true',
   crashSalt: required('CRASH_PUBLIC_SALT'),
+  crashMaxMultiplier: crashCap(),
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS ?? 12),
   gameMode: loadGameModeConfig(),
   providers: {

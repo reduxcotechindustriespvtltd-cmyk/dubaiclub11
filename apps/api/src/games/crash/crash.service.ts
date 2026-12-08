@@ -1,7 +1,9 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { BetStatus, CrashRound, CrashStatus, Prisma } from '@prisma/client';
+import { ConfigService } from '@nestjs/config';
 import {
   CRASH_BET_WINDOW_SECONDS,
+  DEFAULT_CRASH_MAX_MULTIPLIER,
   crashPayout,
   crashPoint,
   multiplierAt,
@@ -35,7 +37,13 @@ export class CrashService {
     private readonly gameConfig: GameConfigService,
     private readonly chain: CrashChainService,
     private readonly modes: GameModeService,
+    private readonly config: ConfigService,
   ) {}
+
+  /** The ceiling new rounds are created under. */
+  private get maxMultiplier(): number {
+    return this.config.get<number>('crashMaxMultiplier') ?? DEFAULT_CRASH_MAX_MULTIPLIER;
+  }
 
   /**
    * Opens a betting window on the next round of the chain.
@@ -60,7 +68,10 @@ export class CrashService {
         chainIndex: next.index,
         roundHash: next.hash,
         salt: next.chain.salt,
-        crashPoint: crashPoint(next.hash, next.chain.salt),
+        crashPoint: crashPoint(next.hash, next.chain.salt, this.maxMultiplier),
+        // Written alongside, so a replay of this round uses this ceiling rather than
+        // whatever is configured by the time somebody checks it.
+        maxMultiplier: this.maxMultiplier,
         status: CrashStatus.BETTING,
         betsOpenAt: now,
       },
@@ -120,6 +131,13 @@ export class CrashService {
     }
     if (input.autoCashOut !== undefined && input.autoCashOut < 1.01) {
       throw new BadRequestException('Auto cash-out must be at least 1.01x');
+    }
+    // No round reaches past the ceiling, so a target above it is a bet that cannot win.
+    // Refused here rather than taken and never paid.
+    if (input.autoCashOut !== undefined && input.autoCashOut > this.maxMultiplier) {
+      throw new BadRequestException(
+        `Rounds are capped at ${this.maxMultiplier}x, so auto cash-out cannot be higher`,
+      );
     }
     if (!(await this.gameConfig.isEnabled('skyward'))) {
       throw new BadRequestException('That game is currently unavailable');
@@ -382,8 +400,17 @@ export class CrashService {
       salt: round.salt,
       chainIndex: round.chainIndex,
       storedCrashPoint: round.crashPoint,
-      recomputedCrashPoint: crashPoint(round.roundHash, round.salt),
-      matches: crashPoint(round.roundHash, round.salt) === round.crashPoint,
+      // Rounds played before the ceiling existed have none, and are replayed uncapped —
+      // which is how they were actually drawn.
+      maxMultiplier: round.maxMultiplier,
+      recomputedCrashPoint: crashPoint(
+        round.roundHash,
+        round.salt,
+        round.maxMultiplier ?? Infinity,
+      ),
+      matches:
+        crashPoint(round.roundHash, round.salt, round.maxMultiplier ?? Infinity) ===
+        round.crashPoint,
       previousRoundHash: previous?.roundHash ?? null,
       chainLinkValid: previous ? verifyChainLink(round.roundHash, previous.roundHash) : null,
       yourBet: userId ? await this.betRecord(round.id, userId) : null,

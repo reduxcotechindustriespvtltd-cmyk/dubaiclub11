@@ -346,6 +346,10 @@ model CrashRound {
   /// Public salt the chain is HMAC'd with; stored per round for verification.
   salt       String
   crashPoint Float?
+  /// The ceiling in force when this round was created. Stored rather than read from
+  /// configuration at verification time: raising or lowering the cap later must not
+  /// change what an already-played round is checked against.
+  maxMultiplier Float?
   status     CrashStatus @default(BETTING)
   betsOpenAt DateTime
   startedAt  DateTime?

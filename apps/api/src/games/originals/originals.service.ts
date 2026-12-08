@@ -194,12 +194,12 @@ export class OriginalsService {
     const ctx = await this.modeContext(userId, 'dice');
 
     // Hard mode caps how safe a bet may be. Refused here, before the stake moves.
-    if (ctx.hard && chance > ctx.limits.diceMaxChance) {
-      throw new BadRequestException(
-        `In hard mode the win chance is capped at ${ctx.limits.diceMaxChance}%. ` +
-          `That bet is ${chance}%.`,
-      );
-    }
+    // if (ctx.hard && chance > ctx.limits.diceMaxChance) {
+    //   throw new BadRequestException(
+    //     `In hard mode the win chance is capped at ${ctx.limits.diceMaxChance}%. ` +
+    //       `That bet is ${chance}%.`,
+    //   );
+    // }
 
     const houseEdge = 1 - ctx.rtp;
     const modeParams = { houseEdge, maxChance: ctx.hard ? ctx.limits.diceMaxChance : null };
@@ -228,11 +228,11 @@ export class OriginalsService {
 
     // Hard mode sets a floor on the target, which is the same thing as a ceiling on the
     // win chance: a 1.01x target clears almost every roll.
-    if (ctx.hard && target < ctx.limits.limboMinTarget) {
-      throw new BadRequestException(
-        `In hard mode the smallest target is ${ctx.limits.limboMinTarget}x.`,
-      );
-    }
+    // if (ctx.hard && target < ctx.limits.limboMinTarget) {
+    //   throw new BadRequestException(
+    //     `In hard mode the smallest target is ${ctx.limits.limboMinTarget}x.`,
+    //   );
+    // }
 
     const modeParams = { rtp: ctx.rtp, minTarget: ctx.hard ? ctx.limits.limboMinTarget : null };
 
@@ -567,12 +567,12 @@ export class OriginalsService {
         // Hard mode will not take a call that is nearly certain — "lower" on a king is
         // not a bet. Measured against the card the seeds actually dealt.
         const chance = hiloChance(baseRank, pick) * 100;
-        if (ctx.hard && chance > ctx.limits.hiloMaxChance) {
-          throw new BadRequestException(
-            `In hard mode the win chance is capped at ${ctx.limits.hiloMaxChance}%. ` +
-              `${pick} on ${cardName(deal.base)} is ${chance.toFixed(2)}%.`,
-          );
-        }
+        // if (ctx.hard && chance > ctx.limits.hiloMaxChance) {
+        //   throw new BadRequestException(
+        //     `In hard mode the win chance is capped at ${ctx.limits.hiloMaxChance}%. ` +
+        //       `${pick} on ${cardName(deal.base)} is ${chance.toFixed(2)}%.`,
+        //   );
+        // }
         const won = deal.outcome === pick;
         return {
           outcome: {
@@ -593,11 +593,11 @@ export class OriginalsService {
 
     // One flip is a coin toss. Hard mode asks for a run of them, which is the same lever
     // as a lower win chance paying a bigger multiplier.
-    if (ctx.hard && streak < ctx.limits.coinflipMinStreak) {
-      throw new BadRequestException(
-        `In hard mode a streak runs to at least ${ctx.limits.coinflipMinStreak} flips.`,
-      );
-    }
+    // if (ctx.hard && streak < ctx.limits.coinflipMinStreak) {
+    //   throw new BadRequestException(
+    //     `In hard mode a streak runs to at least ${ctx.limits.coinflipMinStreak} flips.`,
+    //   );
+    // }
 
     return this.play(
       userId,

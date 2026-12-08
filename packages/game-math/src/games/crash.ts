@@ -20,8 +20,32 @@ export function timeAtMultiplier(multiplier: number, rate = DEFAULT_GROWTH_RATE)
   return Math.log(multiplier) / rate;
 }
 
-export function crashPoint(roundHash: string, salt: string): number {
-  return crashPointFromHash(roundHash, salt);
+/**
+ * The highest multiplier a round may reach, when no other figure is given.
+ *
+ * A cap does not change what any bet below it is worth. A round that would have run to
+ * 73x still clears a 10x target, so the chance of reaching anything under the cap — and
+ * therefore the return on it — is exactly what it was. What a cap removes is the tail:
+ * nobody can win above it, which is why a target past the cap has to be refused rather
+ * than quietly accepted and never paid.
+ */
+export const DEFAULT_CRASH_MAX_MULTIPLIER = 50;
+
+/**
+ * Where a round crashes.
+ *
+ * The draw itself is untouched — the same hash and salt produce the same number they
+ * always did, so the published chain still commits to every round. The cap is applied
+ * afterwards, and the figure it was applied at is stored on the round, so a replay uses
+ * that round's own cap rather than whatever is configured today.
+ */
+export function crashPoint(
+  roundHash: string,
+  salt: string,
+  maxMultiplier: number = DEFAULT_CRASH_MAX_MULTIPLIER,
+): number {
+  const drawn = crashPointFromHash(roundHash, salt);
+  return Math.min(drawn, maxMultiplier);
 }
 
 export interface CrashCashOut {
@@ -74,6 +98,20 @@ export const CRASH_SURVIVAL = 100 / 101;
  * Theoretical RTP of cashing out at a fixed target: target * P(crash >= target).
  * The same figure for every target, which is what lets the rules screen state one number.
  */
+/**
+ * The chance a round reaches a target, given the cap.
+ *
+ * Zero past the cap: there is no draw that gets there, so no return either. Below it the
+ * cap is invisible, which is the whole point of stating it separately from the return.
+ */
+export function crashChanceOf(
+  target: number,
+  maxMultiplier: number = DEFAULT_CRASH_MAX_MULTIPLIER,
+): number {
+  if (target > maxMultiplier) return 0;
+  return CRASH_SURVIVAL / target;
+}
+
 export function crashRtp(target: number, rtp = CRASH_SURVIVAL): number {
   // Survival times the multiplier actually paid. Flat in the target either way, which is
   // what lets a rules screen state one figure per mode rather than one per target.

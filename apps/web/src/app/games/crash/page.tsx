@@ -20,11 +20,19 @@ interface Rules {
   minBet: string;
   maxBet: string;
   bettingWindowSeconds: number;
+  /** No round goes past this, so an auto cash-out above it is refused. */
+  maxMultiplier?: number;
   houseEdge: string;
   commitment: { terminalHash: string; salt: string; roundsRemaining: number } | null;
 }
 
 const AUTO_PRESETS = ['1.50', '2.00', '5.00', '10.00'];
+
+/** Presets the ceiling actually allows, so no button sets a target that cannot win. */
+function allowedPresets(max: number | undefined): string[] {
+  if (max === undefined) return AUTO_PRESETS;
+  return AUTO_PRESETS.filter((preset) => Number(preset) <= max);
+}
 
 export default function CrashPage() {
   const { player, setBalance } = useAuth();
@@ -320,7 +328,7 @@ export default function CrashPage() {
               />
             </div>
             <div className="rail">
-              {AUTO_PRESETS.map((preset) => (
+              {allowedPresets(rules?.maxMultiplier).map((preset) => (
                 <button
                   key={preset}
                   type="button"
@@ -371,8 +379,23 @@ export default function CrashPage() {
         big={settled ? BigInt(settled.payout) >= BigInt(settled.amount) * 5n : false}
       />
 
+      {/* Stated plainly, beside the proof. A ceiling changes what can be bet on, so it
+          belongs with the other facts about the round rather than buried in the rules. */}
+      {rules?.maxMultiplier ? (
+        <section className="card mt-4 p-3 text-xs text-ink-muted">
+          <p className="font-semibold text-ink">
+            Rounds are capped at {rules.maxMultiplier.toFixed(2)}×
+          </p>
+          <p className="mt-1 leading-relaxed">
+            A round never runs past this, so auto cash-out cannot be set higher. Anything below it
+            is unaffected — the chance of reaching any target under the cap, and what it pays, are
+            exactly what they were.
+          </p>
+        </section>
+      ) : null}
+
       {rules?.commitment ? (
-        <section className="card mt-6 p-3 text-xs text-ink-muted">
+        <section className="card mt-4 p-3 text-xs text-ink-muted">
           <p className="mb-1 font-semibold text-ink">Published before any round was played</p>
           <p className="break-all font-mono">{rules.commitment.terminalHash}</p>
           <p className="mt-1">

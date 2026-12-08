@@ -47,6 +47,9 @@ describe('crash rounds', () => {
       new GameConfigService(service),
       chain,
       normalModeOnly(service),
+      // Config stub: these tests only need the crash ceiling, and reading the real one
+      // would make them depend on whatever happens to be in the environment.
+      { get: () => 50 } as unknown as ConfigService,
     );
     // Short chain: the checkpoint maths is what matters, not the length.
     await chain.ensureChain(CHECKPOINT_INTERVAL * 3);

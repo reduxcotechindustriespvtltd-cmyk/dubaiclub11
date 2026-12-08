@@ -1,3 +1,4 @@
+import { ConfigService } from '@nestjs/config';
 import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CRASH_BET_WINDOW_SECONDS, DEFAULT_GROWTH_RATE, crashRtp } from '@gamezone/game-math';
@@ -18,6 +19,7 @@ export class CrashController {
     private readonly chain: CrashChainService,
     private readonly gameConfig: GameConfigService,
     private readonly gateway: CrashGateway,
+    private readonly config: ConfigService,
   ) {}
 
   @Public()
@@ -30,6 +32,9 @@ export class CrashController {
       bettingWindowSeconds: CRASH_BET_WINDOW_SECONDS,
       growthRate: DEFAULT_GROWTH_RATE,
       returnToPlayer: crashRtp(2),
+      // Published, because it changes what a player may bet on: no round goes past it,
+      // so an auto cash-out above it is refused rather than taken and never paid.
+      maxMultiplier: this.config.get<number>('crashMaxMultiplier') ?? 50,
       houseEdge: 'One round in 101 busts instantly at 1.00x. There is no other edge.',
       commitment: await this.chain.commitment(),
     };
