@@ -63,6 +63,9 @@ import {
   ROULETTE_RTP,
   ROULETTE_WHEEL,
   slotLineWinsOn,
+  dragonTigerChance,
+  lucky7Chance,
+  rouletteCoverage,
   slotMachine,
   slotMachineAt,
   slotPayoutOn,
@@ -176,6 +179,28 @@ export class OriginalsService {
    * inputs may be — a mine count or a win chance — and refusing a bet is only honest
    * before the stake is taken, never after.
    */
+  /**
+   * Refuses a bet that wins more often than hard mode allows.
+   *
+   * The games below have fixed odds — the player picks a side, not a probability — so
+   * the only way to hold them to the configured rate is to decline the picks that beat
+   * it. Declined rather than quietly swapped: changing somebody's bet to a different one
+   * without telling them is worse than refusing it.
+   */
+  private assertHardChance(
+    ctx: { hard: boolean; limits: { diceMaxChance: number } },
+    chance: number,
+    allowed: string,
+  ) {
+    const cap = ctx.limits.diceMaxChance / 100;
+    if (ctx.hard && chance > cap) {
+      throw new BadRequestException(
+        `Hard mode only takes bets winning ${ctx.limits.diceMaxChance}% of the time or less. ` +
+          `That one wins ${(chance * 100).toFixed(1)}% of the time. ${allowed}`,
+      );
+    }
+  }
+
   private async modeContext(userId: string, game: ModedGame) {
     const state = await this.modes.state(userId);
     const applies = this.modes.appliesTo(game);
@@ -448,6 +473,13 @@ export class OriginalsService {
     };
 
     const ctx = await this.modeContext(userId, 'roulette');
+    for (const bet of bets) {
+      this.assertHardChance(
+        ctx,
+        rouletteCoverage(bet) / ROULETTE_POCKETS,
+        'A straight-up number is the only bet rare enough.',
+      );
+    }
 
     return this.play(
       userId,
@@ -470,6 +502,11 @@ export class OriginalsService {
 
   async andarBahar(userId: string, amount: bigint, side: AndarBaharSide) {
     const ctx = await this.modeContext(userId, 'andar_bahar');
+    this.assertHardChance(
+      ctx,
+      andarBaharChance(side),
+      'Both sides of this game win about half the time, so it cannot be played in hard mode.',
+    );
 
     return this.play(
       userId,
@@ -497,6 +534,7 @@ export class OriginalsService {
 
   async dragonTiger(userId: string, amount: bigint, pick: DragonTigerPick) {
     const ctx = await this.modeContext(userId, 'dragon_tiger');
+    this.assertHardChance(ctx, dragonTigerChance(pick), 'Tie is the rarest pick here.');
 
     return this.play(
       userId,
@@ -523,6 +561,7 @@ export class OriginalsService {
 
   async lucky7(userId: string, amount: bigint, pick: Lucky7Pick) {
     const ctx = await this.modeContext(userId, 'lucky7');
+    this.assertHardChance(ctx, lucky7Chance(pick), 'Exactly seven is the rarest call here.');
 
     return this.play(
       userId,

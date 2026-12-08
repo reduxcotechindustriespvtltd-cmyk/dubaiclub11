@@ -264,6 +264,25 @@ function minimum(name: string, fallback: number, floor: number): number {
 }
 
 /**
+ * The rarest bet each fixed-odds game offers, as a fraction.
+ *
+ * These games have no dial: a player picks a side, and the side has the chance it has.
+ * If even the rarest pick wins more often than hard mode allows, there is no bet in that
+ * game that qualifies — so rather than refuse every one of them and leave the game
+ * unplayable, hard mode simply does not apply to it and it stays normal for everybody.
+ *
+ * Derived rather than listed as on/off, so raising the win rate brings a game back on
+ * its own: Dragon Tiger's tie is 5.9%, which qualifies at 10% and not at 5%.
+ */
+const RAREST_PICK: Partial<Record<ModedGame, number>> = {
+  andar_bahar: 0.485,
+  dragon_tiger: 0.059,
+  lucky7: 0.167,
+  jhandi_munda: 0.665,
+  roulette: 1 / 37,
+};
+
+/**
  * The games the brief named. Anything else stays in NORMAL until somebody turns it on
  * deliberately, so a game nobody has priced for HARD cannot acquire a return by
  * inheriting a default.
@@ -347,13 +366,28 @@ function minesForChance(chance: number): number {
 const envName = (game: ModedGame) => game.toUpperCase();
 
 export function loadGameModeConfig(): GameModeConfig {
+  // The dial everything below is derived from. An explicit per-game variable still wins,
+  // so a single game can be tuned away from the common figure without abandoning it.
+  const winRate = percent('HARD_MODE_WIN_RATE', 5);
+  const chance = winRate / 100;
+
+  /** Whether this game has any bet at or under the configured win rate. */
+  const canReachRate = (game: ModedGame, rate: number) => {
+    const rarest = RAREST_PICK[game];
+    return rarest === undefined || rarest <= rate / 100;
+  };
+
   const games = Object.fromEntries(
     MODED_GAMES.map((game) => {
       const key = envName(game);
       return [
         game,
         {
-          enabled: flag(`HARD_MODE_ENABLED_${key}`, DEFAULT_GAME_ENABLED[game]),
+          enabled: flag(
+            `HARD_MODE_ENABLED_${key}`,
+            // Off by default where the game has no bet rare enough to meet the rate.
+            DEFAULT_GAME_ENABLED[game] && canReachRate(game, winRate),
+          ),
           rtp: {
             NORMAL: rtp(`${key}_RTP_NORMAL`, DEFAULT_NORMAL_RTP[game]),
             HARD: rtp(`${key}_RTP_HARD`, DEFAULT_HARD_RTP[game]),
@@ -375,11 +409,6 @@ export function loadGameModeConfig(): GameModeConfig {
       );
     }
   }
-
-  // The dial everything below is derived from. An explicit per-game variable still wins,
-  // so a single game can be tuned away from the common figure without abandoning it.
-  const winRate = percent('HARD_MODE_WIN_RATE', 5);
-  const chance = winRate / 100;
 
   return {
     enabled: flag('HARD_MODE_ENABLED', false),
