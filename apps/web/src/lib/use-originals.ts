@@ -210,8 +210,12 @@ export function useOriginals<Game extends keyof OriginalsRules>(game: Game) {
   );
 
   return {
+    // This game's rules, already picked out of the set the server sends. The whole
+    // set used to be returned alongside it as `allRules`, and having both on offer is
+    // what let a screen take the narrowed one and index it by the game a second time
+    // — which silently produced undefined and a game that never finished loading.
+    // One way in, so there is no wrong one.
     rules: rules?.[game] ?? null,
-    allRules: rules,
     result,
     error,
     /** Set only once the retries are exhausted, so a screen can offer a way out. */

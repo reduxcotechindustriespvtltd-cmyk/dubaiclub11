@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
-import { useOriginals, type OriginalsRules, type SlotRules } from '@/lib/use-originals';
+import { useOriginals, type SlotRules } from '@/lib/use-originals';
 import { formatRupees } from '@/lib/format';
 import { BetAmount } from '@/components/bet-amount';
 import { GameBoard } from '@/components/game-board';
@@ -44,19 +44,15 @@ export function SlotScreen({
   faces: readonly string[];
 }) {
   const { player } = useAuth();
-  const {
-    rules: allRules,
-    result,
-    error,
-    rulesError,
-    retryRules,
-    busy,
-    play,
-    celebrate,
-  } = useOriginals(game);
+  // The hook has already picked this machine out of the rules it fetched, so what
+  // comes back here is this cabinet and nothing else. It used to be renamed to
+  // `allRules` and then indexed by the game a second time, which quietly produced
+  // undefined for every machine: no paytable, no lines, no stake picker, and a
+  // loading skeleton that never resolved because nothing was still loading. A cast
+  // was the only reason the compiler allowed it, which is why the cast is gone.
+  const { rules, result, error, rulesError, retryRules, busy, play, celebrate } =
+    useOriginals(game);
   const [amount, setAmount] = useState<bigint>(100n);
-
-  const rules = (allRules as OriginalsRules | null)?.[game] as SlotRules | undefined;
   const grid = result?.outcome.grid as number[][] | undefined;
   const wins = (result?.outcome.wins as LineWin[] | undefined) ?? [];
   const multiplier = (result?.outcome.multiplier as number | undefined) ?? 0;
@@ -128,8 +124,11 @@ export function SlotScreen({
           <BetPanelSkeleton error={rulesError} onRetry={() => void retryRules()} />
         )}
 
+        {/* Nothing to spin for until the machine's own limits have arrived: without
+            them the stake is a guess, and the server refuses it. */}
         <ActionButton
           busy={busy}
+          disabled={!rules}
           onClick={() => void play({ amount: amount.toString() })}
           className="btn-primary w-full py-4"
         >
@@ -179,7 +178,7 @@ function restingSymbol(row: number, reel: number, symbols: number) {
 }
 
 /** The published paytable, in multiples of the stake on a spin. */
-function PayTable({ rules, faces }: { rules: SlotRules | undefined; faces: readonly string[] }) {
+function PayTable({ rules, faces }: { rules: SlotRules | null; faces: readonly string[] }) {
   const [open, setOpen] = useState(false);
   if (!rules) return null;
 
