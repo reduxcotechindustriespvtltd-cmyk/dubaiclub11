@@ -34,7 +34,8 @@ function Coin({ side, matched }: { side: Side | null; matched: boolean }) {
 
 export default function CoinflipPage() {
   const { player } = useAuth();
-  const { rules, result, error, busy, play, celebrate } = useOriginals('coinflip');
+  const { rules, result, error, rulesError, retryRules, busy, play, celebrate } =
+    useOriginals('coinflip');
   const [amount, setAmount] = useState<bigint>(100n);
   const [call, setCall] = useState<Side>('HEADS');
   const [streak, setStreak] = useState(1);
@@ -54,7 +55,10 @@ export default function CoinflipPage() {
       subtitle="Call a side and say how many flips in a row have to land on it. Every one of them must come in."
     >
       <div className="space-y-4">
-        <GameBoard game="coinflip" className="flex min-h-[7rem] flex-wrap items-center justify-center gap-2 p-5">
+        <GameBoard
+          game="coinflip"
+          className="flex min-h-[7rem] flex-wrap items-center justify-center gap-2 p-5"
+        >
           {flips.length > 0
             ? flips.map((side, index) => (
                 <Coin
@@ -104,10 +108,7 @@ export default function CoinflipPage() {
 
         <div className="grid grid-cols-2 gap-3">
           <Stat label="Pays" value={`${quoted.toFixed(2)}×`} />
-          <Stat
-            label="To win"
-            value={formatRupees(BigInt(Math.floor(Number(amount) * quoted)))}
-          />
+          <Stat label="To win" value={formatRupees(BigInt(Math.floor(Number(amount) * quoted)))} />
         </div>
 
         {rules ? (
@@ -119,7 +120,7 @@ export default function CoinflipPage() {
             maxBet={rules.maxBet}
           />
         ) : (
-          <BetPanelSkeleton />
+          <BetPanelSkeleton error={rulesError} onRetry={() => void retryRules()} />
         )}
 
         <ActionButton

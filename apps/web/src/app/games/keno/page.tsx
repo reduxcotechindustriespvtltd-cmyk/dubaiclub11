@@ -18,7 +18,8 @@ const RISKS: KenoRisk[] = ['LOW', 'CLASSIC', 'MEDIUM', 'HIGH'];
 
 export default function KenoPage() {
   const { player } = useAuth();
-  const { rules, result, error, busy, play, celebrate } = useOriginals('keno');
+  const { rules, result, error, rulesError, retryRules, busy, play, celebrate } =
+    useOriginals('keno');
   const [amount, setAmount] = useState<bigint>(100n);
   const [picks, setPicks] = useState<number[]>([]);
   const [risk, setRisk] = useState<KenoRisk>('CLASSIC');
@@ -65,11 +66,7 @@ export default function KenoPage() {
   }
 
   return (
-    <GameShell
-      game="keno"
-      title="Keno"
-      subtitle="Pick up to 10 numbers. Ten of forty are drawn."
-    >
+    <GameShell game="keno" title="Keno" subtitle="Pick up to 10 numbers. Ten of forty are drawn.">
       <div className="space-y-4">
         <GameBoard game="keno" className="grid grid-cols-8 gap-1.5 p-3">
           {NUMBERS.map((value) => (
@@ -139,7 +136,7 @@ export default function KenoPage() {
             maxBet={rules.maxBet}
           />
         ) : (
-          <BetPanelSkeleton />
+          <BetPanelSkeleton error={rulesError} onRetry={() => void retryRules()} />
         )}
 
         <ActionButton

@@ -46,6 +46,7 @@ export default function CrashPage() {
   } = useGameMode(Boolean(player));
   const { round, multiplier, history, cashOuts, connected, refresh } = useCrashRound();
   const [rules, setRules] = useState<Rules | null>(null);
+  const [rulesError, setRulesError] = useState<string | null>(null);
   const [amount, setAmount] = useState<bigint>(100n);
   const [autoCashOut, setAutoCashOut] = useState('2.00');
   const [myBet, setMyBet] = useState<{
@@ -66,11 +67,30 @@ export default function CrashPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    void api<Rules>('/games/crash/rules')
-      .then(setRules)
-      .catch(() => setRules(null));
+  // Same shape as the other games: retried, and if it still will not load the screen
+  // says so rather than leaving a skeleton pulsing at somebody indefinitely.
+  const retryRules = useCallback(async (): Promise<void> => {
+    setRulesError(null);
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        setRules(await api<Rules>('/games/crash/rules'));
+        return;
+      } catch (cause) {
+        if (attempt === 2) {
+          setRules(null);
+          setRulesError(
+            cause instanceof Error ? cause.message : 'Could not load this game right now',
+          );
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 300 * 2 ** attempt));
+      }
+    }
   }, []);
+
+  useEffect(() => {
+    void retryRules();
+  }, [retryRules]);
 
   // A bet belongs to one round; clear the live view when a new one opens. The settled
   // outcome below outlives the round, because the round after it opens within a second.
@@ -289,7 +309,7 @@ export default function CrashPage() {
 
       {player && !rules ? (
         <section className="mt-4 space-y-3" aria-busy>
-          <BetPanelSkeleton />
+          <BetPanelSkeleton error={rulesError} onRetry={() => void retryRules()} />
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-14 w-full" />
         </section>
@@ -300,13 +320,13 @@ export default function CrashPage() {
           {/* Shown before the bet, because it is what the bet will be priced at. The
               multiplier is whatever target the player cashes out at, so there is no
               single figure for it here — the return and the mode are the fixed part. */}
-          <ModeStrip
+          {/* <ModeStrip
             config={modeConfig}
             state={modeState}
             winChance={null}
             multiplier={autoCashOut || null}
             rtp={rtpPercent(modeConfig, 'crash', modeState?.mode ?? 'NORMAL')}
-          />
+          /> */}
 
           <BetAmount
             amount={amount}

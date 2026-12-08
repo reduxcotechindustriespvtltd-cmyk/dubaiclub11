@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { chipsWithin } from '@/lib/stake';
+import { BetPanelSkeleton } from '@/components/skeleton';
 import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
 import { formatRupees } from '@/lib/format';
@@ -51,7 +52,8 @@ function chipLabel(chip: Chip): string {
 
 export default function RoulettePage() {
   const { player } = useAuth();
-  const { rules, result, error, busy, play, celebrate } = useOriginals('roulette');
+  const { rules, result, error, rulesError, retryRules, busy, play, celebrate } =
+    useOriginals('roulette');
   const [chosenSize, setChosenSize] = useState<bigint | null>(null);
   const [chips, setChips] = useState<Chip[]>([]);
 
@@ -212,25 +214,29 @@ export default function RoulettePage() {
           </div>
         </div>
 
-        <div className="card p-3">
-          <p className="label-muted">Chip size</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {sizes.map((size) => (
-              <button
-                key={size.toString()}
-                type="button"
-                onClick={() => setChosenSize(size)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
-                  chipSize === size
-                    ? 'bg-brand text-white'
-                    : 'border border-line bg-surface-sunken text-ink-muted'
-                }`}
-              >
-                {formatRupees(size)}
-              </button>
-            ))}
+        {sizes.length === 0 ? (
+          <BetPanelSkeleton error={rulesError} onRetry={() => void retryRules()} />
+        ) : (
+          <div className="card p-3">
+            <p className="label-muted">Chip size</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {sizes.map((size) => (
+                <button
+                  key={size.toString()}
+                  type="button"
+                  onClick={() => setChosenSize(size)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
+                    chipSize === size
+                      ? 'bg-brand text-white'
+                      : 'border border-line bg-surface-sunken text-ink-muted'
+                  }`}
+                >
+                  {formatRupees(size)}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="grid grid-cols-3 gap-3">
           <Stat label="Chips" value={`${chips.length}/${maxBets}`} />

@@ -39,9 +39,7 @@ function Die({ face, highlight }: { face: Symbol | null; highlight: boolean }) {
       {face === null ? (
         <span className="text-base text-ink-muted">?</span>
       ) : (
-        <span className={highlight ? 'text-[#2e1065]' : FACES[face].tone}>
-          {FACES[face].glyph}
-        </span>
+        <span className={highlight ? 'text-[#2e1065]' : FACES[face].tone}>{FACES[face].glyph}</span>
       )}
     </div>
   );
@@ -49,7 +47,8 @@ function Die({ face, highlight }: { face: Symbol | null; highlight: boolean }) {
 
 export default function JhandiMundaPage() {
   const { player } = useAuth();
-  const { rules, result, error, busy, play, celebrate } = useOriginals('jhandi-munda');
+  const { rules, result, error, rulesError, retryRules, busy, play, celebrate } =
+    useOriginals('jhandi-munda');
   const [amount, setAmount] = useState<bigint>(100n);
   const [symbol, setSymbol] = useState<Symbol>('FLAG');
 
@@ -124,7 +123,7 @@ export default function JhandiMundaPage() {
             maxBet={rules.maxBet}
           />
         ) : (
-          <BetPanelSkeleton />
+          <BetPanelSkeleton error={rulesError} onRetry={() => void retryRules()} />
         )}
 
         <ActionButton

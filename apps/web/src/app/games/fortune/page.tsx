@@ -28,7 +28,8 @@ const RIM = '#2e1065';
 
 export default function FortunePage() {
   const { player } = useAuth();
-  const { rules, result, error, busy, play, celebrate } = useOriginals('fortune');
+  const { rules, result, error, rulesError, retryRules, busy, play, celebrate } =
+    useOriginals('fortune');
   const [amount, setAmount] = useState<bigint>(100n);
   const [segments, setSegments] = useState(20);
   const [risk, setRisk] = useState<Risk>('MEDIUM');
@@ -183,7 +184,7 @@ export default function FortunePage() {
             maxBet={rules.maxBet}
           />
         ) : (
-          <BetPanelSkeleton />
+          <BetPanelSkeleton error={rulesError} onRetry={() => void retryRules()} />
         )}
 
         <ActionButton

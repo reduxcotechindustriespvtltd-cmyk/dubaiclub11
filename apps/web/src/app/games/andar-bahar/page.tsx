@@ -18,7 +18,8 @@ type Side = (typeof SIDES)[number];
 
 export default function AndarBaharPage() {
   const { player } = useAuth();
-  const { rules, result, error, busy, play, celebrate } = useOriginals('andar-bahar');
+  const { rules, result, error, rulesError, retryRules, busy, play, celebrate } =
+    useOriginals('andar-bahar');
   const [amount, setAmount] = useState<bigint>(100n);
   const [side, setSide] = useState<Side>('ANDAR');
 
@@ -92,10 +93,7 @@ export default function AndarBaharPage() {
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <Stat
-            label="Chance"
-            value={`${(((rules?.chances[side] ?? 0) * 100) || 0).toFixed(1)}%`}
-          />
+          <Stat label="Chance" value={`${((rules?.chances[side] ?? 0) * 100 || 0).toFixed(1)}%`} />
           <Stat
             label="To win"
             value={formatRupees(
@@ -113,7 +111,7 @@ export default function AndarBaharPage() {
             maxBet={rules.maxBet}
           />
         ) : (
-          <BetPanelSkeleton />
+          <BetPanelSkeleton error={rulesError} onRetry={() => void retryRules()} />
         )}
 
         <ActionButton

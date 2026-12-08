@@ -41,7 +41,8 @@ function Side({
 
 export default function DragonTigerPage() {
   const { player } = useAuth();
-  const { rules, result, error, busy, play, celebrate } = useOriginals('dragon-tiger');
+  const { rules, result, error, rulesError, retryRules, busy, play, celebrate } =
+    useOriginals('dragon-tiger');
   const [amount, setAmount] = useState<bigint>(100n);
   const [pick, setPick] = useState<Pick>('DRAGON');
 
@@ -100,7 +101,7 @@ export default function DragonTigerPage() {
             maxBet={rules.maxBet}
           />
         ) : (
-          <BetPanelSkeleton />
+          <BetPanelSkeleton error={rulesError} onRetry={() => void retryRules()} />
         )}
 
         <ActionButton

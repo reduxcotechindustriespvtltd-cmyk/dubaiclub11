@@ -18,7 +18,8 @@ type Pick = (typeof PICKS)[number];
 
 export default function HiloPage() {
   const { player } = useAuth();
-  const { rules, result, error, busy, play, celebrate } = useOriginals('hilo');
+  const { rules, result, error, rulesError, retryRules, busy, play, celebrate } =
+    useOriginals('hilo');
   const [amount, setAmount] = useState<bigint>(100n);
   const [pick, setPick] = useState<Pick>('HIGHER');
 
@@ -98,7 +99,7 @@ export default function HiloPage() {
             maxBet={rules.maxBet}
           />
         ) : (
-          <BetPanelSkeleton />
+          <BetPanelSkeleton error={rulesError} onRetry={() => void retryRules()} />
         )}
 
         <ActionButton

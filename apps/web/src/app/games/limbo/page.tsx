@@ -16,7 +16,8 @@ const TARGETS = ['1.50', '2.00', '5.00', '10.00', '100.00'];
 
 export default function LimboPage() {
   const { player } = useAuth();
-  const { rules, result, error, busy, play, celebrate } = useOriginals('limbo');
+  const { rules, result, error, rulesError, retryRules, busy, play, celebrate } =
+    useOriginals('limbo');
   const [amount, setAmount] = useState<bigint>(100n);
   const [target, setTarget] = useState('2.00');
 
@@ -69,7 +70,9 @@ export default function LimboPage() {
                 type="button"
                 onClick={() => setTarget(preset)}
                 className={`chip ${
-                  target === preset ? 'bg-game-violet text-white' : 'bg-surface-sunken text-ink-muted'
+                  target === preset
+                    ? 'bg-game-violet text-white'
+                    : 'bg-surface-sunken text-ink-muted'
                 }`}
               >
                 {Number(preset).toFixed(2)}×
@@ -79,10 +82,7 @@ export default function LimboPage() {
         </label>
 
         <div className="grid grid-cols-2 gap-3">
-          <Stat
-            label="Win chance"
-            value={valid ? `${((0.99 / parsed) * 100).toFixed(4)}%` : '—'}
-          />
+          <Stat label="Win chance" value={valid ? `${((0.99 / parsed) * 100).toFixed(4)}%` : '—'} />
           <Stat
             label="To win"
             value={valid ? formatRupees(BigInt(Math.floor(Number(amount) * parsed))) : '—'}
@@ -98,7 +98,7 @@ export default function LimboPage() {
             maxBet={rules.maxBet}
           />
         ) : (
-          <BetPanelSkeleton />
+          <BetPanelSkeleton error={rulesError} onRetry={() => void retryRules()} />
         )}
 
         <ActionButton

@@ -17,7 +17,8 @@ const RISKS: PlinkoRisk[] = ['LOW', 'MEDIUM', 'HIGH'];
 
 export default function PlinkoPage() {
   const { player } = useAuth();
-  const { rules, result, error, busy, play, celebrate } = useOriginals('plinko');
+  const { rules, result, error, rulesError, retryRules, busy, play, celebrate } =
+    useOriginals('plinko');
   const [amount, setAmount] = useState<bigint>(100n);
   const [rows, setRows] = useState(12);
   const [risk, setRisk] = useState<PlinkoRisk>('MEDIUM');
@@ -33,11 +34,7 @@ export default function PlinkoPage() {
   }, [amount, rows, risk, play]);
 
   return (
-    <GameShell
-      game="plinko"
-      title="Plinko"
-      subtitle="Drop a ball and see where it lands."
-    >
+    <GameShell game="plinko" title="Plinko" subtitle="Drop a ball and see where it lands.">
       <div className="space-y-4">
         <PlinkoBoard
           rows={rows}
@@ -84,14 +81,10 @@ export default function PlinkoPage() {
             maxBet={rules.maxBet}
           />
         ) : (
-          <BetPanelSkeleton />
+          <BetPanelSkeleton error={rulesError} onRetry={() => void retryRules()} />
         )}
 
-        <ActionButton
-          busy={busy}
-          onClick={() => void drop()}
-          className="btn-primary w-full py-4"
-        >
+        <ActionButton busy={busy} onClick={() => void drop()} className="btn-primary w-full py-4">
           Drop {formatRupees(amount)}
         </ActionButton>
 

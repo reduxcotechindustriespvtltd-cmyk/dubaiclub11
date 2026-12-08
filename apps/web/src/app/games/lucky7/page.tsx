@@ -46,7 +46,8 @@ function Die({ face }: { face: number | null }) {
 
 export default function Lucky7Page() {
   const { player } = useAuth();
-  const { rules, result, error, busy, play, celebrate } = useOriginals('lucky7');
+  const { rules, result, error, rulesError, retryRules, busy, play, celebrate } =
+    useOriginals('lucky7');
   const [amount, setAmount] = useState<bigint>(100n);
   const [pick, setPick] = useState<Pick>('DOWN');
 
@@ -112,7 +113,7 @@ export default function Lucky7Page() {
             maxBet={rules.maxBet}
           />
         ) : (
-          <BetPanelSkeleton />
+          <BetPanelSkeleton error={rulesError} onRetry={() => void retryRules()} />
         )}
 
         <ActionButton

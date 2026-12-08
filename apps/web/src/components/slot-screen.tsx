@@ -44,7 +44,16 @@ export function SlotScreen({
   faces: readonly string[];
 }) {
   const { player } = useAuth();
-  const { rules: allRules, result, error, busy, play, celebrate } = useOriginals(game);
+  const {
+    rules: allRules,
+    result,
+    error,
+    rulesError,
+    retryRules,
+    busy,
+    play,
+    celebrate,
+  } = useOriginals(game);
   const [amount, setAmount] = useState<bigint>(100n);
 
   const rules = (allRules as OriginalsRules | null)?.[game] as SlotRules | undefined;
@@ -116,7 +125,7 @@ export function SlotScreen({
             maxBet={rules.maxBet}
           />
         ) : (
-          <BetPanelSkeleton />
+          <BetPanelSkeleton error={rulesError} onRetry={() => void retryRules()} />
         )}
 
         <ActionButton

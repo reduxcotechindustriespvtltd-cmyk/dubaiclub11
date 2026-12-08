@@ -41,7 +41,13 @@ export function SectionSkeleton({ tiles = 4 }: { tiles?: number }) {
 }
 
 /** Stacked list rows: transactions, missions, notifications, leaderboard places. */
-export function RowSkeletons({ count = 5, className = '' }: { count?: number; className?: string }) {
+export function RowSkeletons({
+  count = 5,
+  className = '',
+}: {
+  count?: number;
+  className?: string;
+}) {
   return (
     <div className={`space-y-2 ${className}`}>
       {Array.from({ length: count }, (_, i) => (
@@ -73,7 +79,36 @@ export function GameScreenSkeleton() {
 }
 
 /** Stand-in for the stake picker while the server's limits are still on their way. */
-export function BetPanelSkeleton() {
+/**
+ * The stake picker before a game's rules arrive — and, when they refuse to arrive, in
+ * place of it.
+ *
+ * The failure case is the point. A game whose rules never load has nothing honest to
+ * put on screen, and the wrong answer is to leave two grey bars pulsing until the
+ * player gives up and decides the site is broken. Saying so and offering the button
+ * costs one line and turns a dead end into a retry.
+ */
+export function BetPanelSkeleton({
+  error,
+  onRetry,
+}: {
+  error?: string | null;
+  onRetry?: () => void;
+} = {}) {
+  if (error) {
+    return (
+      <div className="card space-y-2 p-4 text-center">
+        <p className="text-sm font-semibold">This game did not load</p>
+        <p className="text-[13px] text-ink-muted">{error}</p>
+        {onRetry ? (
+          <button type="button" onClick={onRetry} className="btn-primary w-full py-2.5">
+            Try again
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-2" aria-busy>
       <Skeleton className="h-11 w-full" />

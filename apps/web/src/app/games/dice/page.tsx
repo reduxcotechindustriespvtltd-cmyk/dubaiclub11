@@ -15,7 +15,8 @@ import { Outcome, Stat } from '@/components/ui';
 
 export default function DicePage() {
   const { player } = useAuth();
-  const { rules, result, error, busy, play, celebrate } = useOriginals('dice');
+  const { rules, result, error, rulesError, retryRules, busy, play, celebrate } =
+    useOriginals('dice');
   const [amount, setAmount] = useState<bigint>(100n);
   const [target, setTarget] = useState(50);
   const [direction, setDirection] = useState<'OVER' | 'UNDER'>('UNDER');
@@ -47,14 +48,12 @@ export default function DicePage() {
   }, [result, roll, won]);
 
   return (
-    <GameShell
-      game="dice"
-      title="Dice"
-      subtitle="Roll under or over your target. 99% return."
-    >
+    <GameShell game="dice" title="Dice" subtitle="Roll under or over your target. 99% return.">
       <div className="space-y-4">
         <GameBoard game="dice" className="p-4">
-          <p className="text-center label-muted">{roll === undefined ? 'Your roll' : won ? 'Win' : 'No win'}</p>
+          <p className="text-center label-muted">
+            {roll === undefined ? 'Your roll' : won ? 'Win' : 'No win'}
+          </p>
           <p
             key={result?.betId ?? 'idle'}
             className={`text-center text-5xl font-extrabold tabular ${
@@ -153,7 +152,7 @@ export default function DicePage() {
             maxBet={rules.maxBet}
           />
         ) : (
-          <BetPanelSkeleton />
+          <BetPanelSkeleton error={rulesError} onRetry={() => void retryRules()} />
         )}
 
         <ActionButton

@@ -17,7 +17,8 @@ const TILES = Array.from({ length: 25 }, (_, i) => i);
 
 export default function MinesPage() {
   const { player } = useAuth();
-  const { rules, result, error, busy, play, celebrate } = useOriginals('mines');
+  const { rules, result, error, rulesError, retryRules, busy, play, celebrate } =
+    useOriginals('mines');
   const [amount, setAmount] = useState<bigint>(100n);
   const [mines, setMines] = useState(3);
   const [picked, setPicked] = useState<number[]>([]);
@@ -118,7 +119,7 @@ export default function MinesPage() {
             maxBet={rules.maxBet}
           />
         ) : (
-          <BetPanelSkeleton />
+          <BetPanelSkeleton error={rulesError} onRetry={() => void retryRules()} />
         )}
 
         <div className="flex gap-2">

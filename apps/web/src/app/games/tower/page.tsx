@@ -17,7 +17,8 @@ type Difficulty = (typeof DIFFICULTIES)[number];
 
 export default function TowerPage() {
   const { player } = useAuth();
-  const { rules, result, error, busy, play, celebrate } = useOriginals('tower');
+  const { rules, result, error, rulesError, retryRules, busy, play, celebrate } =
+    useOriginals('tower');
   const [amount, setAmount] = useState<bigint>(100n);
   const [difficulty, setDifficulty] = useState<Difficulty>('MEDIUM');
   const [path, setPath] = useState<number[]>([]);
@@ -63,9 +64,7 @@ export default function TowerPage() {
         return 'animate-flip bg-gradient-to-br from-amber-400 to-amber-600 text-amber-950';
       }
       if (row < cleared || (survived ?? false)) {
-        return safe
-          ? 'bg-game-green/25 text-ink'
-          : 'bg-game-red/25 text-ink';
+        return safe ? 'bg-game-green/25 text-ink' : 'bg-game-red/25 text-ink';
       }
       return 'border border-line bg-surface-sunken text-ink-muted';
     }
@@ -159,7 +158,7 @@ export default function TowerPage() {
             maxBet={rules.maxBet}
           />
         ) : (
-          <BetPanelSkeleton />
+          <BetPanelSkeleton error={rulesError} onRetry={() => void retryRules()} />
         )}
 
         <div className="flex gap-2">

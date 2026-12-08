@@ -122,22 +122,58 @@ const REVEALS: Partial<Record<keyof OriginalsRules, number>> = {
   'jhandi-munda': 900,
 };
 
+/** How many times the rules are asked for before the screen admits it cannot load. */
+const RULES_ATTEMPTS = 3;
+/** Doubles each attempt, so three tries span about a second rather than hammering. */
+const RULES_BACKOFF_MS = 300;
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 /** Shared plumbing for the single-player games: rules, placing a bet, last result. */
 export function useOriginals<Game extends keyof OriginalsRules>(game: Game) {
   const { setBalance } = useAuth();
   const [rules, setRules] = useState<OriginalsRules | null>(null);
+  const [rulesError, setRulesError] = useState<string | null>(null);
   const [result, setResult] = useState<OriginalsResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   /** Changes on every win, so the celebration knows to run again. */
   const [celebrate, setCelebrate] = useState<{ token: string; big: boolean } | null>(null);
 
-  useEffect(() => {
-    // A failed rules fetch must not reject unhandled; the bet button stays disabled.
-    void api<OriginalsRules>('/games/originals/rules')
-      .then(setRules)
-      .catch(() => setRules(null));
+  /**
+   * The rules every screen is drawn from: the stakes a game accepts, its paytable, how
+   * many lines a machine has. Until they arrive a game has nothing honest to show.
+   *
+   * This used to be one attempt with the failure swallowed, which meant a single
+   * dropped request — a phone changing networks, an API container restarting mid
+   * deploy — left the screen on its loading skeleton for as long as the player cared
+   * to wait, with nothing said and nothing to press. So it retries, and if it still
+   * cannot load it says so and offers to try again. A game is never allowed to sit
+   * there pretending to load.
+   */
+  const loadRules = useCallback(async (): Promise<void> => {
+    setRulesError(null);
+    for (let attempt = 0; attempt < RULES_ATTEMPTS; attempt += 1) {
+      try {
+        setRules(await api<OriginalsRules>('/games/originals/rules'));
+        return;
+      } catch (cause) {
+        // The last failure is the one worth reporting; the earlier ones were retried.
+        if (attempt === RULES_ATTEMPTS - 1) {
+          setRules(null);
+          setRulesError(
+            cause instanceof Error ? cause.message : 'Could not load this game right now',
+          );
+          return;
+        }
+        await wait(RULES_BACKOFF_MS * 2 ** attempt);
+      }
+    }
   }, []);
+
+  useEffect(() => {
+    void loadRules();
+  }, [loadRules]);
 
   const bet = useCallback(
     async (body: Record<string, unknown>) => {
@@ -178,6 +214,9 @@ export function useOriginals<Game extends keyof OriginalsRules>(game: Game) {
     allRules: rules,
     result,
     error,
+    /** Set only once the retries are exhausted, so a screen can offer a way out. */
+    rulesError,
+    retryRules: loadRules,
     busy,
     play: bet,
     celebrate,
