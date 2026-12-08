@@ -16,7 +16,21 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     <ConfigProvider
       theme={{
         algorithm: theme.darkAlgorithm,
-        token: { colorPrimary: '#9333ea', colorWarning: '#e6aa28', borderRadius: 8 },
+        token: {
+          colorPrimary: '#9333ea',
+          colorWarning: '#e6aa28',
+          borderRadius: 8,
+          // antd's dark layout background is pure black, which on a phone in daylight
+          // turns every card into a floating rectangle and every piece of secondary
+          // text into something you squint at. A lifted ground and brighter text are
+          // the difference between a screen somebody can work from and one they
+          // complain about.
+          colorBgLayout: '#101117',
+          colorText: 'rgba(255, 255, 255, 0.94)',
+          colorTextSecondary: 'rgba(255, 255, 255, 0.78)',
+          colorTextDescription: 'rgba(255, 255, 255, 0.70)',
+          colorTextTertiary: 'rgba(255, 255, 255, 0.62)',
+        },
       }}
     >
       <App component={false}>{children}</App>

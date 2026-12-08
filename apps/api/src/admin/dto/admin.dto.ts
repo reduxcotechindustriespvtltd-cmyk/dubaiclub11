@@ -1,3 +1,4 @@
+import { AdminRole } from '@prisma/client';
 import { Type } from 'class-transformer';
 import { registerDecorator, type ValidationOptions } from 'class-validator';
 import {
@@ -16,6 +17,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  IsEnum,
 } from 'class-validator';
 
 export class AdminLoginDto {
@@ -384,13 +386,13 @@ export class InviteAdminDto {
    * OWNER is deliberately invitable. Somebody has to be able to hand over, and a
    * rule against it only pushes the job into the database.
    */
-  @IsIn(['VIEWER', 'SUPPORT', 'OPERATOR', 'OWNER'])
-  role!: 'VIEWER' | 'SUPPORT' | 'OPERATOR' | 'OWNER';
+  @IsEnum(AdminRole)
+  role!: AdminRole;
 }
 
 export class SetAdminRoleDto {
-  @IsIn(['VIEWER', 'SUPPORT', 'OPERATOR', 'OWNER'])
-  role!: 'VIEWER' | 'SUPPORT' | 'OPERATOR' | 'OWNER';
+  @IsEnum(AdminRole)
+  role!: AdminRole;
 
   @IsString()
   @MinLength(5)

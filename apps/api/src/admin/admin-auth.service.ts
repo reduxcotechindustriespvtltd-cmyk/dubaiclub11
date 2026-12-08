@@ -234,5 +234,10 @@ export class AdminAuthService {
     SUPPORT: 1,
     OPERATOR: 2,
     OWNER: 3,
+    // Approving a deposit is an operator's power and a cashier's whole job, so the
+    // rank has to clear that bar. The rank is not what keeps a cashier out of the
+    // rest of the panel — the route list in `role-scope.ts` is, and it refuses
+    // everything it does not name.
+    CASHIER: 2,
   };
 }

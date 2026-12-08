@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Avatar, Dropdown, Layout, Menu, Spin, Tag, Typography } from 'antd';
+import { Avatar, Button, Drawer, Dropdown, Layout, Menu, Spin, Tag, Typography } from 'antd';
 import {
   AppstoreOutlined,
   PictureOutlined,
@@ -14,6 +14,7 @@ import {
   DollarOutlined,
   FileTextOutlined,
   LogoutOutlined,
+  MenuOutlined,
   PercentageOutlined,
   PlayCircleOutlined,
   SafetyOutlined,
@@ -86,6 +87,25 @@ const GROUPS: Array<{
 
 const ALL_KEYS = GROUPS.flatMap((group) => group.items.map((item) => item.key));
 
+/**
+ * The pages a scoped role can open, mirroring the route list the API enforces.
+ *
+ * This is navigation, not security. The API refuses every route a role has no
+ * business on whether or not this list agrees; what it does is stop somebody being
+ * shown a menu full of pages that answer "that is not part of what this account can
+ * do". A role missing from here sees the whole panel, as before.
+ */
+const ROLE_PAGES: Record<string, readonly string[]> = {
+  CASHIER: ['/deposits', '/users', '/alerts', '/security'],
+};
+
+/** Whether a path belongs to a page the role may open. */
+function allowedPage(role: string | undefined, path: string): boolean {
+  const pages = role ? ROLE_PAGES[role] : undefined;
+  if (!pages) return true;
+  return pages.some((page) => path === page || path.startsWith(`${page}/`));
+}
+
 const SIDER_WIDTH = 220;
 /** Wide enough for the icon and its hit target; the labels become tooltips. */
 const RAIL_WIDTH = 72;
@@ -93,6 +113,30 @@ const HEADER_HEIGHT = 64;
 /** antd's own collapse trigger, pinned to the bottom of the sider. */
 const TRIGGER_HEIGHT = 48;
 const COLLAPSED_KEY = 'gz-admin-sidebar-collapsed';
+/** The sider's own dark ground, matched by the drawer so the menu looks like itself. */
+const MENU_BG = '#001529';
+
+/**
+ * Which layout applies is decided in CSS rather than in JavaScript.
+ *
+ * Measuring the window in React means the server renders one layout and the browser
+ * corrects it a moment later — a visible jump on every page load, and a hydration
+ * mismatch to go with it. A media query has no such opinion: the right layout is the
+ * one that paints, first time.
+ *
+ * The breakpoint is 992px, antd's `lg`, so this agrees with the rest of the panel.
+ */
+const RESPONSIVE_CSS = `
+@media (max-width: 991px) {
+  .gz-sider { display: none !important; }
+  .gz-main { margin-inline-start: 0 !important; }
+  .gz-menu-trigger { display: inline-flex !important; }
+  .gz-header { padding-inline: 12px !important; }
+}
+@media (min-width: 992px) {
+  .gz-menu-trigger { display: none !important; }
+}
+`;
 
 interface Me {
   id: string;
@@ -106,12 +150,26 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [checking, setChecking] = useState(true);
   const [collapsed, setCollapsed] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Read once on mount rather than in the initial state, so the server and the first
   // client render agree and React does not complain about the mismatch.
   useEffect(() => {
     setCollapsed(window.localStorage.getItem(COLLAPSED_KEY) === 'true');
   }, []);
+
+  // A menu that stays open over the page somebody just asked for is a menu in the way.
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [pathname]);
+
+  // Signing in lands everybody on the dashboard, which a scoped role cannot read. Put
+  // them on the first page of their own job instead of a screen full of refusals.
+  useEffect(() => {
+    if (!me || allowedPage(me.role, pathname)) return;
+    const home = ROLE_PAGES[me.role]?.[0];
+    if (home) router.replace(home);
+  }, [me, pathname, router]);
 
   /**
    * antd calls this for two different reasons and they must not be treated alike.
@@ -165,7 +223,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   const visible = GROUPS.map((group) => ({
     ...group,
-    items: group.items.filter((item) => !item.owner || me?.role === 'OWNER'),
+    items: group.items.filter(
+      (item) => (!item.owner || me?.role === 'OWNER') && allowedPage(me?.role, item.key),
+    ),
   })).filter((group) => group.items.length > 0);
 
   const entry = (item: (typeof GROUPS)[number]['items'][number]) => ({
@@ -176,6 +236,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     title: item.label,
     label: <Link href={item.key}>{item.label}</Link>,
   });
+
+  /** The menu with its group headings, which is what the drawer and the wide rail show. */
+  const grouped = visible.map((group) => ({
+    key: group.label,
+    type: 'group' as const,
+    label: group.label,
+    children: group.items.map(entry),
+  }));
 
   // Collapsed, a group heading is a word squeezed into seventy pixels. The groups
   // survive as separators instead, so the shape of the menu is still readable.
@@ -188,18 +256,39 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               ...group.items.map(entry),
             ],
       )
-    : visible.map((group) => ({
-        key: group.label,
-        type: 'group' as const,
-        label: group.label,
-        children: group.items.map(entry),
-      }));
+    : grouped;
 
   const railOffset = collapsed ? RAIL_WIDTH : SIDER_WIDTH;
 
+  const wordmark = (short: boolean) => (
+    <div
+      style={{
+        padding: short ? '16px 8px' : 16,
+        textAlign: short ? 'center' : 'start',
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+      }}
+    >
+      <Typography.Text strong style={{ fontSize: 16 }}>
+        {short ? 'DC11' : 'Dubai Club 11'}
+      </Typography.Text>
+      {short ? null : (
+        <>
+          <br />
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            Admin
+          </Typography.Text>
+        </>
+      )}
+    </div>
+  );
+
   return (
     <Layout style={{ minHeight: '100vh' }}>
+      <style>{RESPONSIVE_CSS}</style>
+
       <Layout.Sider
+        className="gz-sider"
         collapsible
         collapsed={collapsed}
         onCollapse={toggle}
@@ -217,26 +306,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           zIndex: 20,
         }}
       >
-        <div
-          style={{
-            padding: collapsed ? '16px 8px' : 16,
-            textAlign: collapsed ? 'center' : 'start',
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-          }}
-        >
-          <Typography.Text strong style={{ fontSize: 16 }}>
-            {collapsed ? 'DC11' : 'Dubai Club 11'}
-          </Typography.Text>
-          {collapsed ? null : (
-            <>
-              <br />
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                Admin
-              </Typography.Text>
-            </>
-          )}
-        </div>
+        {wordmark(collapsed)}
         <Menu
           theme="dark"
           mode="inline"
@@ -248,25 +318,58 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         />
       </Layout.Sider>
 
+      {/* On a phone the same menu lives behind the header's button. It is the one
+          menu rendered twice rather than two menus to keep in step: both are built
+          from GROUPS above, so an entry added there appears in both. */}
+      <Drawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        placement="left"
+        width={Math.min(SIDER_WIDTH + 40, 300)}
+        closable={false}
+        styles={{ body: { padding: 0, background: MENU_BG } }}
+      >
+        {wordmark(false)}
+        <Menu
+          theme="dark"
+          mode="inline"
+          selectedKeys={[selected]}
+          items={grouped}
+          style={{ borderInlineEnd: 0, background: MENU_BG }}
+        />
+      </Drawer>
+
       <Layout
+        className="gz-main"
         style={{
           marginInlineStart: railOffset,
           transition: 'margin-inline-start 0.2s',
         }}
       >
+        {/* Deliberately not sticky. A fixed bar costs a phone sixty-four pixels of a
+            screen that has few to spare, and the pages underneath are tables somebody
+            scrolls through — the header has nothing they need on the way down. */}
         <Layout.Header
+          className="gz-header"
           style={{
-            position: 'sticky',
-            top: 0,
-            zIndex: 10,
             height: HEADER_HEIGHT,
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'flex-end',
             gap: 12,
             paddingInline: 24,
           }}
         >
+          <Button
+            className="gz-menu-trigger"
+            type="text"
+            aria-label="Open the menu"
+            icon={<MenuOutlined style={{ fontSize: 18 }} />}
+            onClick={() => setDrawerOpen(true)}
+            style={{ display: 'none' }}
+          />
+
+          <span style={{ flex: 1 }} />
+
           {me ? <Tag color="purple">{me.role}</Tag> : null}
           <Dropdown
             trigger={['click']}
@@ -293,7 +396,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           >
             <span style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
               <Avatar size="small" icon={<UserOutlined />} />
-              <Typography.Text type="secondary">{me?.email ?? 'Account'}</Typography.Text>
+              {/* The address is the first thing to go when the bar is tight: the
+                  avatar still opens the same menu, and who you are signed in as is
+                  one tap away on the account page. */}
+              <Typography.Text
+                type="secondary"
+                ellipsis
+                style={{ maxWidth: '38vw', display: 'inline-block' }}
+              >
+                {me?.email ?? 'Account'}
+              </Typography.Text>
             </span>
           </Dropdown>
         </Layout.Header>

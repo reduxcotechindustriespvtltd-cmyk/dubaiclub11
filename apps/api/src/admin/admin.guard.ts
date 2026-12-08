@@ -13,6 +13,7 @@ import { AdminRole } from '@prisma/client';
 import { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdminAuthService } from './admin-auth.service';
+import { mayReach, routeKey } from './role-scope';
 
 export const ADMIN_ROLE_KEY = 'adminRole';
 
@@ -99,6 +100,14 @@ export class AdminGuard implements CanActivate {
     ]);
     if (required && AdminAuthService.ROLE_RANK[admin.role] < AdminAuthService.ROLE_RANK[required]) {
       throw new ForbiddenException(`This action needs the ${required} role`);
+    }
+
+    // Rank says how senior somebody is; this says what their job is. A role with a
+    // scope reaches the routes on its list and nothing else, whatever its rank would
+    // otherwise allow — so a route nobody has thought about is closed to it rather
+    // than open, which is the direction that fails safely.
+    if (!mayReach(admin.role, routeKey(context.getClass(), context.getHandler()))) {
+      throw new ForbiddenException('That is not part of what this account can do');
     }
 
     request.admin = { id: admin.id, email: admin.email, role: admin.role };

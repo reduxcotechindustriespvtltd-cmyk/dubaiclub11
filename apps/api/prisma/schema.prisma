@@ -789,6 +789,10 @@ enum AdminRole {
   OPERATOR
   SUPPORT
   VIEWER
+  /// Deposits, players and alerts, and nothing else. Unlike the four above it this is
+  /// not a rung on a ladder — it is a job description, enforced route by route in
+  /// `role-scope.ts` rather than by rank.
+  CASHIER
 }
 
 model AdminUser {

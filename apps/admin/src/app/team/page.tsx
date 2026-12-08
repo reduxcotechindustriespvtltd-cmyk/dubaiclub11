@@ -27,7 +27,7 @@ import {
 } from '@ant-design/icons';
 import { adminApi } from '@/lib/api';
 
-type Role = 'VIEWER' | 'SUPPORT' | 'OPERATOR' | 'OWNER';
+type Role = 'VIEWER' | 'SUPPORT' | 'OPERATOR' | 'OWNER' | 'CASHIER';
 
 interface TeamMember {
   id: string;
@@ -50,6 +50,16 @@ const ROLES: Array<{ value: Role; label: string; blurb: string }> = [
     blurb: 'Runs the platform: games, economy, content, coin adjustments.',
   },
   { value: 'OWNER', label: 'Owner', blurb: 'Everything an operator can do, plus this page.' },
+  {
+    value: 'CASHIER',
+    label: 'Deposit desk',
+    // Not a rung on the ladder above: this one is narrower than Support in most
+    // respects and wider in exactly one, which is why it is described by its job.
+    blurb:
+      'Deposits, players and alerts only. Can approve payments and block an account, ' +
+      'and cannot reach the games, the economy, the content or this page. Cannot add ' +
+      'Rupees to an account by hand.',
+  },
 ];
 
 const ROLE_COLOUR: Record<Role, string> = {
@@ -57,6 +67,7 @@ const ROLE_COLOUR: Record<Role, string> = {
   SUPPORT: 'blue',
   OPERATOR: 'gold',
   OWNER: 'purple',
+  CASHIER: 'cyan',
 };
 
 /**
@@ -412,6 +423,9 @@ export default function TeamPage() {
           dataSource={members}
           columns={columns}
           pagination={false}
+          // Without this the table sets the width of the page on a phone instead of
+          // scrolling inside its own card, which is what every other table here does.
+          scroll={{ x: 'max-content' }}
         />
       </Card>
 
