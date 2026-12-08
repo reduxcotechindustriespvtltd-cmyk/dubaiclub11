@@ -1,30 +1,9 @@
 'use client';
 
-import { formatRupees } from '@/lib/format';
+import { useEffect } from 'react';
 
-/**
- * The stakes the brief asks to be offered, from 200 up, with the small ones kept.
- * Dropping those would leave a player who has just taken the 50-coin top-up with no
- * chip they can afford, and the minimum bet is 10.
- *
- * These are only presets. The row hides any chip outside the configured limits rather
- * than offering a bet the server will refuse, and the limits are set per game in the
- * admin panel.
- */
-const CHIPS = [
-  10n,
-  50n,
-  100n,
-  200n,
-  300n,
-  400n,
-  500n,
-  1_000n,
-  1_500n,
-  2_000n,
-  5_000n,
-  10_000n,
-];
+import { formatRupees } from '@/lib/format';
+import { chipsWithin, clampStake } from '@/lib/stake';
 
 /** Shared stake picker. Every limit it enforces is re-checked on the server. */
 export function BetAmount({
@@ -43,6 +22,16 @@ export function BetAmount({
   const min = BigInt(minBet);
   const max = BigInt(maxBet);
   const available = BigInt(balance);
+  const chips = chipsWithin(min, max);
+
+  // The limits arrive from the server after the first render, so the stake a page
+  // opened with can turn out to be below the minimum. Pulling it back here fixes
+  // every game at once rather than asking fifteen pages to each guess the right
+  // opening number. It settles in one pass: clamping an in-range stake is a no-op.
+  useEffect(() => {
+    const inside = clampStake(amount, min, max);
+    if (inside !== amount) onChange(inside);
+  }, [amount, min, max, onChange]);
 
   return (
     <div className="card p-3">
@@ -52,7 +41,7 @@ export function BetAmount({
       </div>
 
       <div className="rail mb-2">
-        {CHIPS.filter((chip) => chip >= min && chip <= max).map((chip) => (
+        {chips.map((chip) => (
           <button
             key={chip.toString()}
             type="button"

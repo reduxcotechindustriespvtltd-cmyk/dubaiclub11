@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { chipsWithin } from '@/lib/stake';
 import { useAuth } from '@/lib/auth-context';
 import { useOriginals } from '@/lib/use-originals';
 import { formatRupees } from '@/lib/format';
@@ -10,16 +11,7 @@ import { ActionButton } from '@/components/spinner';
 import { WinBurst } from '@/components/win-burst';
 import { Outcome, Stat } from '@/components/ui';
 
-type ChipType =
-  | 'STRAIGHT'
-  | 'RED'
-  | 'BLACK'
-  | 'ODD'
-  | 'EVEN'
-  | 'LOW'
-  | 'HIGH'
-  | 'DOZEN'
-  | 'COLUMN';
+type ChipType = 'STRAIGHT' | 'RED' | 'BLACK' | 'ODD' | 'EVEN' | 'LOW' | 'HIGH' | 'DOZEN' | 'COLUMN';
 
 interface Chip {
   type: ChipType;
@@ -27,7 +19,6 @@ interface Chip {
   amount: bigint;
 }
 
-const CHIP_SIZES = [10n, 50n, 100n, 500n, 1_000n];
 const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 const NUMBERS = Array.from({ length: 36 }, (_, i) => i + 1);
 
@@ -61,8 +52,20 @@ function chipLabel(chip: Chip): string {
 export default function RoulettePage() {
   const { player } = useAuth();
   const { rules, result, error, busy, play, celebrate } = useOriginals('roulette');
-  const [chipSize, setChipSize] = useState<bigint>(100n);
+  const [chosenSize, setChosenSize] = useState<bigint | null>(null);
   const [chips, setChips] = useState<Chip[]>([]);
+
+  // Each chip on the board is its own bet and is checked against the minimum on its
+  // own, so the sizes offered have to start at the minimum rather than at a round
+  // number. Offering less is offering a spin the server will refuse.
+  const sizes = useMemo(
+    () => (rules ? chipsWithin(BigInt(rules.minBet), BigInt(rules.maxBet)) : []),
+    [rules],
+  );
+  // Empty until the limits arrive, which is also what keeps the board inert: there is
+  // no honest chip to place before the server has said what a chip may be worth.
+  const chipSize =
+    chosenSize !== null && sizes.includes(chosenSize) ? chosenSize : (sizes[0] ?? 0n);
 
   const total = chips.reduce((sum, chip) => sum + chip.amount, 0n);
   const maxBets = rules?.maxBets ?? 12;
@@ -72,7 +75,7 @@ export default function RoulettePage() {
     ?.bets;
 
   function stake(type: ChipType, selection?: number) {
-    if (busy) return;
+    if (busy || chipSize === 0n) return;
     setChips((current) => {
       const key = chipKey({ type, selection });
       const existing = current.find((chip) => chipKey(chip) === key);
@@ -212,11 +215,11 @@ export default function RoulettePage() {
         <div className="card p-3">
           <p className="label-muted">Chip size</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {CHIP_SIZES.map((size) => (
+            {sizes.map((size) => (
               <button
                 key={size.toString()}
                 type="button"
-                onClick={() => setChipSize(size)}
+                onClick={() => setChosenSize(size)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
                   chipSize === size
                     ? 'bg-brand text-white'

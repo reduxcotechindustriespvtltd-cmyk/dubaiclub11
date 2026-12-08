@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { ColourPick } from '@gamezone/game-math';
 import { play as sound } from '@/lib/feedback';
 import { formatRupees } from '@/lib/format';
+import { chipsWithin } from '@/lib/stake';
 
-const CHIPS = [10n, 50n, 100n, 500n, 1_000n];
 const MULTIPLIERS = [1n, 5n, 10n, 100n];
 
 export interface BetPanelProps {
@@ -17,16 +17,23 @@ export interface BetPanelProps {
 }
 
 export function BetPanel({ disabled, balance, minBet, maxBet, onPlace }: BetPanelProps) {
-  const [chip, setChip] = useState<bigint>(10n);
+  const [chosen, setChosen] = useState<bigint | null>(null);
   const [multiplier, setMultiplier] = useState<bigint>(1n);
   const [pending, setPending] = useState<ColourPick | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [placed, setPlaced] = useState<ColourPick | null>(null);
 
-  const amount = chip * multiplier;
   const min = BigInt(minBet);
   const max = BigInt(maxBet);
   const available = BigInt(balance);
+
+  const chips = useMemo(() => chipsWithin(min, max), [min, max]);
+  // Derived rather than stored, so a chip that stops being offered — the limits are
+  // configured per game and arrive after the first render — cannot leave the panel
+  // sitting on a stake the server will refuse. Falling back to the cheapest chip is
+  // what a player would do anyway when the one they picked disappears.
+  const chip = chosen !== null && chips.includes(chosen) ? chosen : chips[0];
+  const amount = chip * multiplier;
 
   // Every one of these is re-checked on the server; this only saves a round trip.
   const problem =
@@ -57,9 +64,33 @@ export function BetPanel({ disabled, balance, minBet, maxBet, onPlace }: BetPane
   return (
     <section className="space-y-3 px-4 py-4">
       <div className="grid grid-cols-3 gap-2">
-        <BetButton colour="bg-game-green" label="Green" sub="2x / 1.5x" onClick={() => place('GREEN')} busy={pending === 'GREEN'} done={placed === 'GREEN'} disabled={disabled} />
-        <BetButton colour="bg-game-violet" label="Violet" sub="4.5x" onClick={() => place('VIOLET')} busy={pending === 'VIOLET'} done={placed === 'VIOLET'} disabled={disabled} />
-        <BetButton colour="bg-game-red" label="Red" sub="2x / 1.5x" onClick={() => place('RED')} busy={pending === 'RED'} done={placed === 'RED'} disabled={disabled} />
+        <BetButton
+          colour="bg-game-green"
+          label="Green"
+          sub="2x / 1.5x"
+          onClick={() => place('GREEN')}
+          busy={pending === 'GREEN'}
+          done={placed === 'GREEN'}
+          disabled={disabled}
+        />
+        <BetButton
+          colour="bg-game-violet"
+          label="Violet"
+          sub="4.5x"
+          onClick={() => place('VIOLET')}
+          busy={pending === 'VIOLET'}
+          done={placed === 'VIOLET'}
+          disabled={disabled}
+        />
+        <BetButton
+          colour="bg-game-red"
+          label="Red"
+          sub="2x / 1.5x"
+          onClick={() => place('RED')}
+          busy={pending === 'RED'}
+          done={placed === 'RED'}
+          disabled={disabled}
+        />
       </div>
 
       <div className="grid grid-cols-5 gap-2">
@@ -82,8 +113,24 @@ export function BetPanel({ disabled, balance, minBet, maxBet, onPlace }: BetPane
       <p className="text-center text-[11px] text-ink-muted">Any exact number pays 9×</p>
 
       <div className="grid grid-cols-2 gap-2">
-        <BetButton colour="bg-game-red" label="Small" sub="0-4 · 1.96x" onClick={() => place('SMALL')} busy={pending === 'SMALL'} done={placed === 'SMALL'} disabled={disabled} />
-        <BetButton colour="bg-game-green" label="Big" sub="5-9 · 1.96x" onClick={() => place('BIG')} busy={pending === 'BIG'} done={placed === 'BIG'} disabled={disabled} />
+        <BetButton
+          colour="bg-game-red"
+          label="Small"
+          sub="0-4 · 1.96x"
+          onClick={() => place('SMALL')}
+          busy={pending === 'SMALL'}
+          done={placed === 'SMALL'}
+          disabled={disabled}
+        />
+        <BetButton
+          colour="bg-game-green"
+          label="Big"
+          sub="5-9 · 1.96x"
+          onClick={() => place('BIG')}
+          busy={pending === 'BIG'}
+          done={placed === 'BIG'}
+          disabled={disabled}
+        />
       </div>
 
       <div className="card p-3">
@@ -93,11 +140,11 @@ export function BetPanel({ disabled, balance, minBet, maxBet, onPlace }: BetPane
         </div>
 
         <div className="rail mb-2">
-          {CHIPS.map((value) => (
+          {chips.map((value) => (
             <button
               key={value.toString()}
               type="button"
-              onClick={() => setChip(value)}
+              onClick={() => setChosen(value)}
               className={`chip ${chip === value ? 'chip-on' : ''}`}
             >
               {formatRupees(value)}
