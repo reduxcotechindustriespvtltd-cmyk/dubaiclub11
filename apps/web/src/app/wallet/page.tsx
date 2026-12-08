@@ -40,10 +40,21 @@ const LABEL: Record<string, string> = {
   WIN: 'Win',
   REFUND: 'Refund',
   ADMIN_ADJUST: 'Adjustment',
+  DEPOSIT: 'Deposit',
+  CASHBACK: 'Deposit cashback',
+  BOOST: 'Welcome boost',
 };
 
 /** Where Rupees came from, as opposed to what was staked and won playing. */
-const GIVEN = new Set(['SIGNUP_BONUS', 'DAILY_BONUS', 'FAUCET', 'MISSION', 'REFERRAL']);
+const GIVEN = new Set([
+  'SIGNUP_BONUS',
+  'DAILY_BONUS',
+  'FAUCET',
+  'MISSION',
+  'REFERRAL',
+  'CASHBACK',
+  'BOOST',
+]);
 
 export default function WalletPage() {
   const { player, loading, setBalance } = useAuth();

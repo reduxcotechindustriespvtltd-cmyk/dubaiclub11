@@ -23,6 +23,7 @@ import { MissionsModule } from './missions/missions.module';
 import { LeaderboardModule } from './leaderboard/leaderboard.module';
 import { UsersModule } from './users/users.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { DepositsModule } from './deposits/deposits.module';
 import { AdminModule } from './admin/admin.module';
 import { HealthController } from './health.controller';
 import { LedgerExceptionFilter } from './common/filters/ledger-exception.filter';
@@ -62,6 +63,7 @@ import { AdminCacheInterceptor } from './common/admin-cache.interceptor';
     UsersModule,
     NotificationsModule,
     AdminModule,
+    DepositsModule,
   ],
   controllers: [HealthController],
   providers: [

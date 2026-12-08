@@ -20,6 +20,7 @@ import {
   SettingOutlined,
   SolutionOutlined,
   TeamOutlined,
+  WalletOutlined,
   UserOutlined,
 } from '@ant-design/icons';
 import { adminApi, getToken, setToken } from '@/lib/api';
@@ -47,7 +48,12 @@ const GROUPS: Array<{
   },
   {
     label: 'Players',
-    items: [{ key: '/users', icon: <TeamOutlined />, label: 'Players' }],
+    items: [
+      { key: '/users', icon: <TeamOutlined />, label: 'Players' },
+      // The one screen that credits a wallet from outside a game, so it sits with the
+      // people it affects rather than among the game settings.
+      { key: '/deposits', icon: <WalletOutlined />, label: 'Deposits' },
+    ],
   },
   {
     label: 'Games',

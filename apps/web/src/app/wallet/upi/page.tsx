@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Smartphone,
 } from 'lucide-react';
+import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useAuthSheet } from '@/components/auth-sheet';
 import { GradientHeader } from '@/components/gradient-header';
@@ -223,12 +224,12 @@ function QrCard({ order, onRenew }: { order: UpiOrder; onRenew: () => void }) {
     try {
       // Your server records the claim, then matches orderId / amount / UTR against the
       // bank alert before crediting Rupees. Never credit on this request alone.
-      const res = await fetch('/api/deposits', {
+      // The real endpoint. It records the claim and credits nothing: an operator who
+      // can see the bank account approves it, and only then do the Rupees move.
+      await api('/deposits', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderId, amount, utr }),
       });
-      if (!res.ok) throw new Error(String(res.status));
       setClaim('sent');
       clearOrder();
     } catch {

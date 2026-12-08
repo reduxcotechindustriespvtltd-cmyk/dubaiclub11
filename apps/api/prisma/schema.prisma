@@ -82,6 +82,7 @@ model User {
   originalsBets    OriginalsBet[]
   providerSessions ProviderSession[]
   wheelSpins       WheelSpin[]
+  depositClaims    DepositClaim[]
   seedPairs        SeedPair[]
   missions         UserMission[]
   notifications    Notification[]
@@ -156,6 +157,52 @@ enum LedgerType {
   /// so a game's own return stays measurable from the ledger: the boost is a promotion
   /// on top of a win, not part of what the game itself paid.
   BOOST
+  /// Rupees credited because a real payment was received and verified. The only entry
+  /// type that represents money arriving from outside, which is why it is its own kind
+  /// rather than an adjustment: takings have to be separable from goodwill in any report.
+  DEPOSIT
+  /// The advertised percentage paid on top of a verified deposit. Kept apart from the
+  /// deposit so the sum of DEPOSIT is what was actually paid in, not what was promoted.
+  CASHBACK
+}
+
+/// Where a claimed payment has got to.
+enum DepositStatus {
+  PENDING
+  APPROVED
+  DECLINED
+}
+
+/// A player's claim that they have paid, waiting for somebody to confirm it.
+///
+/// Nothing here credits anything on its own. A player submits the reference their bank
+/// gave them, and an operator who can see the bank account approves or declines it. The
+/// Rupees move only on approval, through the ledger, exactly once.
+model DepositClaim {
+  id         String        @id @default(cuid())
+  userId     String
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Whole Rupees the player says they paid.
+  amount     BigInt
+  /// The bank's reference for the transfer. Twelve digits for UPI.
+  utr        String
+  /// The reference shown on the QR, so a claim can be matched to the order it came from.
+  orderId    String?
+  status     DepositStatus @default(PENDING)
+  /// What was actually credited, decided when it was approved rather than when it was
+  /// claimed: a rate change afterwards must not alter what somebody was already paid.
+  cashback   BigInt?
+  /// Required on a decline, so a player can always be told why.
+  reason     String?
+  reviewedAt DateTime?
+  reviewedBy String?
+  createdAt  DateTime      @default(now())
+
+  /// One claim per reference. The same transfer cannot be submitted twice, by the same
+  /// player or by two different ones.
+  @@unique([utr])
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
 }
 
 /// Append-only. Rows are never updated or deleted; a correction is a new ADMIN_ADJUST row.

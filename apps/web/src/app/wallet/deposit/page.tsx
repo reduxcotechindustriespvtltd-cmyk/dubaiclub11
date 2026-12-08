@@ -21,6 +21,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useAuthSheet } from '@/components/auth-sheet';
 import { GradientHeader } from '@/components/gradient-header';
@@ -408,12 +409,12 @@ function CheckoutSheet({
     setClaim('sending');
     try {
       // Server stores the claim and credits Rupees only after matching it with the bank alert.
-      const res = await fetch('/api/deposits', {
+      // The real endpoint. It records the claim and credits nothing: an operator who
+      // can see the bank account approves it, and only then do the Rupees move.
+      await api('/deposits', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderId, amount, utr }),
       });
-      if (!res.ok) throw new Error(String(res.status));
       setClaim('sent');
     } catch {
       setClaim('error');
