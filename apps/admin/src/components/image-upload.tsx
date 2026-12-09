@@ -63,7 +63,7 @@ export function ImageUpload({
             width: width ?? '100%',
             objectFit: 'contain',
             borderRadius: 8,
-            border: '1px solid rgba(255,255,255,0.12)',
+            border: '1px solid rgba(0,0,0,0.12)',
           }}
         />
       ) : null}

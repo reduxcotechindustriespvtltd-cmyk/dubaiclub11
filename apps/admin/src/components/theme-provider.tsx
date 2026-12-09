@@ -15,21 +15,22 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   return (
     <ConfigProvider
       theme={{
-        algorithm: theme.darkAlgorithm,
+        algorithm: theme.defaultAlgorithm,
         token: {
           colorPrimary: '#9333ea',
           colorWarning: '#e6aa28',
           borderRadius: 8,
-          // antd's dark layout background is pure black, which on a phone in daylight
-          // turns every card into a floating rectangle and every piece of secondary
-          // text into something you squint at. A lifted ground and brighter text are
-          // the difference between a screen somebody can work from and one they
-          // complain about.
-          colorBgLayout: '#101117',
-          colorText: 'rgba(255, 255, 255, 0.94)',
-          colorTextSecondary: 'rgba(255, 255, 255, 0.78)',
-          colorTextDescription: 'rgba(255, 255, 255, 0.70)',
-          colorTextTertiary: 'rgba(255, 255, 255, 0.62)',
+          // A warm off-white rather than antd's default grey, so a white card still
+          // reads as a card against the page behind it. Pure white on both would
+          // leave the tables floating with no edge to them.
+          colorBgLayout: '#f6f6f9',
+          // Darker than antd's defaults across the board. The secondary text here is
+          // figures and timestamps somebody works from rather than decoration, and
+          // the stock 45%-black reads as switched off.
+          colorText: 'rgba(0, 0, 0, 0.88)',
+          colorTextSecondary: 'rgba(0, 0, 0, 0.70)',
+          colorTextDescription: 'rgba(0, 0, 0, 0.62)',
+          colorTextTertiary: 'rgba(0, 0, 0, 0.55)',
         },
       }}
     >

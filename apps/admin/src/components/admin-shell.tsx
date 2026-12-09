@@ -123,8 +123,8 @@ const HEADER_HEIGHT = 64;
 /** antd's own collapse trigger, pinned to the bottom of the sider. */
 const TRIGGER_HEIGHT = 48;
 const COLLAPSED_KEY = 'gz-admin-sidebar-collapsed';
-/** The sider's own dark ground, matched by the drawer so the menu looks like itself. */
-const MENU_BG = '#001529';
+/** The menu's ground, matched by the drawer so the menu looks like itself either way. */
+const MENU_BG = '#ffffff';
 
 /**
  * Which layout applies is decided in CSS rather than in JavaScript.
@@ -310,6 +310,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
       <Layout.Sider
         className="gz-sider"
+        // antd's Sider and Header both carry their own dark ground regardless of the
+        // algorithm, so a light panel with the defaults left alone ends up white
+        // everywhere except the two bars framing it.
+        theme="light"
         collapsible
         collapsed={collapsed}
         onCollapse={toggle}
@@ -325,11 +329,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           bottom: 0,
           overflow: 'auto',
           zIndex: 20,
+          borderInlineEnd: '1px solid rgba(0, 0, 0, 0.06)',
         }}
       >
         {wordmark(collapsed)}
         <Menu
-          theme="dark"
+          theme="light"
           mode="inline"
           selectedKeys={[selected]}
           items={items}
@@ -352,7 +357,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       >
         {wordmark(false)}
         <Menu
-          theme="dark"
+          theme="light"
           mode="inline"
           selectedKeys={[selected]}
           items={grouped}
@@ -378,6 +383,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             alignItems: 'center',
             gap: 12,
             paddingInline: 24,
+            background: MENU_BG,
+            // The one line that keeps the bar from dissolving into the page now that
+            // both are white.
+            borderBottom: '1px solid rgba(0, 0, 0, 0.06)',
           }}
         >
           <Button

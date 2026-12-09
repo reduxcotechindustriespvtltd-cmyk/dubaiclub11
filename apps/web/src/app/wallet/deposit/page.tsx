@@ -425,11 +425,10 @@ function CheckoutSheet({
         body: JSON.stringify({ orderId, amount, utr }),
       });
       setClaim('sent');
-      // Off the payment screen and onto the wallet, which is where somebody who has
-      // just paid is heading anyway. The reference travels in the URL so the wallet
-      // can say what happened without any shared state between the two pages, and so
-      // the message survives a refresh.
-      router.push(`/wallet?deposited=${encodeURIComponent(utr)}`);
+      // Off the payment screen and back to the games. The reference travels in the
+      // URL so home can say what happened without any shared state between the two
+      // pages, and so the message survives a refresh.
+      router.push(`/?deposited=${encodeURIComponent(utr)}`);
     } catch {
       setClaim('error');
     }

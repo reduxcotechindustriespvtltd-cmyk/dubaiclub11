@@ -22,6 +22,7 @@ import { GameCover } from '@/components/game-cover';
 import { useAuthSheet } from '@/components/auth-sheet';
 import { useFundsSheet } from '@/components/funds-sheet';
 import { BannerCarousel, type Banner } from '@/components/banner-carousel';
+import { DepositRaised } from '@/components/deposit-raised';
 import { RechargeNudge } from '@/components/recharge-nudge';
 import { SectionSkeleton, Skeleton } from '@/components/skeleton';
 
@@ -130,6 +131,11 @@ export default function LobbyPage() {
       <Suspense fallback={null}>
         <GateHandoff signedIn={signedIn} loading={loading} />
       </Suspense>
+
+      {/* Shown when a player arrives here straight from submitting a payment. It
+          takes precedence over the recharge nudge below by sitting on top of it:
+          somebody who has just paid should not be asked to top up. */}
+      <DepositRaised />
 
       {/* Only on the lobby: this is the screen a player lands on, and a prompt that
           followed them onto every other one would be an interruption rather than a nudge. */}

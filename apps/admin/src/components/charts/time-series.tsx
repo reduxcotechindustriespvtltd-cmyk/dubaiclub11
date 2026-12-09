@@ -170,8 +170,12 @@ export function TimeSeries({
               left: `calc(44px + ${x(hover)}% * (100% - 44px) / 100%)`,
               top: 0,
               transform: `translateX(${x(hover) > 60 ? '-105%' : '8px'})`,
-              background: 'rgba(0,0,0,0.85)',
-              border: '1px solid rgba(255,255,255,0.12)',
+              // A white card with a shadow, now that the ink inside it is dark. It
+              // used to be a near-black panel, which with dark text on it would have
+              // been a tooltip you cannot read.
+              background: '#ffffff',
+              border: '1px solid rgba(0,0,0,0.10)',
+              boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
               borderRadius: 8,
               padding: '8px 10px',
               pointerEvents: 'none',

@@ -41,6 +41,18 @@ function suppressed(): boolean {
   }
 }
 
+/**
+ * Keeps the nudge quiet, used from outside when a player has just paid.
+ *
+ * Somebody who has submitted a payment still has a low balance — the Rupees do not
+ * move until an operator approves the claim — so without this the nudge would open a
+ * minute later and ask them to top up the account they have just topped up. That is
+ * the single worst moment this prompt could choose.
+ */
+export function quietenRechargeNudge(): void {
+  setSuppressed(true);
+}
+
 function setSuppressed(quiet: boolean) {
   try {
     if (quiet) localStorage.setItem(STORAGE_KEY, String(Date.now() + QUIET_MS));

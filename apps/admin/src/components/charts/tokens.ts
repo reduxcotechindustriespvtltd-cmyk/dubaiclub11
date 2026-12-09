@@ -1,24 +1,30 @@
 /**
  * Chart parameters, kept apart from the charts themselves.
  *
- * The two series hues are the validated dark-surface steps from the reference palette
- * (blue slot 1, orange slot 2), checked against this panel's #141414 surface: adjacent
- * CVD ΔE 26.8, normal-vision ΔE 31.8, both well clear of their floors. Do not swap them
- * for brand violet — violet against this surface fails the contrast check, and the two
- * series would stop being distinguishable to a colourblind reader.
+ * The two series hues are the reference palette's blue and orange, darkened a step
+ * for a white surface. They stay far enough apart to be told apart by a colourblind
+ * reader, which is the reason they are not simply the brand violet twice over: two
+ * series a reader cannot separate are one series drawn badly.
  */
 export const SERIES = {
-  staked: '#3987e5',
-  won: '#d95926',
-  players: '#199e70',
+  staked: '#1d6fd0',
+  won: '#c2450f',
+  players: '#0f7f58',
 } as const;
 
+/**
+ * The ink the charts draw their labels, axes and grid in.
+ *
+ * These were white, for a panel that used to be dark. Left alone, every axis label on
+ * the dashboard would be white on white — charts that look blank rather than broken,
+ * which is the worse of the two because nobody reports it.
+ */
 export const CHART_INK = {
-  primary: 'rgba(255,255,255,0.88)',
-  secondary: 'rgba(255,255,255,0.55)',
-  muted: 'rgba(255,255,255,0.35)',
-  grid: 'rgba(255,255,255,0.08)',
-  surface: '#141414',
+  primary: 'rgba(0,0,0,0.85)',
+  secondary: 'rgba(0,0,0,0.60)',
+  muted: 'rgba(0,0,0,0.40)',
+  grid: 'rgba(0,0,0,0.09)',
+  surface: '#ffffff',
 } as const;
 
 /** Rupees are integers held as strings; never parse one into a float for arithmetic. */
