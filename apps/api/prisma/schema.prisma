@@ -801,6 +801,14 @@ model AdminUser {
   passwordHash    String
   name            String
   role            AdminRole @default(VIEWER)
+  /// A fixed second-factor code, hashed, used instead of an authenticator app.
+  ///
+  /// Weaker than TOTP and known to be: it never changes, so it is a second password
+  /// rather than a second factor, and anybody who learns it keeps it. What bounds it
+  /// is the lockout — five wrong tries locks the account for fifteen minutes, which
+  /// puts working through all a million six-digit codes at roughly five years. Set
+  /// only where enrolling an authenticator is genuinely impractical.
+  staticCodeHash  String?
   /// TOTP secret. 2FA is mandatory: an admin cannot act until totpConfirmedAt is set.
   totpSecret      String?
   totpConfirmedAt DateTime?

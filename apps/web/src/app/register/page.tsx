@@ -8,6 +8,12 @@ import { COIN_NOTICE } from '@gamezone/shared';
 import { useAuth } from '@/lib/auth-context';
 import { AuthScreen } from '@/components/auth-screen';
 import { Field } from '@/components/field';
+import {
+  USERNAME_HINT,
+  USERNAME_MAX,
+  usernameProblem,
+  usernameProblemOnSubmit,
+} from '@/lib/username';
 
 function RegisterForm() {
   const router = useRouter();
@@ -21,8 +27,17 @@ function RegisterForm() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Shown as they type, but only once they have typed something: scolding an empty
+  // field somebody has not reached yet is noise.
+  const usernameIssue = usernameProblem(username);
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    const badUsername = usernameProblemOnSubmit(username);
+    if (badUsername) {
+      setError(badUsername);
+      return;
+    }
     if (!confirmed) {
       setError('Please confirm you are 18 or older and accept the Terms');
       return;
@@ -62,11 +77,18 @@ function RegisterForm() {
           <Field
             label="Username"
             value={username}
-            onChange={setUsername}
+            // Typed spaces are dropped rather than flagged: on a phone keyboard the
+            // space bar is enormous and a name with a space in it looks perfectly
+            // normal, so the kindest thing is to not let one land in the first place.
+            // Everything else is reported rather than silently altered, because
+            // changing somebody's characters behind their back is worse than saying no.
+            onChange={(value) => setUsername(value.replace(/\s+/g, ''))}
             autoComplete="username"
             placeholder="Choose a username"
             icon={<UserRound className="h-5 w-5" />}
-            maxLength={20}
+            maxLength={USERNAME_MAX}
+            problem={usernameIssue}
+            hint={USERNAME_HINT}
           />
           <Field
             label="Password"
@@ -116,7 +138,17 @@ function RegisterForm() {
           </span>
         </label>
 
-        {error ? <p className="mt-4 text-sm font-semibold text-brand">{error}</p> : null}
+        {/* Red, boxed and announced. The old styling was brand purple, which on this
+            form reads as one more piece of marketing rather than the reason the
+            button did nothing. */}
+        {error ? (
+          <p
+            role="alert"
+            className="mt-4 rounded-lg border border-game-red/40 bg-game-red/10 px-3.5 py-3 text-sm font-semibold text-game-red"
+          >
+            {error}
+          </p>
+        ) : null}
 
         <button type="submit" disabled={busy} className="btn-primary mt-6 w-full py-4">
           {busy ? 'Creating…' : 'Create account'}
@@ -137,7 +169,13 @@ export default function RegisterPage() {
   // `next` comes from the URL, which a prerender cannot know; the form waits behind a
   // boundary so the rest of the page can still be built ahead of time.
   return (
-    <Suspense fallback={<div className="px-4 py-6"><div className="skeleton h-[28rem] rounded-xl" /></div>}>
+    <Suspense
+      fallback={
+        <div className="px-4 py-6">
+          <div className="skeleton h-[28rem] rounded-xl" />
+        </div>
+      }
+    >
       <RegisterForm />
     </Suspense>
   );

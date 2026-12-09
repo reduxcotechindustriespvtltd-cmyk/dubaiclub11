@@ -102,7 +102,8 @@ export default function AdminLoginPage() {
         {stage === 'TOTP' ? (
           <Form layout="vertical" onFinish={submit} disabled={busy}>
             <Typography.Paragraph type="secondary">
-              Enter the six-digit code from your authenticator app.
+              Enter your six-digit code — from your authenticator app, or the fixed code you were
+              given.
             </Typography.Paragraph>
             <Form.Item
               name="totpCode"

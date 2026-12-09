@@ -6,6 +6,7 @@ import * as bcrypt from 'bcrypt';
 import { authenticator } from 'otplib';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from './audit.service';
+import { hasSecondFactor } from './second-factor';
 
 export interface AdminContext {
   ip?: string;
@@ -71,8 +72,8 @@ export class AdminAuthService {
       );
     }
 
-    // Enrolment: the account exists but has never confirmed a second factor.
-    if (!admin.totpConfirmedAt) {
+    // Enrolment: the account exists and has no second factor of either kind.
+    if (!hasSecondFactor(admin)) {
       return {
         status: 'ENROLMENT_REQUIRED' as const,
         enrolmentToken: await this.sign(admin, '10m', true),
@@ -81,8 +82,25 @@ export class AdminAuthService {
 
     if (!totpCode) return { status: 'TOTP_REQUIRED' as const };
 
-    const step = this.verifyTotp(admin.totpSecret, admin.lastTotpStep, totpCode);
-    if (step === null) {
+    /**
+     * Either factor is accepted, authenticator first.
+     *
+     * The static code is the weaker of the two and openly so: it never changes, which
+     * makes it a second password rather than a second factor, and anybody who learns
+     * it keeps it until somebody changes it. It exists because an authenticator app is
+     * not always practical, and what keeps it honest is the lockout below — five wrong
+     * codes locks the account for fifteen minutes, so working through every six-digit
+     * code takes years rather than minutes, and every miss is written to the audit log.
+     *
+     * TOTP is tried first so an account that has both keeps the stronger one's replay
+     * protection: a time step is accepted once, and `lastTotpStep` still moves forward.
+     */
+    const step = admin.totpConfirmedAt
+      ? this.verifyTotp(admin.totpSecret, admin.lastTotpStep, totpCode)
+      : null;
+    const staticOk = step === null && (await this.verifyStaticCode(admin, totpCode));
+
+    if (step === null && !staticOk) {
       await this.recordFailure(admin, 'Incorrect or reused two-factor code', context);
       throw new UnauthorizedException(CREDENTIALS_MESSAGE);
     }
@@ -91,7 +109,9 @@ export class AdminAuthService {
       where: { id: admin.id },
       data: {
         lastLoginAt: new Date(),
-        lastTotpStep: step,
+        // Only moved when a time-based code was the thing accepted; a static code has
+        // no step, and writing one would burn a TOTP window the holder never used.
+        ...(step === null ? {} : { lastTotpStep: step }),
         failedAttempts: 0,
         lockedUntil: null,
       },
@@ -110,6 +130,22 @@ export class AdminAuthService {
       accessToken: await this.sign(admin, '8h', false),
       admin: { id: admin.id, email: admin.email, name: admin.name, role: admin.role },
     };
+  }
+
+  /**
+   * Whether a typed code matches this account's static code.
+   *
+   * bcrypt rather than a plain comparison: the code is short and guessable enough
+   * that a database copy must not hand it over, and the cost of hashing is paid once
+   * per sign-in. Accounts without one fall through to false without comparing
+   * anything.
+   */
+  private async verifyStaticCode(
+    admin: { staticCodeHash: string | null },
+    code: string,
+  ): Promise<boolean> {
+    if (!admin.staticCodeHash) return false;
+    return bcrypt.compare(code.trim(), admin.staticCodeHash);
   }
 
   /** Issues a TOTP secret for an account that has not finished enrolling. */

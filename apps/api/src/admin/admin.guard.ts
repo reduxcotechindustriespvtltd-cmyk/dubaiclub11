@@ -14,6 +14,7 @@ import { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdminAuthService } from './admin-auth.service';
 import { mayReach, routeKey } from './role-scope';
+import { hasSecondFactor } from './second-factor';
 
 export const ADMIN_ROLE_KEY = 'adminRole';
 
@@ -59,6 +60,7 @@ export class AdminGuard implements CanActivate {
         role: true,
         disabledAt: true,
         totpConfirmedAt: true,
+        staticCodeHash: true,
         sessionsValidFrom: true,
       },
     });
@@ -86,8 +88,9 @@ export class AdminGuard implements CanActivate {
       context.getClass(),
     ]);
 
-    // Two-factor is mandatory: an unconfirmed account can only finish enrolling.
-    if (!admin.totpConfirmedAt && !allowEnrolment) {
+    // Two-factor is mandatory: an account with neither an authenticator nor a static
+    // code can only finish enrolling.
+    if (!hasSecondFactor(admin) && !allowEnrolment) {
       throw new ForbiddenException('Set up two-factor authentication to continue');
     }
     if (payload.enrolmentOnly && !allowEnrolment) {

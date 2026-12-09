@@ -389,6 +389,7 @@ function CheckoutSheet({
   const remaining = useCountdown(expiresAt);
   const expired = remaining <= 0;
 
+  const router = useRouter();
   const [utr, setUtr] = useState('');
   const [claim, setClaim] = useState<ClaimState>('idle');
   const utrValid = /^\d{12}$/.test(utr);
@@ -416,6 +417,11 @@ function CheckoutSheet({
         body: JSON.stringify({ orderId, amount, utr }),
       });
       setClaim('sent');
+      // Off the payment screen and onto the wallet, which is where somebody who has
+      // just paid is heading anyway. The reference travels in the URL so the wallet
+      // can say what happened without any shared state between the two pages, and so
+      // the message survives a refresh.
+      router.push(`/wallet?deposited=${encodeURIComponent(utr)}`);
     } catch {
       setClaim('error');
     }
@@ -529,9 +535,10 @@ function CheckoutSheet({
             <div className="flex items-start gap-3">
               <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-brand" />
               <div>
-                <p className="font-bold text-ink">Payment submitted</p>
+                <p className="font-bold text-ink">Transaction successful</p>
                 <p className="mt-0.5 text-[13px] text-ink-muted">
-                  We&apos;re verifying UTR {utr}. Rupees will appear once it&apos;s confirmed.
+                  Your wallet will be credited within 30 minutes, once UTR {utr} is checked against
+                  the bank.
                 </p>
                 <button
                   type="button"

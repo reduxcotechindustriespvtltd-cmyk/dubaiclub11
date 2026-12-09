@@ -63,6 +63,22 @@ export default function WalletPage() {
   const [summary, setSummary] = useState<WalletSummary | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [message, setMessage] = useState<string | null>(null);
+  const [deposited, setDeposited] = useState<string | null>(null);
+
+  /**
+   * The reference of a deposit just submitted, if that is how this page was reached.
+   *
+   * Read from the address bar rather than passed through state, so the message is
+   * still there after a refresh and the two pages share nothing. The parameter is
+   * then taken out of the URL: the news is worth telling once, not every time
+   * somebody returns to this page from their history.
+   */
+  useEffect(() => {
+    const utr = new URLSearchParams(window.location.search).get('deposited');
+    if (!utr) return;
+    setDeposited(utr);
+    window.history.replaceState(null, '', '/wallet');
+  }, []);
 
   const load = useCallback(async () => {
     const [wallet, history] = await Promise.all([
@@ -140,6 +156,20 @@ export default function WalletPage() {
       </GradientHeader>
 
       <div className="space-y-4 px-4 pb-24 pt-4">
+        {deposited ? (
+          <section
+            role="status"
+            className="rounded-2xl border border-game-green/40 bg-game-green/10 p-4"
+          >
+            <p className="text-[15px] font-bold text-game-green">Transaction successful</p>
+            <p className="mt-1 text-[13px] leading-snug text-ink-muted">
+              Your wallet will be credited within 30 minutes, once UTR{' '}
+              <span className="font-semibold text-ink">{deposited}</span> is checked against the
+              bank. You can carry on playing in the meantime.
+            </p>
+          </section>
+        ) : null}
+
         <section className="card p-5">
           <div className="flex justify-around">
             <Donut

@@ -85,7 +85,17 @@ const GROUPS: Array<{
   },
 ];
 
-const ALL_KEYS = GROUPS.flatMap((group) => group.items.map((item) => item.key));
+const ALL_ITEMS = GROUPS.flatMap((group) => group.items);
+const ALL_KEYS = ALL_ITEMS.map((item) => item.key);
+
+/** The menu entry a path belongs to: the longest key it starts with, else the dashboard. */
+function selectedKey(path: string): string {
+  return (
+    ALL_KEYS.filter((key) => key !== '/' && path.startsWith(key)).sort(
+      (a, b) => b.length - a.length,
+    )[0] ?? '/'
+  );
+}
 
 /**
  * The pages a scoped role can open, mirroring the route list the API enforces.
@@ -163,6 +173,20 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     setDrawerOpen(false);
   }, [pathname]);
 
+  /**
+   * Name the tab after the page you are on.
+   *
+   * Every page here is a client component and so cannot export Next's `metadata`,
+   * which left all thirteen sharing one title: somebody with the panel open in four
+   * tabs had four tabs reading "Dubai Club 11 Admin". The menu already knows what
+   * each page is called, so the title comes from there and cannot drift from the
+   * label beside it.
+   */
+  useEffect(() => {
+    const name = ALL_ITEMS.find((item) => item.key === selectedKey(pathname))?.label;
+    document.title = name ? `${name} · Dubai Club 11 Admin` : 'Dubai Club 11 Admin';
+  }, [pathname]);
+
   // Signing in lands everybody on the dashboard, which a scoped role cannot read. Put
   // them on the first page of their own job instead of a screen full of refusals.
   useEffect(() => {
@@ -216,10 +240,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const selected =
-    ALL_KEYS.filter((key) => key !== '/' && pathname.startsWith(key)).sort(
-      (a, b) => b.length - a.length,
-    )[0] ?? '/';
+  const selected = selectedKey(pathname);
 
   const visible = GROUPS.map((group) => ({
     ...group,

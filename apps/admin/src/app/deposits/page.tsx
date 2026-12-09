@@ -7,6 +7,7 @@ import {
   Badge,
   Button,
   Card,
+  Grid,
   Input,
   Modal,
   Popconfirm,
@@ -53,30 +54,6 @@ interface Claim {
 
 const rupees = (value: string) => `₹${Number(value).toLocaleString('en-IN')}`;
 
-/**
- * A phone shows the whole claim stacked in one cell; a desktop spreads it across
- * columns. Same data either way — the narrow layout is not a cut-down version, it is
- * the same facts in a shape that fits.
- *
- * Done in CSS rather than by measuring the window in React, so the right layout is the
- * one that paints rather than the one that appears a moment after the wrong one.
- */
-const TABLE_CSS = `
-@media (max-width: 767px) {
-  .gz-wide { display: none !important; }
-}
-@media (min-width: 768px) {
-  .gz-narrow { display: none !important; }
-}
-`;
-
-/** Marks a column as desktop-only or phone-only, header cell included. */
-const wide = { className: 'gz-wide', onHeaderCell: () => ({ className: 'gz-wide' }) } as const;
-const narrow = {
-  className: 'gz-narrow',
-  onHeaderCell: () => ({ className: 'gz-narrow' }),
-} as const;
-
 /** How long a block lasts. Hours, because that is what the API takes. */
 const DURATIONS = [
   { label: 'Block for 1 day', hours: 24 },
@@ -100,6 +77,7 @@ function when(iso: string) {
 
 export default function DepositsPage() {
   const { message } = App.useApp();
+  const screens = Grid.useBreakpoint();
   const [status, setStatus] = useState<Status>('PENDING');
   const [query, setQuery] = useState('');
   const [rows, setRows] = useState<Claim[]>([]);
@@ -246,9 +224,20 @@ export default function DepositsPage() {
 
   const pending = status === 'PENDING';
 
+  /**
+   * Whether this is a phone, and so whether the claim is shown stacked in one cell or
+   * spread across columns. Same facts either way — the narrow layout is not a cut-down
+   * version of the wide one.
+   *
+   * `=== false` rather than `!screens.md` on purpose: antd reports nothing at all until
+   * it has measured, and treating "not yet known" as "phone" would render the narrow
+   * layout for an instant on every desktop load. Unknown means wide, which is the
+   * layout a desktop keeps and a phone corrects before anybody sees it.
+   */
+  const phone = screens.md === false;
+
   return (
     <div>
-      <style>{TABLE_CSS}</style>
       <Typography.Title level={3}>Deposits</Typography.Title>
 
       <Card
@@ -342,6 +331,7 @@ export default function DepositsPage() {
           dataSource={rows}
           pagination={{ pageSize: 25 }}
           scroll={{ x: 'max-content' }}
+
           // Selection only where there is something to decide. A reviewed row has no
           // action left, so offering a checkbox beside it would be offering nothing.
           rowSelection={
@@ -353,8 +343,8 @@ export default function DepositsPage() {
             {
               // The whole claim in one cell, for a screen with no room for seven
               // columns. Every fact the desktop layout shows is here.
-              ...narrow,
-              title: 'Claim',
+              hidden: !phone,
+              title: 'Deposit',
               dataIndex: 'id',
               render: (_: string, row) => (
                 <Space direction="vertical" size={2} style={{ width: '100%' }}>
@@ -419,23 +409,34 @@ export default function DepositsPage() {
               ),
             },
             {
-              ...wide,
+              hidden: phone,
               title: 'Player',
               dataIndex: 'username',
-              width: 160,
+              width: 180,
+              // The name is what an operator scans the queue by, so it is set at full
+              // strength rather than in the muted link colour it used to wear — which
+              // on a dark background made the one thing you look for the hardest thing
+              // to see.
               render: (value: string, row) => (
-                <Link href={`/users/${row.userId}`}>
-                  {value}
+                <span>
+                  <Link href={`/users/${row.userId}`} style={{ fontWeight: 600, fontSize: 14 }}>
+                    {value}
+                  </Link>
                   {row.displayName && row.displayName !== value ? (
                     <Typography.Text type="secondary" style={{ display: 'block', fontSize: 11 }}>
                       {row.displayName}
                     </Typography.Text>
                   ) : null}
-                </Link>
+                  {row.playerStatus === 'BLOCKED' ? (
+                    <Tag color="red" style={{ marginTop: 2 }}>
+                      BLOCKED
+                    </Tag>
+                  ) : null}
+                </span>
               ),
             },
             {
-              ...wide,
+              hidden: phone,
               title: 'Amount',
               dataIndex: 'amount',
               align: 'right',
@@ -453,8 +454,8 @@ export default function DepositsPage() {
               ),
             },
             {
-              ...wide,
-              title: 'UTR',
+              hidden: phone,
+              title: 'Reference',
               dataIndex: 'utr',
               width: 160,
               render: (value: string, row) => (
@@ -470,17 +471,17 @@ export default function DepositsPage() {
                 </span>
               ),
             },
-            { ...wide, title: 'Submitted', dataIndex: 'createdAt', width: 120, render: when },
+            { hidden: phone, title: 'Submitted', dataIndex: 'createdAt', width: 120, render: when },
             {
-              ...wide,
-              title: 'Wallet now',
+              hidden: phone,
+              title: 'Balance',
               dataIndex: 'balance',
               align: 'right',
               width: 110,
               render: (value: string) => rupees(value),
             },
             {
-              ...wide,
+              hidden: phone,
               title: 'Status',
               dataIndex: 'status',
               width: 190,
@@ -513,7 +514,7 @@ export default function DepositsPage() {
               ),
             },
             {
-              title: 'Action',
+              title: 'Actions',
               fixed: 'right',
               width: 132,
               // Blocking sits here on every row, not only the pending ones. The reason
