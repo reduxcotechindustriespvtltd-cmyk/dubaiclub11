@@ -13,24 +13,28 @@
  */
 
 /**
- * The stakes offered, as asked for.
- *
- * Which of these a player actually sees depends entirely on the game's configured
- * limits — the ladder is a menu to choose from, not a promise that any particular
- * rung appears. A game with a ₹250 minimum shows the six rungs at or above it; the
- * three below are not offered, because offering a bet the server refuses is how a
- * button becomes an error message.
+ * The ladder chips are drawn from, widest sensible spread. Which of these a player
+ * actually sees depends entirely on the game's configured limits — the ladder is a
+ * menu to choose from, not a promise that any particular rung appears.
  */
-const LADDER = [50n, 100n, 200n, 300n, 500n, 1_000n, 1_500n, 2_000n, 5_000n] as const;
+const LADDER = [
+  10n,
+  50n,
+  100n,
+  200n,
+  250n,
+  300n,
+  400n,
+  500n,
+  1_000n,
+  1_500n,
+  2_000n,
+  5_000n,
+  10_000n,
+] as const;
 
-/**
- * How many chips a row shows. The whole ladder, since the row scrolls sideways.
- *
- * It used to cut the list at six, which would have quietly dropped the top three
- * stakes the moment a game's minimum was low enough for the small ones to qualify —
- * the exact rungs a high-staking player wants.
- */
-const MAX_CHIPS = LADDER.length;
+/** How many chips a row shows before it is just a scroll bar with numbers on it. */
+const MAX_CHIPS = 6;
 
 /**
  * The chips offered for a game, every one of them placeable.
