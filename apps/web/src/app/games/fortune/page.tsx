@@ -198,7 +198,7 @@ export default function FortunePage() {
         {landed !== undefined && multiplier !== undefined ? (
           <Outcome tone={multiplier >= 1 ? 'win' : multiplier > 0 ? 'neutral' : 'loss'}>
             {multiplier > 0
-              ? `Landed on ${multiplier}× — ${formatRupees(result?.payout ?? '0')} Rupees`
+              ? `Landed on ${multiplier}× — ${formatRupees(result?.payout ?? '0')}`
               : 'Landed on an empty segment'}
           </Outcome>
         ) : null}

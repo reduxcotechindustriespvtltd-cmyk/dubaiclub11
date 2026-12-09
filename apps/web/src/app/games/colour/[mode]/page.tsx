@@ -127,10 +127,7 @@ export default function ColourGamePage() {
           </p>
 
           {lastResult ? (
-            <div
-              data-testid="last-result"
-              className="card-sunken flex items-center gap-3 p-3"
-            >
+            <div data-testid="last-result" className="card-sunken flex items-center gap-3 p-3">
               <ResultChip digit={lastResult.result} />
               <div className="min-w-0 text-sm">
                 <p className="font-semibold">Last result {lastResult.result}</p>

@@ -155,7 +155,7 @@ export function SlotScreen({
             {multiplier > 0
               ? `${wins.length} line${wins.length === 1 ? '' : 's'} paid — ${formatRupees(
                   result?.payout ?? '0',
-                )} Rupees`
+                )}`
               : 'No line paid'}
           </Outcome>
         ) : null}

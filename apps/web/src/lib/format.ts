@@ -1,10 +1,23 @@
-/** Rupees are integers held as strings end to end; never parse them into a float. */
+/** The rupee sign. Named so the one place it is defined is the one place to change it. */
+export const RUPEE = '\u20B9';
+
+/**
+ * An amount of money, written the way money is written.
+ *
+ * Rupees are integers held as strings end to end; never parse them into a float.
+ *
+ * The sign is part of the number rather than something each screen remembers to put
+ * in front of it. It used to be left off here, which meant a stake read "250" and a
+ * balance read "1,249" — numbers with no units, on a screen where the other numbers
+ * are multipliers and counts. The minus goes before the sign, as in -₹50, because
+ * that is where people expect to see it.
+ */
 export function formatRupees(value: string | bigint): string {
   const digits = typeof value === 'bigint' ? value.toString() : value;
   const negative = digits.startsWith('-');
   const body = negative ? digits.slice(1) : digits;
   const grouped = body.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return negative ? `-${grouped}` : grouped;
+  return `${negative ? '-' : ''}${RUPEE}${grouped}`;
 }
 
 export function formatCountdown(msRemaining: number): string {

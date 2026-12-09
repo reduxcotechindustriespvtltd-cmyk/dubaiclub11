@@ -79,8 +79,8 @@ export default function SeedsPage() {
       <section className="space-y-3 card p-4">
         <h2 className="font-semibold">Rotate seeds</h2>
         <p className="text-sm text-ink-muted">
-          Rotating reveals the current server seed and issues a new one. Set your own client seed
-          if you want to choose it.
+          Rotating reveals the current server seed and issues a new one. Set your own client seed if
+          you want to choose it.
         </p>
         <input
           value={clientSeed}

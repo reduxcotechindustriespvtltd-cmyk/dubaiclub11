@@ -13,8 +13,6 @@ const LINKS = [
   { href: '/help', label: 'Help' },
 ];
 
-
-
 export function SiteFooter() {
   const pathname = usePathname();
 

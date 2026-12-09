@@ -52,13 +52,13 @@ export function AuthSheetProvider({ children }: { children: ReactNode }) {
 
   const openLogin = useCallback(
     (destination?: string, name?: string, sort: AuthSheetKind = 'game') => {
-    setNext(destination ?? null);
-    setLabel(name ?? null);
-    setKind(sort);
-    setMounted(true);
-    play('tap');
-    // One frame mounted at rest, so the slide actually runs.
-    requestAnimationFrame(() => requestAnimationFrame(() => setOpen(true)));
+      setNext(destination ?? null);
+      setLabel(name ?? null);
+      setKind(sort);
+      setMounted(true);
+      play('tap');
+      // One frame mounted at rest, so the slide actually runs.
+      requestAnimationFrame(() => requestAnimationFrame(() => setOpen(true)));
     },
     [],
   );
@@ -68,9 +68,7 @@ export function AuthSheetProvider({ children }: { children: ReactNode }) {
   return (
     <AuthSheetContext.Provider value={value}>
       {children}
-      {mounted ? (
-        <Sheet open={open} next={next} label={label} kind={kind} onClose={close} />
-      ) : null}
+      {mounted ? <Sheet open={open} next={next} label={label} kind={kind} onClose={close} /> : null}
     </AuthSheetContext.Provider>
   );
 }

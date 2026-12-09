@@ -7,6 +7,7 @@ import { Lock, UserRound } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { AuthScreen } from '@/components/auth-screen';
 import { Field } from '@/components/field';
+import { FormError } from '@/components/form-error';
 
 function LoginForm() {
   const router = useRouter();
@@ -87,7 +88,7 @@ function LoginForm() {
           </Link>
         </div>
 
-        {error ? <p className="mt-4 text-sm font-semibold text-brand">{error}</p> : null}
+        <FormError>{error}</FormError>
 
         {/* Grey until there is something to send, as this design does. */}
         <button
@@ -111,7 +112,13 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="px-4 py-6"><div className="skeleton h-72 rounded-xl" /></div>}>
+    <Suspense
+      fallback={
+        <div className="px-4 py-6">
+          <div className="skeleton h-72 rounded-xl" />
+        </div>
+      }
+    >
       <LoginForm />
     </Suspense>
   );

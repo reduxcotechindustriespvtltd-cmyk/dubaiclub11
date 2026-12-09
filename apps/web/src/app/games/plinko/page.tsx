@@ -90,7 +90,7 @@ export default function PlinkoPage() {
 
         {result && landed ? (
           <Outcome tone={Number(result.payout) >= Number(result.amount) ? 'win' : 'neutral'}>
-            Landed on {result.multiplier}× — {formatRupees(result.payout)} Rupees
+            Landed on {result.multiplier}× — {formatRupees(result.payout)}
           </Outcome>
         ) : null}
         {error ? <p className="text-sm font-semibold text-game-red">{error}</p> : null}

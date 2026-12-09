@@ -47,10 +47,7 @@ export function GradientHeader({
   const router = useRouter();
 
   return (
-    <header
-      className="px-4 pb-7 pt-3 text-white"
-      style={{ backgroundImage: HEADER_BACKGROUND }}
-    >
+    <header className="px-4 pb-7 pt-3 text-white" style={{ backgroundImage: HEADER_BACKGROUND }}>
       <div className="relative flex items-center justify-between gap-2">
         {showBack ? (
           <button
@@ -101,7 +98,14 @@ export function Donut({
     <div className="flex flex-col items-center gap-2">
       <div className="relative" style={{ width: size, height: size }}>
         <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
-          <circle cx="50" cy="50" r={radius} fill="none" stroke="rgb(var(--line))" strokeWidth="8" />
+          <circle
+            cx="50"
+            cy="50"
+            r={radius}
+            fill="none"
+            stroke="rgb(var(--line))"
+            strokeWidth="8"
+          />
           <circle
             cx="50"
             cy="50"

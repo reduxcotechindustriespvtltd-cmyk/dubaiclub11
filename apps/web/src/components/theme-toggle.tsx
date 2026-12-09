@@ -28,7 +28,11 @@ export function ThemeToggle() {
       aria-label={light ? 'Switch to dark theme' : 'Switch to light theme'}
       className="grid h-9 w-9 place-items-center rounded-full border border-line bg-surface-raised text-ink-muted transition-colors active:scale-95"
     >
-      {light ? <MoonIcon className="h-[18px] w-[18px]" /> : <SunIcon className="h-[18px] w-[18px]" />}
+      {light ? (
+        <MoonIcon className="h-[18px] w-[18px]" />
+      ) : (
+        <SunIcon className="h-[18px] w-[18px]" />
+      )}
     </button>
   );
 }

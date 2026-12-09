@@ -49,7 +49,14 @@ export function CrashChart({
     100 - ((m - 1) / (spanY - 1)) * 88 - 6,
   ];
 
-  const path = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${at(point).map((n) => n.toFixed(2)).join(' ')}`).join(' ');
+  const path = points
+    .map(
+      (point, index) =>
+        `${index === 0 ? 'M' : 'L'} ${at(point)
+          .map((n) => n.toFixed(2))
+          .join(' ')}`,
+    )
+    .join(' ');
   const [tipX, tipY] = points.length > 0 ? at(points.at(-1) as [number, number]) : [0, 94];
 
   // The rocket points along the curve, so the climb has a direction.
@@ -84,7 +91,12 @@ export function CrashChart({
         />
       ))}
 
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
+      <svg
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        className="absolute inset-0 h-full w-full"
+        aria-hidden
+      >
         <defs>
           <linearGradient id="crash-fill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={stroke} stopOpacity="0.4" />
@@ -128,15 +140,25 @@ export function CrashChart({
         <span
           aria-hidden
           className="absolute -translate-x-1/2 -translate-y-1/2 transition-transform"
-          style={{ left: `${tipX}%`, top: `${tipY}%`, transform: `translate(-50%, -50%) rotate(${angle}deg)` }}
+          style={{
+            left: `${tipX}%`,
+            top: `${tipY}%`,
+            transform: `translate(-50%, -50%) rotate(${angle}deg)`,
+          }}
         >
           {crashed ? (
             <span className="block h-6 w-6 rounded-full bg-game-red shadow-[0_0_22px_8px_rgba(234,57,67,0.55)]" />
           ) : (
             <svg viewBox="0 0 24 24" className="h-7 w-7 drop-shadow">
-              <path d="M21 3c-5.5.4-9 2.6-11.4 6L6 8.2 3.4 10.8l3.3 1.6 2.9 2.9 1.6 3.3 2.6-2.6-.8-3.6C16.4 12 18.6 8.5 21 3Z" fill="#fff" />
+              <path
+                d="M21 3c-5.5.4-9 2.6-11.4 6L6 8.2 3.4 10.8l3.3 1.6 2.9 2.9 1.6 3.3 2.6-2.6-.8-3.6C16.4 12 18.6 8.5 21 3Z"
+                fill="#fff"
+              />
               <circle cx="15.6" cy="8.4" r="1.6" fill="#1d4ed8" />
-              <path d="M6.4 16.2c-1 1-1.3 3.4-1.3 3.4s2.4-.3 3.4-1.3a1.5 1.5 0 0 0-2.1-2.1Z" fill="#fb923c" />
+              <path
+                d="M6.4 16.2c-1 1-1.3 3.4-1.3 3.4s2.4-.3 3.4-1.3a1.5 1.5 0 0 0-2.1-2.1Z"
+                fill="#fb923c"
+              />
             </svg>
           )}
         </span>

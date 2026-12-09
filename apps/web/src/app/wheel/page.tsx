@@ -241,16 +241,13 @@ export default function WheelPage() {
 
         {won ? (
           <p className="mt-4 text-lg font-extrabold drop-shadow">
-            {BigInt(won.Rupees) > 0n
-              ? `You won ${formatRupees(won.Rupees)} Rupees`
-              : 'No prize that time'}
+            {BigInt(won.Rupees) > 0n ? `You won ${formatRupees(won.Rupees)}` : 'No prize that time'}
           </p>
         ) : null}
 
         <p className="mt-4 text-[13px] leading-snug text-white/75">
           One spin for every friend who joins with your code. A spin averages{' '}
-          {formatRupees(String(averagePrize))} Rupees, and where it stops comes from your own seeds
-          —{' '}
+          {formatRupees(String(averagePrize))}, and where it stops comes from your own seeds —{' '}
           <Link href="/profile/seeds" className="font-semibold underline">
             check it yourself
           </Link>

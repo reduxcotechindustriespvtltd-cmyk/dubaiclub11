@@ -52,7 +52,8 @@ export function TrendChart({ results }: { results: Array<{ period: string; resul
       <div className="mb-2 flex items-center justify-between text-xs text-ink-muted">
         <span>Trend (oldest to newest)</span>
         <span>
-          {recent.filter((r) => r.result >= 5).length} big / {recent.filter((r) => r.result < 5).length} small
+          {recent.filter((r) => r.result >= 5).length} big /{' '}
+          {recent.filter((r) => r.result < 5).length} small
         </span>
       </div>
       <div className="flex items-end gap-1" aria-hidden>

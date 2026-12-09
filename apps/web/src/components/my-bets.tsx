@@ -23,7 +23,12 @@ export function MyBets({
   mode: string;
   version: number;
   /** Called once for each bet that has just finished, so the screen can react to it. */
-  onSettled?: (bet: { id: string; status: BetRow['status']; amount: string; payout: string }) => void;
+  onSettled?: (bet: {
+    id: string;
+    status: BetRow['status'];
+    amount: string;
+    payout: string;
+  }) => void;
 }) {
   const [bets, setBets] = useState<BetRow[]>([]);
   // Bets already announced, so a refetch does not replay them.

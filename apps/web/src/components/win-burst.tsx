@@ -32,8 +32,8 @@ export function WinBurst({ token, big = false }: { token: string | null; big?: b
         // Fanned out evenly, with the spread varied so it does not read as a clock face.
         const angle = (index / count) * Math.PI * 2;
         const distance = big ? 150 : 110;
-        const x = Math.cos(angle) * distance * (0.65 + ((index % 4) * 0.12));
-        const y = Math.sin(angle) * distance * (0.55 + ((index % 3) * 0.15)) - 30;
+        const x = Math.cos(angle) * distance * (0.65 + (index % 4) * 0.12);
+        const y = Math.sin(angle) * distance * (0.55 + (index % 3) * 0.15) - 30;
 
         return (
           <span

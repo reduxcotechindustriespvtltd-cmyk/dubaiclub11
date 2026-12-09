@@ -31,11 +31,7 @@ export function WheelArt({
   return (
     <div className="relative mx-auto" style={{ width: size, height: size * 1.12 }}>
       {/* The stand, behind everything. */}
-      <svg
-        viewBox="0 0 200 224"
-        aria-hidden
-        className="absolute inset-0 h-full w-full"
-      >
+      <svg viewBox="0 0 200 224" aria-hidden className="absolute inset-0 h-full w-full">
         <defs>
           <linearGradient id="stand" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#e23b32" />
@@ -46,10 +42,7 @@ export function WheelArt({
         <ellipse cx="100" cy="182" rx="42" ry="7" fill="#c62b24" />
       </svg>
 
-      <div
-        className="absolute left-0 top-0"
-        style={{ width: size, height: size }}
-      >
+      <div className="absolute left-0 top-0" style={{ width: size, height: size }}>
         <svg
           viewBox="0 0 200 200"
           aria-hidden
@@ -170,7 +163,15 @@ export function WheelArt({
           <svg viewBox="0 0 100 100" aria-hidden className="h-full w-full">
             <circle cx="50" cy="50" r="49" fill="url(#gold-rim)" />
             <circle cx="50" cy="50" r="40" fill="url(#red-band)" />
-            <circle cx="50" cy="50" r="40" fill="none" stroke="#ffe9a8" strokeWidth="2" opacity="0.5" />
+            <circle
+              cx="50"
+              cy="50"
+              r="40"
+              fill="none"
+              stroke="#ffe9a8"
+              strokeWidth="2"
+              opacity="0.5"
+            />
             <text
               x="50"
               y="49"
@@ -285,7 +286,14 @@ export function WheelBadge({ className = 'h-9 w-9' }: { className?: string }) {
           />
         );
       })}
-      <circle cx="24" cy="24" r="7" fill="url(#badge-red)" stroke="url(#badge-gold)" strokeWidth="1.8" />
+      <circle
+        cx="24"
+        cy="24"
+        r="7"
+        fill="url(#badge-red)"
+        stroke="url(#badge-gold)"
+        strokeWidth="1.8"
+      />
       <text
         x="24"
         y="27"

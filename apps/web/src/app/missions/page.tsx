@@ -80,7 +80,7 @@ export default function ActivityPage() {
       });
       setBalance(result.balance);
       play('win');
-      setMessage(`+${formatRupees(result.reward)} Rupees`);
+      setMessage(`+${formatRupees(result.reward)}`);
       await load();
     } catch (cause) {
       setMessage(cause instanceof Error ? cause.message : 'Could not claim that');
@@ -147,8 +147,7 @@ export default function ActivityPage() {
             />
             <div className="min-w-0 flex-1 space-y-1.5 text-[13px] text-ink-muted">
               <p>
-                <span className="font-bold text-ink">{ready.length}</span> ready to claim right
-                now.
+                <span className="font-bold text-ink">{ready.length}</span> ready to claim right now.
               </p>
               <p>
                 <span className="font-bold text-ink">
@@ -173,7 +172,7 @@ export default function ActivityPage() {
           title="Deposit Money"
           body={
             wallet
-              ? `${formatRupees(wallet.rewards.daily)} Rupees once a day, free.`
+              ? `${formatRupees(wallet.rewards.daily)} once a day, free.`
               : 'Free Rupees once a day, every day.'
           }
           footer={
@@ -189,7 +188,7 @@ export default function ActivityPage() {
           title="Top-up faucet"
           body={
             wallet
-              ? `${formatRupees(wallet.rewards.faucet)} Rupees when you drop below ${formatRupees(
+              ? `${formatRupees(wallet.rewards.faucet)} when you drop below ${formatRupees(
                   wallet.rewards.faucetBelowBalance,
                 )}.`
               : 'A top-up when you are nearly out of Rupees.'
@@ -210,13 +209,15 @@ export default function ActivityPage() {
             Log in to see your missions and what each one pays.
           </p>
         ) : missions.length === 0 ? (
-          <p className="card p-4 text-sm text-ink-muted">
-            No missions are running at the moment.
-          </p>
+          <p className="card p-4 text-sm text-ink-muted">No missions are running at the moment.</p>
         ) : (
           <ul className="space-y-3">
             {missions.map((mission) => (
-              <MissionCard key={mission.slug} mission={mission} onClaim={() => claim(mission.slug)} />
+              <MissionCard
+                key={mission.slug}
+                mission={mission}
+                onClaim={() => claim(mission.slug)}
+              />
             ))}
           </ul>
         )}
@@ -318,7 +319,10 @@ function MissionCard({ mission, onClaim }: { mission: Mission; onClaim: () => vo
 
       <div className="px-4 pb-4">
         <div className="h-2 overflow-hidden rounded-full bg-surface-sunken">
-          <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${percent}%` }} />
+          <div
+            className="h-full rounded-full bg-brand transition-all"
+            style={{ width: `${percent}%` }}
+          />
         </div>
         <div className="mt-2.5 flex items-center justify-between">
           <span className="text-xs tabular text-ink-muted">
@@ -363,7 +367,7 @@ function ReferralCard({
         >
           <p className="text-lg font-extrabold">
             {wallet
-              ? `${formatRupees(wallet.rewards.referral)} Rupees per friend`
+              ? `${formatRupees(wallet.rewards.referral)} per friend`
               : 'Rupees for every friend who joins'}
           </p>
           <p className="mt-1 text-sm text-white/90">

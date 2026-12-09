@@ -106,7 +106,7 @@ export default function WalletPage() {
     try {
       const result = await api<{ amount: string }>(`/wallet/${kind}`, { method: 'POST' });
       play('win');
-      setMessage(`+${formatRupees(result.amount)} Rupees`);
+      setMessage(`+${formatRupees(result.amount)}`);
       await load();
     } catch (cause) {
       setMessage(cause instanceof Error ? cause.message : 'Could not claim that');

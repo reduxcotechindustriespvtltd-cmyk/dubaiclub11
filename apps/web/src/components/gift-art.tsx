@@ -48,14 +48,8 @@ export function GiftArt({ className = 'h-36 w-36' }: { className?: string }) {
         <rect x="70" y="62" width="20" height="70" fill="url(#gift-ribbon)" opacity="0.95" />
 
         {/* The bow. */}
-        <path
-          d="M80 62c-6-10-18-16-26-10-7 5-3 14 7 16 7 1 14-2 19-6Z"
-          fill="url(#gift-ribbon)"
-        />
-        <path
-          d="M80 62c6-10 18-16 26-10 7 5 3 14-7 16-7 1-14-2-19-6Z"
-          fill="url(#gift-ribbon)"
-        />
+        <path d="M80 62c-6-10-18-16-26-10-7 5-3 14 7 16 7 1 14-2 19-6Z" fill="url(#gift-ribbon)" />
+        <path d="M80 62c6-10 18-16 26-10 7 5 3 14-7 16-7 1-14-2-19-6Z" fill="url(#gift-ribbon)" />
         <circle cx="80" cy="61" r="6" fill="#faf5ff" />
       </g>
 

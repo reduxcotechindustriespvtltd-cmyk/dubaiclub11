@@ -132,7 +132,7 @@ export function RechargeNudge() {
             The more you add, the more comes back
           </p>
           <p className="relative mt-2 inline-block rounded-full bg-black/20 px-3 py-1 text-[12px] font-semibold">
-            You hold {formatRupees(player.balance)} Rupees
+            You hold {formatRupees(player.balance)}
           </p>
         </div>
 

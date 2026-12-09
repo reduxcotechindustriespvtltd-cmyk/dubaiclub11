@@ -150,7 +150,7 @@ export default function KenoPage() {
 
         {result && complete ? (
           <Outcome tone={Number(result.payout) > 0 ? 'win' : 'neutral'}>
-            {hits} hit{hits === 1 ? '' : 's'} — {formatRupees(result.payout)} Rupees
+            {hits} hit{hits === 1 ? '' : 's'} — {formatRupees(result.payout)}
           </Outcome>
         ) : null}
         {error ? <p className="text-sm font-semibold text-game-red">{error}</p> : null}

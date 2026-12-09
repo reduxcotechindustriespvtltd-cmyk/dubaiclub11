@@ -8,6 +8,7 @@ import { COIN_NOTICE } from '@gamezone/shared';
 import { useAuth } from '@/lib/auth-context';
 import { AuthScreen } from '@/components/auth-screen';
 import { Field } from '@/components/field';
+import { FormError } from '@/components/form-error';
 import {
   USERNAME_HINT,
   USERNAME_MAX,
@@ -154,17 +155,7 @@ function RegisterForm() {
           </span>
         </label>
 
-        {/* Red, boxed and announced. The old styling was brand purple, which on this
-            form reads as one more piece of marketing rather than the reason the
-            button did nothing. */}
-        {error ? (
-          <p
-            role="alert"
-            className="mt-4 rounded-lg border border-game-red/40 bg-game-red/10 px-3.5 py-3 text-sm font-semibold text-game-red"
-          >
-            {error}
-          </p>
-        ) : null}
+        <FormError>{error}</FormError>
 
         <button type="submit" disabled={busy} className="btn-primary mt-6 w-full py-4">
           {busy ? 'Creating…' : 'Create account'}

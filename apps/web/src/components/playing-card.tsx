@@ -21,11 +21,7 @@ export function PlayingCard({
   highlight?: boolean;
 }) {
   const box =
-    size === 'lg'
-      ? 'h-28 w-20 text-3xl'
-      : size === 'sm'
-        ? 'h-12 w-9 text-sm'
-        : 'h-20 w-14 text-xl';
+    size === 'lg' ? 'h-28 w-20 text-3xl' : size === 'sm' ? 'h-12 w-9 text-sm' : 'h-20 w-14 text-xl';
 
   if (!card) {
     return (

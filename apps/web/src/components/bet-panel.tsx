@@ -136,7 +136,7 @@ export function BetPanel({ disabled, balance, minBet, maxBet, onPlace }: BetPane
       <div className="card p-3">
         <div className="mb-2 flex items-center justify-between text-sm">
           <span className="text-ink-muted">Bet amount</span>
-          <span className="font-bold tabular">{formatRupees(amount)} Rupees</span>
+          <span className="font-bold tabular">{formatRupees(amount)}</span>
         </div>
 
         <div className="rail mb-2">

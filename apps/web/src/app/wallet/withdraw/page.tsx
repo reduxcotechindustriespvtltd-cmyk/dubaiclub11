@@ -124,13 +124,13 @@ export default function WithdrawPage() {
     }
     if (available < MIN_WITHDRAW) {
       toast(
-        `${WITHDRAW_LOCKED_MESSAGE} Withdrawals open at ${formatRupees(String(MIN_WITHDRAW))} Rupees — you hold ${formatRupees(String(available))}.`,
+        `${WITHDRAW_LOCKED_MESSAGE} Withdrawals open at ${formatRupees(String(MIN_WITHDRAW))} — you hold ${formatRupees(String(available))}.`,
         'warn',
       );
       return;
     }
     if (value < MIN_WITHDRAW) {
-      toast(`The smallest withdrawal is ${formatRupees(String(MIN_WITHDRAW))} Rupees.`, 'warn');
+      toast(`The smallest withdrawal is ${formatRupees(String(MIN_WITHDRAW))}.`, 'warn');
       return;
     }
     if (tooHigh) {
@@ -267,6 +267,16 @@ export default function WithdrawPage() {
                 />
               ) : null}
             </div>
+            {/* A tick appears once the address is well formed; until then say what is
+                missing. Somebody halfway through typing has not made a mistake, so the
+                warning waits for the @ they are clearly heading towards. */}
+            {upiId.length > 0 && !idValid ? (
+              <p className="mt-1.5 text-[13px] font-semibold text-game-red">
+                {upiId.includes('@')
+                  ? 'That does not look like a UPI ID. It should read like yourname@bank.'
+                  : 'A UPI ID has an @ in it, like yourname@bank.'}
+              </p>
+            ) : null}
             <p id="upi-id-hint" className="mt-1.5 text-[12px] leading-relaxed text-ink-muted">
               The Rupees are paid to this address. Check it character by character — a transfer to
               the wrong ID cannot be reversed.
@@ -350,7 +360,7 @@ export default function WithdrawPage() {
           >
             {tooHigh
               ? 'More than you hold — withdraw your balance or less.'
-              : `Minimum ${formatRupees(String(MIN_WITHDRAW))} Rupees.`}
+              : `Minimum ${formatRupees(String(MIN_WITHDRAW))}.`}
           </p>
         </section>
 
@@ -362,7 +372,7 @@ export default function WithdrawPage() {
           <ul className="space-y-2.5">
             {[
               'The amount is capped at the Rupees in your wallet.',
-              `The smallest withdrawal is ${formatRupees(String(MIN_WITHDRAW))} Rupees.`,
+              `The smallest withdrawal is ${formatRupees(String(MIN_WITHDRAW))}.`,
               'A wrong UPI ID cannot be undone. Check it before you send the request.',
               'Requests are reviewed before the payout is made.',
             ].map((line) => (
@@ -391,7 +401,7 @@ export default function WithdrawPage() {
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-[13px] text-ink-muted">Withdrawing</span>
               <span className="text-[15px] font-bold tabular text-brand">
-                {formatRupees(String(value))} Rupees
+                {formatRupees(String(value))}
               </span>
             </div>
             <button

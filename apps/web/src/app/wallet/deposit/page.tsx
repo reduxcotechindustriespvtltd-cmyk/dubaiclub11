@@ -298,11 +298,19 @@ export default function DepositPage() {
             ) : null}
           </div>
           <p
-            className={`mt-2 px-1 text-[13px] ${tooLow || tooHigh ? 'text-red-500' : 'text-ink-muted'}`}
+            role={tooLow || tooHigh ? 'alert' : undefined}
+            className={`mt-2 px-1 text-[13px] ${
+              tooLow || tooHigh ? 'font-semibold text-game-red' : 'text-ink-muted'
+            }`}
           >
+            {/* When something is wrong, name the thing that is wrong. Turning the
+                standing hint red tells somebody a rule has been broken but leaves
+                them to work out which half of it. */}
             {tooHigh
-              ? `Maximum ${inrExact(MAX_DEPOSIT)} per deposit`
-              : `Minimum ${inrExact(MIN_DEPOSIT)} · maximum ${inrExact(MAX_DEPOSIT)}`}
+              ? `That is more than ${inrExact(MAX_DEPOSIT)}, the most you can send in one go.`
+              : tooLow
+                ? `The smallest deposit is ${inrExact(MIN_DEPOSIT)}.`
+                : `Minimum ${inrExact(MIN_DEPOSIT)} · maximum ${inrExact(MAX_DEPOSIT)}`}
           </p>
           {overUpiCap ? (
             <p className="mt-1 px-1 text-[13px] text-amber-600">
@@ -317,7 +325,7 @@ export default function DepositPage() {
                 <Gift className="h-5 w-5 shrink-0 text-brand" />
                 <p className="text-[13px] text-ink">
                   {rate}% back — <b className="text-brand">{inrExact(cashback)}</b> on this deposit,{' '}
-                  {formatRupees(String(value + cashback))} Rupees in total.
+                  {formatRupees(String(value + cashback))} in total.
                 </p>
               </div>
               {better ? (
@@ -582,11 +590,21 @@ function CheckoutSheet({
                   Submit
                 </button>
               </div>
+              {/* A greyed-out button is not an explanation. Somebody who has typed
+                  nine digits and cannot press Submit deserves to be told it wants
+                  twelve, and how many are still missing, rather than having to count
+                  them. Silent until they start typing. */}
               {claim === 'error' ? (
-                <p className="mt-2 text-[13px] text-red-500">
+                <p role="alert" className="mt-2 text-[13px] font-semibold text-game-red">
                   Couldn&apos;t submit. Check your connection and try again.
                 </p>
-              ) : null}
+              ) : utr.length > 0 && !utrValid ? (
+                <p className="mt-2 text-[13px] font-semibold text-game-red">
+                  A UTR is 12 digits — {12 - utr.length} to go.
+                </p>
+              ) : (
+                <p className="mt-2 text-[12px] text-ink-muted">Numbers only, exactly 12 of them.</p>
+              )}
             </>
           )}
         </div>

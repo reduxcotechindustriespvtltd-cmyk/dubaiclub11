@@ -95,7 +95,11 @@ export default function ProviderGamePage() {
       {error ? (
         <div className="card p-5 text-center">
           <p className="text-sm font-semibold text-brand">{error}</p>
-          <button type="button" onClick={() => void open()} className="btn-secondary mt-4 px-5 py-2.5">
+          <button
+            type="button"
+            onClick={() => void open()}
+            className="btn-secondary mt-4 px-5 py-2.5"
+          >
             <RotateCcw className="h-4 w-4" />
             Try again
           </button>
@@ -119,9 +123,9 @@ export default function ProviderGamePage() {
         <p className="mt-3 flex gap-2 rounded-xl bg-surface-raised p-3.5 text-[13px] leading-snug text-ink-muted">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
           <span>
-            {game.vendorCode ?? 'The supplier'} runs this game and decides its results on
-            their own servers, so it cannot be checked with your Dubai Club 11 seeds. Your Rupees
-            still move through the same ledger as everything else, and are still Rupees —{' '}
+            {game.vendorCode ?? 'The supplier'} runs this game and decides its results on their own
+            servers, so it cannot be checked with your Dubai Club 11 seeds. Your Rupees still move
+            through the same ledger as everything else, and are still Rupees —{' '}
             <Link href="/help/fairness" className="font-semibold text-brand">
               how our own games prove their results
             </Link>

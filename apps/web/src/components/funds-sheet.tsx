@@ -140,7 +140,7 @@ function Sheet({
 
         <p className="mx-auto mt-2 max-w-[21rem] text-center text-[15px] leading-relaxed text-ink-muted">
           {label ? `${label} opens` : 'Games open'} once your wallet holds{' '}
-          {formatRupees(String(MIN_TO_PLAY))} Rupees. You have{' '}
+          {formatRupees(String(MIN_TO_PLAY))}. You have{' '}
           <b className="text-ink">{formatRupees(balance)}</b>
           {toGo > 0 ? <> — {formatRupees(String(toGo))} to go.</> : '.'}
         </p>
