@@ -13,7 +13,6 @@ import Link from 'next/link';
 import { Wallet } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { play } from '@/lib/feedback';
-import { formatRupees } from '@/lib/format';
 import { MAX_CASHBACK_PERCENT, MIN_DEPOSIT, inrExact } from '@/lib/upi';
 
 /**
@@ -109,9 +108,6 @@ function Sheet({
     };
   }, [onClose]);
 
-  const held = Number(balance);
-  const toGo = Math.max(0, MIN_TO_PLAY - held);
-
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal aria-label="Add Rupees to play">
       <button
@@ -138,19 +134,10 @@ function Sheet({
           Min recharge {inrExact(MIN_TO_PLAY)} to enter
         </h2>
 
-        <p className="mx-auto mt-2 max-w-[21rem] text-center text-[15px] leading-relaxed text-ink-muted">
-          {label ? `${label} opens` : 'Games open'} once your wallet holds{' '}
-          {formatRupees(String(MIN_TO_PLAY))}. You have{' '}
-          <b className="text-ink">{formatRupees(balance)}</b>
-          {toGo > 0 ? <> — {formatRupees(String(toGo))} to go.</> : '.'}
-        </p>
-
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-line">
-          <div
-            className="h-full rounded-full bg-brand transition-all"
-            style={{ width: `${Math.min(100, (held / MIN_TO_PLAY) * 100)}%` }}
-          />
-        </div>
+        {/* The shortfall and the bar that measured it are gone. Telling somebody how
+            far short they are, and drawing how empty it looks, says nothing the
+            heading has not already said and says it less kindly. The heading is the
+            message; the button is the way out. */}
 
         <Link
           href="/wallet/deposit"
