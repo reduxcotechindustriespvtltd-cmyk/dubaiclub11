@@ -209,6 +209,7 @@ function LeaveDialog({
 type ClaimState = 'idle' | 'sending' | 'sent' | 'error';
 
 function QrCard({ order, onRenew }: { order: UpiOrder; onRenew: () => void }) {
+  const router = useRouter();
   const { amount, orderId, expiresAt } = order;
   const link = upiLink(amount, orderId);
   const remaining = useCountdown(expiresAt);
@@ -232,6 +233,11 @@ function QrCard({ order, onRenew }: { order: UpiOrder; onRenew: () => void }) {
       });
       setClaim('sent');
       clearOrder();
+      // Off the payment screen and back to the games, where the confirmation is shown
+      // as a dialog. This page is the other way into the same flow as the deposit
+      // sheet, and both have to end the same way — a player who paid here should not
+      // get a quieter acknowledgement than one who paid there.
+      router.push(`/?deposited=${encodeURIComponent(utr)}`);
     } catch {
       setClaim('error');
     }
