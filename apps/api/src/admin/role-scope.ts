@@ -42,9 +42,12 @@ const CASHIER_ROUTES = [
   'POST admin/auth/totp/begin',
   'POST admin/auth/totp/confirm',
 
-  // Their own account: changing their password, and ending their own sessions if they
-  // think somebody else has them. Nobody else's.
-  'POST admin/me/password',
+  // Ending their own sessions, if they think somebody else has them. Nobody else's.
+  //
+  // Changing their own password is deliberately absent. The account is issued to a
+  // desk rather than owned by a person, and a password only an owner can set is a
+  // password an owner can still hand to whoever is on shift tomorrow. If it needs
+  // changing — somebody left, or it got out — an owner resets it from the team page.
   'POST admin/me/revoke-sessions',
 
   // The review queue itself, which is the job.

@@ -20,6 +20,7 @@ import type { MessageInstance } from 'antd/es/message/interface';
 import type { HookAPI as ModalApi } from 'antd/es/modal/useModal';
 import {
   LogoutOutlined,
+  KeyOutlined,
   MobileOutlined,
   StopOutlined,
   UndoOutlined,
@@ -321,6 +322,59 @@ export default function TeamPage() {
             }
           >
             Sign out
+          </Button>
+
+          {/* The way back for an account whose holder cannot change their own password
+              — a deposit desk, issued to whoever is on shift. Without it a leaked
+              password could only be dealt with by disabling the account outright. */}
+          <Button
+            size="small"
+            icon={<KeyOutlined />}
+            onClick={() =>
+              askReason(
+                modal,
+                message,
+                `Issue a new password for ${row.name}?`,
+                'Reset password',
+                async (reason) => {
+                  try {
+                    const result = await adminApi<{ temporaryPassword: string }>(
+                      `/admin/team/${row.id}/reset-password`,
+                      { method: 'POST', body: JSON.stringify({ reason }) },
+                    );
+                    await load();
+                    modal.success({
+                      title: `New password for ${row.name}`,
+                      width: 520,
+                      content: (
+                        <div style={{ marginTop: 12 }}>
+                          <Typography.Paragraph>
+                            Give it to them in person or over something private. It is shown once
+                            and is not stored anywhere readable — if it is lost, issue another.
+                          </Typography.Paragraph>
+                          <Typography.Paragraph
+                            copyable={{ text: result.temporaryPassword }}
+                            code
+                            style={{ fontSize: 16 }}
+                          >
+                            {result.temporaryPassword}
+                          </Typography.Paragraph>
+                          <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+                            Every session they had open has ended.
+                          </Typography.Paragraph>
+                        </div>
+                      ),
+                    });
+                  } catch (cause) {
+                    message.error(
+                      cause instanceof Error ? cause.message : 'Could not reset that password',
+                    );
+                  }
+                },
+              )
+            }
+          >
+            Reset password
           </Button>
 
           <Button

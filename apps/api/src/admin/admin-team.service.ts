@@ -177,6 +177,48 @@ export class AdminTeamService {
    * Their sessions end at the same time, so an attacker who already had one cannot
    * ride it through the re-enrolment.
    */
+  /**
+   * Issues a new one-time password for somebody else's account.
+   *
+   * The counterpart to an account whose holder cannot change their own password — a
+   * desk account, issued to whoever is on shift. Without this there would be no way
+   * to rotate one at all: a password that leaked could only be dealt with by
+   * disabling the account and making another, losing its history with it.
+   *
+   * Shown to the owner once and never stored readably, exactly like an invitation.
+   * Every session on the account ends, because the likeliest reason for doing this is
+   * that somebody who should not have the old password does.
+   */
+  async resetPassword(id: string, reason: string, context: AuditContext) {
+    const admin = await this.find(id);
+
+    const temporaryPassword = randomBytes(18).toString('base64url');
+    const updated = await this.prisma.adminUser.update({
+      where: { id },
+      data: {
+        passwordHash: await bcrypt.hash(
+          temporaryPassword,
+          this.config.get<number>('bcryptRounds') ?? 12,
+        ),
+        failedAttempts: 0,
+        lockedUntil: null,
+        sessionsValidFrom: new Date(),
+      },
+      select: LIST_FIELDS,
+    });
+
+    await this.audit.record({
+      ...context,
+      action: 'admin.team.password.reset',
+      entityType: 'AdminUser',
+      entityId: id,
+      after: { email: admin.email },
+      reason,
+    });
+
+    return { admin: updated, temporaryPassword };
+  }
+
   async resetTotp(id: string, reason: string, context: AuditContext) {
     await this.find(id);
 

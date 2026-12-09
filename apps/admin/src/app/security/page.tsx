@@ -65,6 +65,10 @@ export default function SecurityPage() {
     });
   }
 
+  // Roles that own their own password. A desk account's is issued and reset by an
+  // owner, which is the whole reason it is not theirs to change.
+  const ownPassword = me?.role !== 'CASHIER';
+
   return (
     <div style={{ maxWidth: 720 }}>
       <Typography.Title level={3}>Your account</Typography.Title>
@@ -87,51 +91,63 @@ export default function SecurityPage() {
         </Typography.Text>
       </Card>
 
-      <Card title="Change your password" style={{ marginBottom: 16 }}>
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          message="You will be signed out"
-          description="Changing your password ends every session you have open, including this one, so the change takes effect now rather than whenever this tab happens to expire."
-        />
-        <Form form={form} layout="vertical" onFinish={changePassword} requiredMark={false}>
-          <Form.Item
-            name="currentPassword"
-            label="Current password"
-            rules={[{ required: true, message: 'Your current password, to prove it is you' }]}
-          >
-            <Input.Password autoComplete="current-password" />
-          </Form.Item>
-          <Form.Item
-            name="newPassword"
-            label="New password"
-            extra="At least twelve characters. Length beats punctuation — a passphrase is fine."
-            rules={[{ required: true, min: 12, message: 'At least twelve characters' }]}
-          >
-            <Input.Password autoComplete="new-password" />
-          </Form.Item>
-          <Form.Item
-            name="confirm"
-            label="New password again"
-            dependencies={['newPassword']}
-            rules={[
-              { required: true, message: 'Once more' },
-              ({ getFieldValue }) => ({
-                validator: (_, value) =>
-                  !value || getFieldValue('newPassword') === value
-                    ? Promise.resolve()
-                    : Promise.reject(new Error('Those two do not match')),
-              }),
-            ]}
-          >
-            <Input.Password autoComplete="new-password" />
-          </Form.Item>
-          <Button type="primary" htmlType="submit" loading={saving}>
-            Change password
-          </Button>
-        </Form>
-      </Card>
+      {/* Hidden for a role the API refuses it to, rather than shown and then rejected.
+          Hiding is the courtesy; the route list is the control. */}
+      {ownPassword ? (
+        <Card title="Change your password" style={{ marginBottom: 16 }}>
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 16 }}
+            message="You will be signed out"
+            description="Changing your password ends every session you have open, including this one, so the change takes effect now rather than whenever this tab happens to expire."
+          />
+          <Form form={form} layout="vertical" onFinish={changePassword} requiredMark={false}>
+            <Form.Item
+              name="currentPassword"
+              label="Current password"
+              rules={[{ required: true, message: 'Your current password, to prove it is you' }]}
+            >
+              <Input.Password autoComplete="current-password" />
+            </Form.Item>
+            <Form.Item
+              name="newPassword"
+              label="New password"
+              extra="At least twelve characters. Length beats punctuation — a passphrase is fine."
+              rules={[{ required: true, min: 12, message: 'At least twelve characters' }]}
+            >
+              <Input.Password autoComplete="new-password" />
+            </Form.Item>
+            <Form.Item
+              name="confirm"
+              label="New password again"
+              dependencies={['newPassword']}
+              rules={[
+                { required: true, message: 'Once more' },
+                ({ getFieldValue }) => ({
+                  validator: (_, value) =>
+                    !value || getFieldValue('newPassword') === value
+                      ? Promise.resolve()
+                      : Promise.reject(new Error('Those two do not match')),
+                }),
+              ]}
+            >
+              <Input.Password autoComplete="new-password" />
+            </Form.Item>
+            <Button type="primary" htmlType="submit" loading={saving}>
+              Change password
+            </Button>
+          </Form>
+        </Card>
+      ) : (
+        <Card title="Your password" style={{ marginBottom: 16 }}>
+          <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+            This account&apos;s password is set by an owner. If it needs changing — somebody has
+            left, or it has got out — ask an owner to reset it. You can still end every session
+            below.
+          </Typography.Paragraph>
+        </Card>
+      )}
 
       <Card title="Sessions">
         <Typography.Paragraph type="secondary">

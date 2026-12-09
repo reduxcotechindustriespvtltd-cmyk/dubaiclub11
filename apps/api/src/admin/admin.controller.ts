@@ -462,6 +462,13 @@ export class AdminController {
     return this.team.revokeSessions(id, dto.reason, contextOf(req));
   }
 
+  @Post('team/:id/reset-password')
+  @RequireRole(AdminRole.OWNER)
+  @HttpCode(200)
+  resetPassword(@Req() req: AdminRequest, @Param('id') id: string, @Body() dto: AdminReasonDto) {
+    return this.team.resetPassword(id, dto.reason, contextOf(req));
+  }
+
   @Post('team/:id/reset-totp')
   @RequireRole(AdminRole.OWNER)
   @HttpCode(200)

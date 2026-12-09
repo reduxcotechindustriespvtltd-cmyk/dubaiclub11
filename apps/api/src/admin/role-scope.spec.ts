@@ -67,6 +67,15 @@ describe('the cashier scope', () => {
     }
   });
 
+  it('refuses to let a cashier change its own password', () => {
+    // The account belongs to a desk, not a person: an owner issues it and an owner
+    // resets it. A password the desk can change is a password an owner can lose.
+    expect(ADMIN_ROUTES).toContain('POST admin/me/password');
+    expect(mayReach(AdminRole.CASHIER, 'POST admin/me/password')).toBe(false);
+    // Ending their own sessions is still theirs to do.
+    expect(mayReach(AdminRole.CASHIER, 'POST admin/me/revoke-sessions')).toBe(true);
+  });
+
   it('refuses to let a cashier put Rupees into an account by hand', () => {
     // The one route that would turn this desk job into a way to pay yourself.
     expect(ADMIN_ROUTES).toContain('POST admin/users/:id/Rupees');
