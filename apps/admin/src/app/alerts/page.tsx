@@ -147,7 +147,9 @@ export default function AlertsPage() {
           loading={loading}
           dataSource={rows}
           pagination={{ pageSize: 25 }}
-          scroll={{ x: 980 }}
+          // Computed rather than a number kept in step by hand; the declared widths
+          // had already drifted past it.
+          scroll={{ x: 'max-content' }}
           locale={{ emptyText: 'Nothing to look at. Alerts appear here as behaviour shows up.' }}
           columns={[
             {
