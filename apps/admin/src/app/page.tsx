@@ -33,6 +33,7 @@ interface Dashboard {
   window: { from: string; to: string };
   users: { total: number; new: number; playedInWindow: number };
   Rupees: { issuedAsBonuses: string; wagered: string; won: string; houseResult: string };
+  deposits: { total: string; count: number; pendingTotal: string; pendingCount: number };
   rounds: { openColourRounds: number };
   ledgerCheck: { unresolvedMismatches: number; healthy: boolean };
 }
@@ -102,7 +103,12 @@ export default function DashboardPage() {
   const newPlayers = series.map((day) => day.newPlayers);
   const active = series.map((day) => day.activePlayers);
 
+  // What the house kept each day: staked less won, already worked out per day by the
+  // API so the dashboard and the ledger cannot disagree about it.
+  const house = series.map((day) => Number(day.houseResult));
+
   const totalStaked = staked.reduce((sum, value) => sum + value, 0);
+  const houseResult = Number(data?.Rupees.houseResult ?? '0');
   const biggestGame = [...games].sort((a, b) => Number(b.staked) - Number(a.staked))[0];
 
   return (
@@ -140,8 +146,57 @@ export default function DashboardPage() {
 
       <LedgerHealth check={data?.ledgerCheck} />
 
+      {/* Money, kept apart from the Rupee tiles below it.
+          "Rupees staked" is bet volume — the same hundred rupees staked ten times
+          counts ten times — and the bonus figure is Rupees the house gave away.
+          Neither answers "how much have players actually paid us", so that question
+          gets its own row rather than a tile people would read as more of the same. */}
+      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+        <Col xs={24} xl={12}>
+          <Card>
+            <Typography.Text type="secondary">Total amount received</Typography.Text>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 4 }}>
+              <Typography.Title level={2} style={{ margin: 0 }}>
+                ₹{Number(data?.deposits.total ?? '0').toLocaleString('en-IN')}
+              </Typography.Title>
+              <Typography.Text type="secondary">
+                {data?.deposits.count ?? 0} deposit{data?.deposits.count === 1 ? '' : 's'}
+              </Typography.Text>
+            </div>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              Deposits approved in this window. The amount paid only — cashback and bonuses are not
+              counted here.
+            </Typography.Text>
+          </Card>
+        </Col>
+        <Col xs={24} xl={12}>
+          <Card>
+            <Typography.Text type="secondary">Waiting for review</Typography.Text>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 4 }}>
+              <Typography.Title
+                level={2}
+                style={{
+                  margin: 0,
+                  color: (data?.deposits.pendingCount ?? 0) > 0 ? '#d4380d' : undefined,
+                }}
+              >
+                ₹{Number(data?.deposits.pendingTotal ?? '0').toLocaleString('en-IN')}
+              </Typography.Title>
+              <Typography.Text type="secondary">
+                {data?.deposits.pendingCount ?? 0} claim
+                {data?.deposits.pendingCount === 1 ? '' : 's'}
+              </Typography.Text>
+            </div>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              Money players say they have sent, not yet credited.{' '}
+              <Link href="/deposits">Open the queue</Link>
+            </Typography.Text>
+          </Card>
+        </Col>
+      </Row>
+
       <Row gutter={[16, 16]}>
-        <Col xs={24} sm={12} xl={6}>
+        <Col xs={24} sm={12} xl={8}>
           <Tile
             label="Rupees staked"
             value={Rupees(data?.Rupees.wagered ?? '0')}
@@ -150,7 +205,7 @@ export default function DashboardPage() {
             trend={trend(staked)}
           />
         </Col>
-        <Col xs={24} sm={12} xl={6}>
+        <Col xs={24} sm={12} xl={8}>
           <Tile
             label="Rupees won by players"
             value={Rupees(data?.Rupees.won ?? '0')}
@@ -159,24 +214,58 @@ export default function DashboardPage() {
             trend={trend(won)}
           />
         </Col>
-        <Col xs={24} sm={12} xl={6}>
+        <Col xs={24} sm={12} xl={8}>
           <Tile
             label="New players"
             value={String(data?.users.new ?? 0)}
             series={newPlayers}
             colour={SERIES.players}
             trend={trend(newPlayers)}
-            footer={`${data?.users.total ?? 0} in total`}
+            footer="Accounts created in this window"
           />
         </Col>
-        <Col xs={24} sm={12} xl={6}>
+        <Col xs={24} sm={12} xl={8}>
           <Tile
             label="Players who played"
             value={String(data?.users.playedInWindow ?? 0)}
             series={active}
             colour={SERIES.players}
             trend={trend(active)}
-            footer={`${Rupees(data?.Rupees.issuedAsBonuses ?? '0')} Rupees given away`}
+            footer={`${Rupees(data?.Rupees.issuedAsBonuses ?? '0')} given away`}
+          />
+        </Col>
+
+        {/* What the house actually kept, as a headline rather than something to work
+            out from the two figures above it. Red when it is negative, because a
+            house paying out more than it took is the one number here worth noticing
+            immediately. */}
+        <Col xs={24} sm={12} xl={8}>
+          <Tile
+            label="House result"
+            value={Rupees(houseResult)}
+            series={house}
+            colour={houseResult < 0 ? SERIES.won : SERIES.players}
+            trend={trend(house)}
+            footer={
+              totalStaked > 0
+                ? `${((houseResult / totalStaked) * 100).toFixed(1)}% of everything staked`
+                : 'Nothing staked in this window'
+            }
+          />
+        </Col>
+
+        {/* Every account on the platform, not just the ones active in this window.
+            It was a footnote under "New players", which is the one figure on this
+            screen that changes with the date range — so the total appeared to move
+            when only the window had. */}
+        <Col xs={24} sm={12} xl={8}>
+          <Tile
+            label="Players in total"
+            value={String(data?.users.total ?? 0)}
+            series={newPlayers}
+            colour={SERIES.players}
+            trend={null}
+            footer={`${data?.users.new ?? 0} joined in this window`}
           />
         </Col>
       </Row>
@@ -370,7 +459,7 @@ function HouseResult({ houseResult, staked }: { houseResult: string; staked: str
       >
         {Rupees(houseResult)}
       </Typography.Title>
-      <Typography.Text type="secondary">Rupees, over {Rupees(staked)} staked</Typography.Text>
+      <Typography.Text type="secondary">kept, over {Rupees(staked)} staked</Typography.Text>
 
       <div style={{ marginTop: 12 }}>
         <Typography.Text style={{ fontSize: 24, fontWeight: 700 }}>

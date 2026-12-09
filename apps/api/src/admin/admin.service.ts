@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, UserStatus } from '@prisma/client';
+import { DepositStatus, Prisma, UserStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { LedgerService } from '../wallet/ledger.service';
 import { EconomyService } from '../common/economy.service';
@@ -28,8 +28,19 @@ export class AdminService {
   // -------------------------------------------------------------------------
 
   async dashboard(from: Date, to: Date) {
-    const [totalUsers, newUsers, activeUsers, issued, wagered, won, openRounds, unresolvedChecks] =
-      await Promise.all([
+    const [
+      totalUsers,
+      newUsers,
+      activeUsers,
+      issued,
+      wagered,
+      won,
+      deposited,
+      depositCount,
+      awaitingReview,
+      openRounds,
+      unresolvedChecks,
+    ] = await Promise.all([
         this.prisma.user.count(),
         this.prisma.user.count({ where: { createdAt: { gte: from, lte: to } } }),
         this.prisma.ledgerEntry
@@ -54,6 +65,34 @@ export class AdminService {
           where: { type: 'WIN', createdAt: { gte: from, lte: to } },
           _sum: { amount: true },
         }),
+        /**
+         * Real money, which is a different question from everything above it.
+         *
+         * `wagered` is bet volume — the same hundred rupees staked ten times counts
+         * ten times — and `issued` is bonuses, which cost nobody anything. Neither
+         * answers "how much have players actually paid us", so this does: the sum of
+         * the deposit claims an operator approved, inside the window.
+         *
+         * The amount only. Cashback is deliberately excluded: it is Rupees the house
+         * gives away on top, and adding it here would inflate takings with money that
+         * never arrived. Approved only, for the same reason — a declined claim is a
+         * payment that was never found.
+         */
+        this.prisma.depositClaim.aggregate({
+          where: { status: DepositStatus.APPROVED, reviewedAt: { gte: from, lte: to } },
+          _sum: { amount: true },
+          _count: { _all: true },
+        }),
+        this.prisma.depositClaim.count({
+          where: { status: DepositStatus.APPROVED, reviewedAt: { gte: from, lte: to } },
+        }),
+        // Not windowed: a claim waiting for review is waiting now, whatever dates the
+        // dashboard happens to be showing.
+        this.prisma.depositClaim.aggregate({
+          where: { status: DepositStatus.PENDING },
+          _sum: { amount: true },
+          _count: { _all: true },
+        }),
         this.prisma.round.count({ where: { status: { not: 'SETTLED' } } }),
         this.prisma.ledgerCheck.count({ where: { resolvedAt: null } }),
       ]);
@@ -70,6 +109,13 @@ export class AdminService {
         won: paid.toString(),
         // What the games kept. Negative means players were ahead over this window.
         houseResult: (staked - paid).toString(),
+      },
+      /** Money in, as opposed to Rupees moved. Price only — no cashback, no bonuses. */
+      deposits: {
+        total: (deposited._sum.amount ?? 0n).toString(),
+        count: depositCount,
+        pendingTotal: (awaitingReview._sum.amount ?? 0n).toString(),
+        pendingCount: awaitingReview._count._all,
       },
       rounds: { openColourRounds: openRounds },
       // The nightly job compares every balance against the sum of its ledger entries.

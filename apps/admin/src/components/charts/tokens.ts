@@ -27,9 +27,20 @@ export const CHART_INK = {
   surface: '#ffffff',
 } as const;
 
-/** Rupees are integers held as strings; never parse one into a float for arithmetic. */
+/**
+ * An amount of money, written as money.
+ *
+ * Rupees are integers held as strings; never parse one into a float for arithmetic.
+ * Only the display goes through Number, and only at the point of rendering.
+ *
+ * The sign and the Indian grouping are part of the number rather than something each
+ * screen remembers to add. Without them a staked total read "1,249" in American
+ * grouping, sitting beside bet counts and percentages with nothing to say which was
+ * which.
+ */
 export function Rupees(value: string | number): string {
-  return Number(value).toLocaleString('en-US');
+  const amount = Number(value);
+  return `${amount < 0 ? '-' : ''}\u20B9${Math.abs(amount).toLocaleString('en-IN')}`;
 }
 
 /** 12,400 → 12.4k, for an axis that has to fit. */
