@@ -15,6 +15,16 @@ import {
   usernameProblemOnSubmit,
 } from '@/lib/username';
 
+/**
+ * The invite code every account is created with.
+ *
+ * Fixed on purpose: the field used to be a free text box a player typed a friend's
+ * code into, and it is now the house's own code for everybody. One consequence worth
+ * knowing — with this in place a player cannot enter somebody else's code, so
+ * player-to-player referrals no longer happen through this form.
+ */
+const HOUSE_INVITE_CODE = '1HX21D';
+
 function RegisterForm() {
   const router = useRouter();
   const { signUp } = useAuth();
@@ -22,7 +32,6 @@ function RegisterForm() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [referralCode, setReferralCode] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -52,7 +61,7 @@ function RegisterForm() {
       await signUp({
         username,
         password,
-        referralCode: referralCode || undefined,
+        referralCode: HOUSE_INVITE_CODE,
       });
       router.push(next?.startsWith('/') ? next : '/');
     } catch (cause) {
@@ -108,14 +117,21 @@ function RegisterForm() {
             placeholder="Confirm password"
             icon={<Lock className="h-5 w-5" />}
           />
-          <Field
-            label="Invite code"
-            value={referralCode}
-            onChange={setReferralCode}
-            placeholder="Optional"
-            icon={<Ticket className="h-5 w-5" />}
-            maxLength={32}
-          />
+          {/* Fixed rather than typed. Shown so the form still reads as complete and so
+              the code is in front of somebody who was told to look for it, but there
+              is no input here: the same code goes with every account. */}
+          <div>
+            <span className="field-label">
+              <span className="text-brand">
+                <Ticket className="h-5 w-5" />
+              </span>
+              Invite code
+            </span>
+            <div className="field flex items-center justify-between gap-2 bg-surface-sunken">
+              <span className="font-bold tracking-[0.18em] tabular">{HOUSE_INVITE_CODE}</span>
+              <Lock className="h-4 w-4 shrink-0 text-ink-muted" />
+            </div>
+          </div>
         </div>
 
         {/* Required notice, shown before the player can sign up. */}
