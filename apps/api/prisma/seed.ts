@@ -7,8 +7,8 @@ import { COIN_NOTICE } from '@gamezone/shared';
 
 const prisma = new PrismaClient();
 
-/** The stake range every game is seeded with. The floor matches the smallest deposit. */
-const MIN_BET = 250;
+/** The stake range every game is seeded with, matching the lowest chip offered. */
+const MIN_BET = 50;
 const MAX_BET = 10_000;
 
 const GAMES = [
