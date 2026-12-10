@@ -23,6 +23,7 @@ import { useAuthSheet } from '@/components/auth-sheet';
 import { useFundsSheet } from '@/components/funds-sheet';
 import { BannerCarousel, type Banner } from '@/components/banner-carousel';
 import { DepositRaised } from '@/components/deposit-raised';
+import { TaglineMarquee } from '@/components/tagline-marquee';
 import { RechargeNudge } from '@/components/recharge-nudge';
 import { SectionSkeleton, Skeleton } from '@/components/skeleton';
 
@@ -141,7 +142,7 @@ export default function LobbyPage() {
           followed them onto every other one would be an interruption rather than a nudge. */}
       <RechargeNudge />
 
-      <Tagline />
+      <TaglineMarquee />
       <AnnouncementBar announcement={announcements[0]} />
       <BannerCarousel banners={banners} />
       {/* {player ? <WalletStrip balance={player.balance} /> : null} */}
@@ -259,19 +260,6 @@ function AnnouncementBar({ announcement }: { announcement?: Announcement }) {
  * colour and still clear the contrast it needs at this size, which is why the strip is
  * purple rather than lilac.
  */
-function Tagline() {
-  return (
-    <p
-      className="py-2 text-center text-[13px] font-bold tracking-[0.16em] text-[#f7dd9a]"
-      style={{
-        backgroundImage: 'linear-gradient(100deg, #7e22ce, #9333ea 55%, #7e22ce)',
-      }}
-    >
-      TODAY LUCK WITH YOU
-    </p>
-  );
-}
-
 function HouseBanner({ signedIn }: { signedIn: boolean }) {
   return (
     <div className="px-4">

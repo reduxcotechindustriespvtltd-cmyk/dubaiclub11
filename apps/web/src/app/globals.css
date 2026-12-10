@@ -74,11 +74,7 @@ body {
 
   .btn-primary {
     @apply btn text-white;
-    background-image: linear-gradient(
-      100deg,
-      rgb(var(--brand-from)),
-      rgb(var(--brand-to))
-    );
+    background-image: linear-gradient(100deg, rgb(var(--brand-from)), rgb(var(--brand-to)));
   }
 
   /* A button that cannot be pressed goes flat grey rather than translucent: the design
@@ -136,6 +132,32 @@ body {
 
   .rail::-webkit-scrollbar {
     display: none;
+  }
+
+  /* The scrolling tagline. Two identical copies of the track sit side by side and the
+     pair slides left by exactly half its width, so the moment it restarts the second
+     copy is where the first was — a loop with no seam and no gap.
+
+     Someone who has asked their system to reduce motion gets the line standing still
+     rather than a slower version of the same thing: a strip of text sliding under the
+     header is decoration, and decoration is the first thing that setting means. */
+  .gz-marquee {
+    animation: gz-marquee-scroll 28s linear infinite;
+  }
+
+  @keyframes gz-marquee-scroll {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gz-marquee {
+      animation: none;
+    }
   }
 
   /* A placeholder has to read as "not here yet" against the page it sits on. The card
