@@ -77,3 +77,4 @@ Most of the design follows from these:
 2. **A result is never authored either.** Rounds store a commitment before play and the
    reveal after, so anyone can recompute any result. See [docs/fairness.md](./docs/fairness.md).
 # dubaiclub11
+# dubaiclub11
