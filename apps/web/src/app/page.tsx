@@ -218,10 +218,22 @@ function AnnouncementBar({ announcement }: { announcement?: Announcement }) {
   return (
     <div className="flex items-center gap-3 bg-surface-raised px-4 py-2.5 text-sm">
       <Megaphone className="h-5 w-5 shrink-0 text-ink-muted" />
+      {/* The line is clipped to one, so the fallback has to be short enough to read
+          whole on a phone. The old one was neither short nor true: it ran past the
+          edge at "a signup bonus, a ...", said "a Deposit Money" — a rename that went
+          through a sentence it should not have — and opened with "Rupees are free
+          here", which stopped being so the day this site started taking payments.
+
+          Two lines rather than one, because the useful thing to say differs: somebody
+          signed out has not got an account yet, and somebody signed in has a reward
+          sitting there. Neither names an amount, since both are set in the admin
+          panel and a figure hard-coded here would be wrong the first time one moves. */}
       <p className="min-w-0 flex-1 truncate text-ink-muted">
         {announcement
           ? `${announcement.title} — ${announcement.body}`
-          : 'Rupees are free here: a signup bonus, a Deposit Money, missions and referrals.'}
+          : player
+            ? 'Collect your free reward every day · cashback on every deposit'
+            : 'Sign up free, claim your welcome bonus, and play in a minute'}
       </p>
       <Link href="/notifications" aria-label="Notifications" className="relative shrink-0">
         <Mail className="h-5 w-5 text-ink-muted" />

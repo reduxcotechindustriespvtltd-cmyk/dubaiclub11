@@ -169,7 +169,11 @@ export default function ActivityPage() {
         <InfoCard
           tone="from-[#ede9fe] to-[#ddd6fe]"
           icon={<Gift className="h-10 w-10 text-brand" />}
-          title="Deposit Money"
+          // Titled "Deposit Money" until now, which is what it is not: the body says
+          // "once a day, free" and the button claims a reward. The name came from a
+          // rename that ran through a word it should have left alone, and it sent
+          // anybody looking to add money to the one card that does not.
+          title="Daily reward"
           body={
             wallet
               ? `${formatRupees(wallet.rewards.daily)} once a day, free.`
