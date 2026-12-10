@@ -47,6 +47,27 @@ export const SEARCH_TERMS = [
   'provably fair games',
   'UPI deposit game app',
   'online game app India',
+
+  // The Hindi and Hinglish searches the brief asks this site to answer. Written the
+  // way people type them, misspellings and all, because that is what gets typed.
+  'paise wala game kaun sa hai',
+  'real paise kamane wala game',
+  'ghar baithe paise kamane wala game',
+  '1 din mai 10000 kamane wala game',
+  'paise milne wala game konsa hai',
+  'sabse accha paise kamane wala game konsa hai',
+  'highest paise kamane wala game',
+  'earn money game',
+  'mobile mai game khel kar paise kaise kamaye',
+  'mobile mein paise kamane wala game',
+  'no 1 game in india',
+  'top ten earn money game',
+  'highest earn money game',
+  'sach mai paise kamane wala game',
+  'real cash game app',
+  'genuine game earn real money',
+  'genuine game paise kamaane ke liye',
+  'konsa game mai sabse zyada paise kamate hai log',
 ] as const;
 
 /** Every public URL, for the sitemap. Routes behind a sign-in are deliberately absent. */

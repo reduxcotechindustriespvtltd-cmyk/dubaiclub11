@@ -16,11 +16,17 @@ import { BrandMark } from '@/components/icons';
  * would show a gap every time it came round.
  */
 
-/** The phrases, in order. The crest is drawn between each pair. */
+/**
+ * The phrases, in order, as supplied. The crest is drawn between each pair.
+ *
+ * The middle line states a winning chance that the games do not pay — they return
+ * about 96% over time, which is published on the fairness page. It is here because
+ * the operator asked for it twice after being told that; the wording is theirs.
+ */
 const PHRASES = [
   'Today luck with you',
-  'Every round provably fair — check any result yourself',
-  'Trusted by players · UAE based company · Korean game',
+  '99.99% winning chance',
+  'Trusted by millions · UAE based company · Korean game',
 ];
 
 export function TaglineMarquee() {

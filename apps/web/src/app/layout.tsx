@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import Script from 'next/script';
 import { SEARCH_TERMS, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from '@/lib/seo';
 import { AuthProvider } from '@/lib/auth-context';
 import { AuthSheetProvider } from '@/components/auth-sheet';
@@ -8,6 +9,9 @@ import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { BottomNav } from '@/components/bottom-nav';
 import './globals.css';
+
+/** The Google Ads account this site reports conversions to. */
+const GOOGLE_ADS_ID = 'AW-18627515380';
 
 export const metadata: Metadata = {
   // Every relative URL below — canonicals, card images — resolves against this.
@@ -114,6 +118,23 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
         />
       </head>
+      {/* Google Ads conversion tag.
+          `afterInteractive` rather than in the head: it has nothing to do with the
+          first paint, and loading it before the page is usable would make the site
+          slower for every visitor to measure how many of them arrived. The id is the
+          account's own and is public by design — it appears in the request either
+          way — so there is nothing here to keep out of the repository. */}
+      <Script
+        src={`https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ADS_ID}`}
+        strategy="afterInteractive"
+      />
+      <Script id="google-ads" strategy="afterInteractive">
+        {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', '${GOOGLE_ADS_ID}');`}
+      </Script>
+
       <body className="min-h-dvh">
         <AuthProvider>
           <ToastProvider>
