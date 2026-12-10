@@ -1,4 +1,4 @@
-# GameZone
+# dubaiClub11
 
 A free-to-play social gaming platform: a player website (Next.js PWA), an Android WebView
 shell, and an admin panel, all on one NestJS + Prisma + PostgreSQL backend.
